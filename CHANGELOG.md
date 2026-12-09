@@ -358,6 +358,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- add Phone a Friend end-to-end smoke script (#13) ([`edefc37`](https://github.com/YewTreeWeb/hangman/commit/edefc3787f088f68455eccbc26775920ce5250f7)) by Mathew Teague
+
+  bun run smoke:friend runs one real Call against a running server.
+  It probes Kev, Ollama and Redis directly, then starts a Call, sends a
+  message, transcribes the opening line's audio and hangs up. Each step
+  prints PASS or FAIL and the first failure exits 1.
+
 - add component tests and fix invalid dialog markup ([`fccbb98`](https://github.com/YewTreeWeb/hangman/commit/fccbb9834ebf2edec8dc37a480b58355edaffb6f)) by Mathew Teague
 
   - Set up happy-dom and React Testing Library, preloaded from bunfig.toml
