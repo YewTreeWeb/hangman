@@ -13,8 +13,14 @@ export type ChatClient = {
   chat: (messages: ChatMessage[]) => Promise<string>;
 };
 
+// Turns a reply into mp3 audio in the given Fish Audio voice
+export type TtsClient = {
+  synthesise: (text: string, voice: string) => Promise<Uint8Array>;
+};
+
 export type CallRecord = {
   friend: string;
+  voice: string;
   messages: ChatMessage[];
   lastActivity: number;
 };
@@ -27,13 +33,20 @@ export type CallStore = {
 
 export type FriendDeps = {
   chat: ChatClient;
+  tts: TtsClient;
   store: CallStore;
   now: () => number;
   random: () => number;
 };
 
-// ponytail: provisional names until the curated Fish Audio voices land (#12)
-const friendNames = ["Ellie", "Marcus", "Priya", "Oscar"];
+// ponytail: provisional voices until the curated Fish Audio list lands (#12).
+// These ids are not real, so TTS fails and Calls are text only until then.
+const voices = [
+  { id: "provisional-ellie", name: "Ellie" },
+  { id: "provisional-marcus", name: "Marcus" },
+  { id: "provisional-priya", name: "Priya" },
+  { id: "provisional-oscar", name: "Oscar" },
+];
 
 // ponytail: in-memory, lost on restart and never expires; Redis replaces it (#11)
 export const memoryCallStore = (): CallStore => {
@@ -80,14 +93,37 @@ const badRequest = () =>
 
 const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 
-export const friendHandler = ({ chat, store, now, random }: FriendDeps) => {
+export const friendHandler = ({
+  chat,
+  tts,
+  store,
+  now,
+  random,
+}: FriendDeps) => {
+  // The reply with its audio, or text only when TTS fails
+  const speak = async (reply: string, voice: string) => {
+    const audio = await tts
+      .synthesise(reply, voice)
+      .then(
+        (mp3) =>
+          `data:audio/mpeg;base64,${Buffer.from(mp3).toString("base64")}`,
+      )
+      .catch(() => undefined);
+
+    return { reply, audio };
+  };
+
   const start = async (req: Request) => {
     const input = await readFields(req, ["word", "category"]);
 
     if (!input) return badRequest();
 
-    const friend =
-      friendNames[Math.floor(random() * friendNames.length)] ?? "Ellie";
+    const voice = voices[Math.floor(random() * voices.length)] ?? {
+      id: "",
+      name: "Ellie",
+    };
+
+    const friend = voice.name;
 
     const messages: ChatMessage[] = [
       { role: "system", content: persona(friend, input.word, input.category) },
@@ -102,11 +138,12 @@ export const friendHandler = ({ chat, store, now, random }: FriendDeps) => {
 
     await store.set(callId, {
       friend,
+      voice: voice.id,
       messages: [...messages, { role: "assistant", content: reply }],
       lastActivity: now(),
     });
 
-    return Response.json({ callId, friend, reply });
+    return Response.json({ callId, friend, ...(await speak(reply, voice.id)) });
   };
 
   const message = async (req: Request) => {
@@ -131,7 +168,7 @@ export const friendHandler = ({ chat, store, now, random }: FriendDeps) => {
       lastActivity: now(),
     });
 
-    return Response.json({ reply });
+    return Response.json(await speak(reply, call.voice));
   };
 
   const hangUp = async (req: Request) => {
@@ -174,5 +211,25 @@ export const ollamaChat = (
     const body: { message: { content: string } } = await res.json();
 
     return body.message.content;
+  },
+});
+
+// Fish Audio cloud TTS. The key is only ever sent to Fish Audio, never to the client
+export const fishTts = (key = Bun.env.FISH_API_KEY): TtsClient => ({
+  synthesise: async (text, voice) => {
+    if (!key) throw new Error("FISH_API_KEY is not set");
+
+    const res = await fetch("https://api.fish.audio/v1/tts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ text, reference_id: voice, format: "mp3" }),
+    });
+
+    if (!res.ok) throw new Error(`Fish Audio replied ${res.status}`);
+
+    return new Uint8Array(await res.arrayBuffer());
   },
 });
