@@ -4,6 +4,7 @@ import {
   BombDialog,
   CallDialog,
   FailedPowerDialog,
+  NoAnswerDialog,
   RevealDialog,
   RevivalDialog,
   RoundLostDialog,
@@ -137,6 +138,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         onSend={power.sendCallMessage}
         onHangUp={power.hangUp}
       />
+      <NoAnswerDialog open={power.call.noAnswer} />
       <FailedPowerDialog
         open={power.failedPower}
         poisoned={power.poisoned}
