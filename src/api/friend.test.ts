@@ -68,18 +68,24 @@ const setup = (
     chat,
     tts,
     asr,
-    store: memoryCallStore(),
+    store: memoryCallStore(() => time),
     now: () => time,
     random: () => rolls[next++ % rolls.length] ?? 0,
     words,
+    secret: "test-only-secret",
   });
 
-  const post = (path: string, body: Record<string, string>) =>
+  const post = (
+    path: string,
+    body: Record<string, string>,
+    ip = "198.51.100.7",
+  ) =>
     handle(
       new Request(`http://localhost/api/friend/${path}`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
+      { requestIP: () => ({ address: ip }) },
     );
 
   const startCall = async (fields: Record<string, string> = {}) => {
@@ -482,4 +488,74 @@ test("a recording over 1 MB is rejected before it reaches Fish Audio", async () 
   );
 
   expect(res.status).toBe(413);
+});
+
+test("a forged Call token is refused", async () => {
+  const { post, startCall } = setup();
+  const { body } = await startCall();
+  const last = body.callId.at(-1) === "A" ? "B" : "A";
+  const forged = `${body.callId.slice(0, -1)}${last}`;
+
+  const res = await post("message", { callId: forged, text: "Hint?" });
+
+  expect(res.status).toBe(404);
+});
+
+test("a message over 200 characters is refused before the Friend hears it", async () => {
+  const { chat, post, startCall } = setup();
+  const { body } = await startCall();
+
+  const ok = await post("message", {
+    callId: body.callId,
+    text: "a".repeat(200),
+  });
+
+  const long = await post("message", {
+    callId: body.callId,
+    text: "a".repeat(201),
+  });
+
+  expect(ok.status).toBe(200);
+  expect(long.status).toBe(400);
+  expect(chat.seen).toHaveLength(2);
+});
+
+const startFrom = (post: ReturnType<typeof setup>["post"], ip: string) =>
+  post("start", { word: "cat", category: "Animals", difficulty: "easy" }, ip);
+
+test("a 6th Call from the same IP within an hour is refused", async () => {
+  const { post, wait } = setup();
+
+  for (let i = 0; i < 5; i++) {
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
+    wait(10 * 60_000);
+  }
+
+  const sixth = await startFrom(post, "203.0.113.1");
+  const otherIp = await startFrom(post, "203.0.113.2");
+
+  expect(sixth.status).toBe(429);
+  expect(otherIp.status).toBe(200);
+});
+
+test("the per-IP Call limit resets after an hour", async () => {
+  const { post, wait } = setup();
+
+  for (let i = 0; i < 5; i++) await startFrom(post, "203.0.113.1");
+
+  wait(60 * 60_000);
+
+  expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
+});
+
+test("a Call token expires after 10 minutes", async () => {
+  const { post, startCall, transcribe, wait } = setup();
+  const { body } = await startCall();
+
+  wait(10 * 60_000);
+
+  const res = await post("message", { callId: body.callId, text: "Hi" });
+
+  expect(res.status).toBe(404);
+  expect((await transcribe(body.callId)).status).toBe(404);
 });
