@@ -1,3 +1,4 @@
+import { accessHeaders } from "./cloudflareAccess";
 import type { Judgement, KevClient } from "./friend";
 
 // The three typed questions Kev answers about every player message
@@ -28,16 +29,17 @@ const kevQuestions = {
 // Kev's System One API (https://github.com/jaredpalmer/kev)
 export const kevClient = (
   url = Bun.env.KEV_URL ?? "http://localhost:8009",
+  access = accessHeaders(),
 ): KevClient => ({
   ping: async () => {
-    const res = await fetch(`${url}/v1/models`);
+    const res = await fetch(`${url}/v1/models`, { headers: access });
 
     if (!res.ok) throw new Error(`Kev replied ${res.status}`);
   },
   judge: async (text) => {
     const res = await fetch(`${url}/v1/systemone`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...access, "Content-Type": "application/json" },
       body: JSON.stringify({
         state: text,
         model: "kev-latest",

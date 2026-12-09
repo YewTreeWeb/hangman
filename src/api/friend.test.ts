@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
+import { accessHeaders } from "./cloudflareAccess";
 import { fishTts } from "./fishTts";
 import {
   type ChatMessage,
@@ -10,6 +11,7 @@ import {
   type TtsClient,
 } from "./friend";
 import { kevClient } from "./kevClient";
+import { ollamaChat } from "./ollamaChat";
 
 afterEach(() => mock.restore());
 
@@ -701,6 +703,56 @@ test("a Kev error is thrown, not read as a judgement", async () => {
 
   await expect(kev.judge("Hi")).rejects.toThrow();
   await expect(kev.ping()).rejects.toThrow();
+});
+
+const access = {
+  "CF-Access-Client-Id": "id.access",
+  "CF-Access-Client-Secret": "shh",
+};
+
+test("Kev requests carry the Cloudflare Access service token", async () => {
+  const requests = fakeKevServer();
+  const kev = kevClient("http://kev.test", access);
+
+  await kev.ping();
+  await kev.judge("Hi");
+
+  for (const req of requests) {
+    expect(req.headers.get("CF-Access-Client-Id")).toBe("id.access");
+    expect(req.headers.get("CF-Access-Client-Secret")).toBe("shh");
+  }
+
+  expect(requests).toHaveLength(2);
+});
+
+test("Ollama requests carry the Cloudflare Access service token", async () => {
+  const requests: Request[] = [];
+
+  const ollama = async (input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(new Request(input, init));
+
+    return Response.json({ message: { content: "Hiya!" } });
+  };
+
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(ollama, { preconnect: fetch.preconnect }),
+  );
+
+  await ollamaChat("http://llm.test", "llama3.2", access).chat([]);
+
+  expect(requests[0]?.headers.get("CF-Access-Client-Id")).toBe("id.access");
+  expect(requests[0]?.headers.get("CF-Access-Client-Secret")).toBe("shh");
+});
+
+test("the Access headers come from the environment, and only when both are set", () => {
+  expect(
+    accessHeaders({
+      CF_ACCESS_CLIENT_ID: "id.access",
+      CF_ACCESS_CLIENT_SECRET: "shh",
+    }),
+  ).toEqual(access);
+  expect(accessHeaders({ CF_ACCESS_CLIENT_ID: "id.access" })).toEqual({});
+  expect(accessHeaders({})).toEqual({});
 });
 
 test("a forged Call token is refused", async () => {
