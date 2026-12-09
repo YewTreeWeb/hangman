@@ -133,6 +133,19 @@ test("an empty message is rejected", async () => {
   expect(res.status).toBe(400);
 });
 
+test("No Answer when the chat model can't be reached at Call start", async () => {
+  const { chat, startCall } = setup();
+
+  chat.chat = async () => {
+    throw new Error("connection refused");
+  };
+
+  const { res, body } = await startCall();
+
+  expect(res.status).toBe(503);
+  expect(body).toEqual({ error: "no-answer" });
+});
+
 test("an unknown operation is not found", async () => {
   const { post } = setup();
 
