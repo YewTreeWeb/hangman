@@ -34,8 +34,6 @@ export type CallRecord = {
   voice: string;
   messages: ChatMessage[];
   lastActivity: number;
-  // Player messages so far, for the Message Limit
-  messageCount?: number;
 };
 
 // What the player wants from a message, as Kev reads it
@@ -339,7 +337,14 @@ export const friendHandler = ({
       { role: "user", content: input.text },
     ];
 
-    const messageCount = (call.messageCount ?? 0) + 1;
+    // Counted atomically in the store before any model is asked, so messages
+    // sent at once can't all read the same count and slip past the limit
+    const messageCount = await store.hit(
+      `messages:${input.callId}`,
+      CALL_TTL_MS,
+    );
+
+    if (messageCount > MESSAGE_LIMIT) return notFound();
 
     // ponytail: Kev down mid-Call fails open (no Hang-up, no steering), so an
     // outage doesn't end a Call the player has already spent a Power on
@@ -364,7 +369,6 @@ export const friendHandler = ({
       ...call,
       messages: [...messages, { role: "assistant", content: reply }],
       lastActivity: now(),
-      messageCount,
     });
 
     return Response.json(

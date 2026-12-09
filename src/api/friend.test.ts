@@ -288,6 +288,24 @@ test("a message after the Message Limit is refused", async () => {
   expect(res.status).toBe(404);
 });
 
+test("messages sent all at once still stop at the Message Limit", async () => {
+  const { chat, post, startCall } = setup();
+  const { body } = await startCall();
+
+  const replies = await Promise.all(
+    Array.from({ length: 12 }, (_, i) =>
+      post("message", { callId: body.callId, text: `Message ${i + 1}` }),
+    ),
+  );
+
+  const answered = replies.filter((res) => res.status === 200);
+  const hangUps = await Promise.all(answered.map((res) => res.json()));
+
+  expect(answered).toHaveLength(10);
+  expect(hangUps.filter((reply) => reply.hangUp === "limit")).toHaveLength(1);
+  expect(chat.seen).toHaveLength(11);
+});
+
 test("the Friend is steered to warn at message 8 and make an excuse at 10", async () => {
   const { chat, post, startCall } = setup();
   const { body } = await startCall();

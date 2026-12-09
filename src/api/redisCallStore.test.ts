@@ -37,7 +37,6 @@ const call = {
   voice: "v1",
   messages: [{ role: "system" as const, content: "Hi" }],
   lastActivity: 5,
-  messageCount: 3,
 };
 
 test("a Call is stored with a 10-minute TTL and read back intact", async () => {
