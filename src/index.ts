@@ -4,6 +4,7 @@ import { fishAsr } from "./api/fishAsr";
 import {
   fishTts,
   friendHandler,
+  kevClient,
   memoryCallStore,
   ollamaChat,
 } from "./api/friend";
@@ -14,6 +15,11 @@ const friend = friendHandler({
   chat: ollamaChat(),
   tts: fishTts(),
   asr: fishAsr(),
+  kev: kevClient(),
+  thresholds: {
+    rude: Number(Bun.env.KEV_RUDE_THRESHOLD) || 0.7,
+    jailbreak: Number(Bun.env.KEV_JAILBREAK_THRESHOLD) || 0.7,
+  },
   store: memoryCallStore(),
   now: Date.now,
   random: Math.random,
