@@ -292,6 +292,29 @@ export const friendHandler = ({
     return { reply, audio };
   };
 
+  // The Friend picks up: the opening line, Kev reachable, and the Call saved
+  const connect = async (
+    friend: string,
+    voice: string,
+    messages: ChatMessage[],
+  ) => {
+    const [reply] = await Promise.all([
+      chat.chat([...messages, { role: "user", content: ringing }]),
+      kev.ping(),
+    ]);
+
+    const callId = signCallToken(secret, now() + CALL_TTL_MS);
+
+    await store.set(callId, {
+      friend,
+      voice,
+      messages: [...messages, { role: "assistant", content: reply }],
+      lastActivity: now(),
+    });
+
+    return { callId, reply };
+  };
+
   const start = async (req: Request, server?: ClientAddress) => {
     const input = await readFields(req, ["word", "category", "difficulty"]);
 
@@ -319,23 +342,14 @@ export const friendHandler = ({
       { role: "system", content: persona(friend, believes, input.category) },
     ];
 
-    const [reply] = await Promise.all([
-      chat.chat([...messages, { role: "user", content: ringing }]),
-      kev.ping(),
-    ]).catch(async (error: Error) => {
-      await store.release(rateKey);
+    // Any failure up to the saved Call is No Answer and gives the slot back
+    const { callId, reply } = await connect(friend, voice.id, messages).catch(
+      async (error: Error) => {
+        await store.release(rateKey);
 
-      throw error;
-    });
-
-    const callId = signCallToken(secret, now() + CALL_TTL_MS);
-
-    await store.set(callId, {
-      friend,
-      voice: voice.id,
-      messages: [...messages, { role: "assistant", content: reply }],
-      lastActivity: now(),
-    });
+        throw error;
+      },
+    );
 
     return Response.json({
       callId,

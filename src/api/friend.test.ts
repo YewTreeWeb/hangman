@@ -954,6 +954,25 @@ test("a No Answer doesn't use up one of the IP's Calls", async () => {
     expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
 });
 
+test("a Call that can't be saved doesn't use up one of the IP's Calls", async () => {
+  const store = memoryCallStore();
+  const save = store.set;
+
+  store.set = async () => {
+    throw new Error("Redis is down");
+  };
+
+  const { post } = setup(0, fakeTts, fakeAsr(), { store });
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(503);
+
+  store.set = save;
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
+});
+
 test("the per-IP Call limit resets after an hour", async () => {
   const { post, wait } = setup();
 
