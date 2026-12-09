@@ -328,6 +328,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- require proper fixes over workarounds ([`fa55c59`](https://github.com/YewTreeWeb/hangman/commit/fa55c590d933f5329f1a4540767db818506829a9)) by Mathew Teague
 - add glossary and ADR for Phone a Friend power ([`0db033a`](https://github.com/YewTreeWeb/hangman/commit/0db033ab72fcb42c5678b382777a86f301577279)) by Mathew Teague
 
   Define the Phone a Friend domain terms (Friend, Decoy, Call, Hang-up,
