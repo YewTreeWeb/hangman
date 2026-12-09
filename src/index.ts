@@ -1,13 +1,10 @@
 import { RedisClient, serve } from "bun";
 
 import { fishAsr } from "./api/fishAsr";
-import {
-  fishTts,
-  friendHandler,
-  kevClient,
-  memoryCallStore,
-  ollamaChat,
-} from "./api/friend";
+import { fishTts } from "./api/fishTts";
+import { friendHandler, memoryCallStore } from "./api/friend";
+import { kevClient } from "./api/kevClient";
+import { ollamaChat } from "./api/ollamaChat";
 import { redisCallStore } from "./api/redisCallStore";
 import words from "./data/words.json";
 import index from "./index.html";

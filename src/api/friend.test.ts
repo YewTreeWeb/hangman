@@ -1,15 +1,15 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
+import { fishTts } from "./fishTts";
 import {
   type ChatMessage,
-  fishTts,
   type FriendDeps,
   friendHandler,
   type Judgement,
-  kevClient,
   memoryCallStore,
   type TtsClient,
 } from "./friend";
+import { kevClient } from "./kevClient";
 
 afterEach(() => mock.restore());
 
