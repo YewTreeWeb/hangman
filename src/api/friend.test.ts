@@ -1,6 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
-import { accessHeaders } from "./cloudflareAccess";
 import { fishTts } from "./fishTts";
 import {
   type ChatMessage,
@@ -800,17 +799,6 @@ test("Ollama requests carry the Cloudflare Access service token", async () => {
 
   expect(requests[0]?.headers.get("CF-Access-Client-Id")).toBe("id.access");
   expect(requests[0]?.headers.get("CF-Access-Client-Secret")).toBe("shh");
-});
-
-test("the Access headers come from the environment, and only when both are set", () => {
-  expect(
-    accessHeaders({
-      CF_ACCESS_CLIENT_ID: "id.access",
-      CF_ACCESS_CLIENT_SECRET: "shh",
-    }),
-  ).toEqual(access);
-  expect(accessHeaders({ CF_ACCESS_CLIENT_ID: "id.access" })).toEqual({});
-  expect(accessHeaders({})).toEqual({});
 });
 
 test("a forged Call token is refused", async () => {

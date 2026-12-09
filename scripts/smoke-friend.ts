@@ -16,6 +16,8 @@
  */
 import { RedisClient } from "bun";
 
+import { accessHeaders } from "../src/api/cloudflareAccess";
+
 type Env = Partial<Record<string, string>>;
 
 const required = [
@@ -28,16 +30,6 @@ const required = [
 
 export const missingEnv = (env: Env) =>
   required.filter((name) => !env[name]?.trim());
-
-// Cloudflare Access service token for the tunnel hostnames (#4)
-export const accessHeaders = (env: Env): Record<string, string> => {
-  const id = env.CF_ACCESS_CLIENT_ID;
-  const secret = env.CF_ACCESS_CLIENT_SECRET;
-
-  return id && secret
-    ? { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret }
-    : {};
-};
 
 const expectOk = async (res: Response, what: string) => {
   if (!res.ok)
