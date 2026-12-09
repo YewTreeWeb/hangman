@@ -2,6 +2,8 @@
 
 ### Features
 
+- **friend**: rate-limit by the forwarded client IP when TRUST_PROXY is set ([`f277f4e`](https://github.com/YewTreeWeb/hangman/commit/f277f4efa0d3ea1c99b51977ffffe0b8c4c8ed5b)) by Mathew Teague
+- **friend**: send the Cloudflare Access service token to Kev and Ollama when set ([`281cb46`](https://github.com/YewTreeWeb/hangman/commit/281cb46dd5457a9c448e4d28943fd114dc6cea40)) by Mathew Teague
 - **friend**: keep Calls and rate limits in Redis when REDIS_URL is set ([`b23ccff`](https://github.com/YewTreeWeb/hangman/commit/b23ccffc546b0128577817092a1fbbcf89e58821)) by Mathew Teague
 
   redisCallStore stores Call records with a 10-minute TTL and per-IP
@@ -168,6 +170,18 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **friend**: only trust the proxy when TRUST_PROXY is 1 or true ([`20072ba`](https://github.com/YewTreeWeb/hangman/commit/20072ba06cae71f4ede3e509849372f618a0c4c3)) by Mathew Teague
+- **friend**: give the rate-limit slot back when a new Call can't be saved ([`cbdec44`](https://github.com/YewTreeWeb/hangman/commit/cbdec4457e8c4beedf9210c39873bfcb6ed159ed)) by Mathew Teague
+- **friend**: refresh a Call's activity on its own so a recording can't overwrite a reply ([`7823f24`](https://github.com/YewTreeWeb/hangman/commit/7823f24df5ffbb7947528b1a12e6aecd7071d27c)) by Mathew Teague
+- **friend**: never re-create a Call that was hung up while a reply was in flight ([`ca0a76a`](https://github.com/YewTreeWeb/hangman/commit/ca0a76aedccf35ab3765ab206b23dd4e6b3c6075)) by Mathew Teague
+- **friend**: ask the player to say it again when a recording can't be transcribed ([`a87b5ca`](https://github.com/YewTreeWeb/hangman/commit/a87b5ca0b967209bbffeed4c146a5d501f1481e0)) by Mathew Teague
+- **friend**: disable messages and the mic while the Friend's Hang-up line shows ([`613687a`](https://github.com/YewTreeWeb/hangman/commit/613687a49a30df6dcf5a55101e07decd7507ff36)) by Mathew Teague
+- **friend**: stop the Friend's voice on every Hang-up and on unmount ([`3ddfc14`](https://github.com/YewTreeWeb/hangman/commit/3ddfc145dcd74f6637411bada73f7ccd8ba0d4ba)) by Mathew Teague
+- **friend**: tell the player when the Friend's reply doesn't arrive ([`70c5737`](https://github.com/YewTreeWeb/hangman/commit/70c5737f1dc61008d84b201d71ab4b1ba14f5026)) by Mathew Teague
+- **friend**: keep a Call from going idle while the player is speaking ([`72e5d7f`](https://github.com/YewTreeWeb/hangman/commit/72e5d7ff28a3ab3ad2ae5c7da27d9553432f4e94)) by Mathew Teague
+- **friend**: verify the Call token before a Hang-up ([`9136a8b`](https://github.com/YewTreeWeb/hangman/commit/9136a8bbfbf8b1d6f0c4d3452675b51ecbbb2100)) by Mathew Teague
+- **friend**: only count Calls that connect against the per-IP limit ([`b98b37a`](https://github.com/YewTreeWeb/hangman/commit/b98b37a277d27893468ccb43de7025061c038529)) by Mathew Teague
+- **friend**: count each message atomically so concurrent sends can't pass the Message Limit ([`95e88d4`](https://github.com/YewTreeWeb/hangman/commit/95e88d49e408ed022b7f71788b518de88f0dcb66)) by Mathew Teague
 - remove the empty image from difficulty levels ([`c178d2a`](https://github.com/YewTreeWeb/hangman/commit/c178d2a2d6769ef5e71c6a3a53ffd7aba88d75d5)) by Mathew Teague
 
   An <img> with no src or alt rendered a broken, unlabelled image in each
@@ -248,6 +262,11 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- **smoke**: use the shared Cloudflare Access headers helper ([`00f4ba8`](https://github.com/YewTreeWeb/hangman/commit/00f4ba8a0e0b7fc1e8e1a0ce772c6f8e767d0d92)) by Mathew Teague
+- **powers**: split clue, shield and won-power state out of usePowers ([`63e3e2f`](https://github.com/YewTreeWeb/hangman/commit/63e3e2fae339bb69668c0005879d0733fd13c322)) by Mathew Teague
+- **friend**: share Call constants and reply types between server and client ([`3a5ae32`](https://github.com/YewTreeWeb/hangman/commit/3a5ae32c18190d917d700ff98294690ba3f8ec94)) by Mathew Teague
+- **friend**: serve each Friend operation on its own Bun.serve route ([`91417e3`](https://github.com/YewTreeWeb/hangman/commit/91417e390e9bad24a138e4af57b0eaa882e5d0e4)) by Mathew Teague
+- **friend**: move the Ollama, Kev and Fish TTS clients into their own files ([`97060b8`](https://github.com/YewTreeWeb/hangman/commit/97060b8d02fa822320e7c90de07280be11b8a609)) by Mathew Teague
 - rename the usePowers revival handler to reviveUsedPower ([`49a5c02`](https://github.com/YewTreeWeb/hangman/commit/49a5c0213682a0a8413e6a9e407deee751f15437)) by Mathew Teague
 - restore the restorePower state name in RevivalDialog ([`1dba1d6`](https://github.com/YewTreeWeb/hangman/commit/1dba1d652a0c21b82392f98fcd6a1fefd4bfa56e)) by Mathew Teague
 - restore original names lost in the GamePage refactor ([`cca9c82`](https://github.com/YewTreeWeb/hangman/commit/cca9c823e512225055f5960a52e1cd86fd151639)) by Mathew Teague
