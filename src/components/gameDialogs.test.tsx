@@ -233,6 +233,7 @@ describe("call dialog", () => {
       <CallDialog
         open
         friend={friend}
+        callId={friend ? "call-1" : ""}
         transcript={
           friend
             ? [
@@ -284,6 +285,33 @@ describe("call dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hang up" }));
 
     expect(hungUp).toEqual([true]);
+  });
+
+  test("sends what the player says into the mic", async () => {
+    // A Web Speech stand-in that hears one phrase as soon as it starts
+    class FakeRecognition {
+      onresult:
+        ((event: { results: { transcript: string }[][] }) => void) | null =
+        null;
+      onend: (() => void) | null = null;
+      start() {
+        this.onresult?.({ results: [[{ transcript: "Is it a cat?" }]] });
+        this.onend?.();
+      }
+      abort() {}
+    }
+
+    Object.defineProperty(window, "SpeechRecognition", {
+      value: FakeRecognition,
+      configurable: true,
+    });
+
+    const { sent } = renderCall();
+
+    fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+    Reflect.deleteProperty(window, "SpeechRecognition");
+
+    expect(sent).toEqual(["Is it a cat?"]);
   });
 
   test("shows ringing until the Friend answers", () => {
