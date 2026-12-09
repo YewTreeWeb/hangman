@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { accessHeaders, missingEnv } from "./smoke-friend";
+import { missingEnv } from "./smoke-friend";
 
 test("missingEnv lists every required variable that is unset or blank", () => {
   expect(
@@ -18,17 +18,4 @@ test("missingEnv is empty when everything is set", () => {
       CALL_TOKEN_SECRET: "e",
     }),
   ).toEqual([]);
-});
-
-test("accessHeaders sends the Cloudflare Access service token when both halves are set", () => {
-  expect(
-    accessHeaders({
-      CF_ACCESS_CLIENT_ID: "id",
-      CF_ACCESS_CLIENT_SECRET: "shh",
-    }),
-  ).toEqual({ "CF-Access-Client-Id": "id", "CF-Access-Client-Secret": "shh" });
-});
-
-test("accessHeaders sends nothing without a complete service token", () => {
-  expect(accessHeaders({ CF_ACCESS_CLIENT_ID: "id" })).toEqual({});
 });

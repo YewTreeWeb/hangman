@@ -2,6 +2,12 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { ShieldKind } from "@/components/gameBoard";
 import { useAutoClose } from "@/hooks/useRoundTimers";
+import {
+  IDLE_LINE,
+  IDLE_MS,
+  type MessageReply,
+  type StartReply,
+} from "@/lib/friendApi";
 import { pickZapped } from "@/lib/guess";
 import { getPowers, getSpecialPowers } from "@/lib/powerList";
 import { getWord, revealWord, settleLoss } from "@/lib/utils";
@@ -27,37 +33,28 @@ const shieldKindOf = (shield: boolean, superShield: boolean): ShieldKind => {
  * powers open.
  */
 export function usePowers(difficulty: LevelKey) {
-  const { category, round, setRound, unlockPowers, setUnlockPowers } =
-    useGameStore();
+  const { category, round, setRound, unlockPowers } = useGameStore();
 
   const { lives, activePowers, cancelPower } = useUserStore();
 
-  const [showClue, setShowClue] = useState(false);
-  const [alwaysShowClue, setAlwaysShowClue] = useState(false);
-  const [shield, setShield] = useState(false);
-  const [superShield, setSuperShield] = useState(false);
-  const [showShield, setShowShield] = useState(false);
   const [zapped, setZapped] = useState<string[]>([]);
   const [revealing, setRevealing] = useState(false);
-  const [wonPowers, setWonPowers] = useState<Record<string, number>>({});
 
-  useAutoClose(showShield, () => setShowShield(false), 3000);
+  const clue = useClue();
+  const shields = useShields();
+  const won = useWonPowers(difficulty);
 
-  const risky = useRiskyPowers(difficulty);
+  const risky = useRiskyPowers(
+    difficulty === "hard" || difficulty === "executioner",
+  );
 
   const zappedLetters = (amount: number) =>
     setZapped(pickZapped(round.word, round.guessedLetters, amount));
 
-  const raiseShield = (activate: (on: boolean) => void) => {
-    activate(true);
-    setShowShield(true);
-  };
-
   // Clears per-round effects; a super shield survives a won round
   const resetPowers = (lost: boolean) => {
-    setShowClue(alwaysShowClue);
-    setSuperShield(superShield && !lost);
-    setShield(false);
+    clue.reset();
+    shields.reset(lost);
     risky.reset();
     setZapped([]);
   };
@@ -72,14 +69,6 @@ export function usePowers(difficulty: LevelKey) {
       resetPowers(false);
     }, 1000);
 
-  // The first star unlocks powers; later stars keep the hint on screen
-  const magicStar = () => {
-    setUnlockPowers(true);
-    setAlwaysShowClue(alwaysShowClue || !!unlockPowers);
-    setShowClue(showClue || !!unlockPowers);
-    revealWord(0, 50);
-  };
-
   const state = {
     lives,
     usedPowers: activePowers,
@@ -90,9 +79,9 @@ export function usePowers(difficulty: LevelKey) {
 
   const powers = getPowers(
     {
-      clue: () => setShowClue(true),
+      clue: clue.show,
       reveal: () => setRevealing(true),
-      shield: () => raiseShield(setShield),
+      shield: shields.raiseShield,
       skip,
       zap: () => zappedLetters(5),
       phoneAFriend: call.startCall,
@@ -101,7 +90,7 @@ export function usePowers(difficulty: LevelKey) {
     state,
   );
 
-  const bomb = useBomb({ shield, superShield }, () => addWonPower("Bomb", 1));
+  const bomb = useBomb(shields.shields, () => won.addWonPower("Bomb", 1));
 
   const specialPowers = getSpecialPowers(
     {
@@ -109,37 +98,25 @@ export function usePowers(difficulty: LevelKey) {
       redPotion: risky.redPotion,
       revival: risky.revival,
       superZap: () => zappedLetters(10),
-      superShield: () => raiseShield(setSuperShield),
+      superShield: shields.raiseSuperShield,
       bernardsWatch: () => {},
-      magicStar,
+      magicStar: clue.magicStar,
       bomb: bomb.armBomb,
     },
     difficulty,
     state,
   );
 
-  const addWonPower = (name: string, change: number) =>
-    setWonPowers((prev) => ({ ...prev, [name]: (prev[name] ?? 0) + change }));
-
   return {
     powers,
     specialPowers,
-    wonPowers,
-    addWonPower,
-    useSpecialPower: (power: PowerTypes) => {
-      addWonPower(power.name, -1);
-      power.onUse();
-    },
-    // executioner can only hold one special power at a time
-    rollBlocked:
-      difficulty === "executioner" &&
-      Object.values(wonPowers).some((count) => count > 0),
-    shields: { shield, superShield },
-    shieldKind: shieldKindOf(shield, superShield),
+    ...won,
+    shields: shields.shields,
+    shieldKind: shields.shieldKind,
     zapped,
-    showClue,
-    alwaysShowClue,
-    showShield,
+    showClue: clue.showClue,
+    alwaysShowClue: clue.alwaysShowClue,
+    showShield: shields.showShield,
     extraLife: risky.extraLife,
     poisoned: risky.poisoned,
     failedPower: risky.failedPower,
@@ -157,9 +134,82 @@ export function usePowers(difficulty: LevelKey) {
     },
     ...bomb,
     call: call.call,
+    setCallRecording: call.setRecording,
     sendCallMessage: call.sendCallMessage,
     hangUp: call.hangUp,
     resetPowers,
+  };
+}
+
+/**
+ * The word's clue. The first magic star unlocks powers; later stars keep the
+ * clue on screen for every round.
+ */
+function useClue() {
+  const { unlockPowers, setUnlockPowers } = useGameStore();
+
+  const [showClue, setShowClue] = useState(false);
+  const [alwaysShowClue, setAlwaysShowClue] = useState(false);
+
+  return {
+    showClue,
+    alwaysShowClue,
+    show: () => setShowClue(true),
+    reset: () => setShowClue(alwaysShowClue),
+    magicStar: () => {
+      setUnlockPowers(true);
+      setAlwaysShowClue(alwaysShowClue || !!unlockPowers);
+      setShowClue(showClue || !!unlockPowers);
+      revealWord(0, 50);
+    },
+  };
+}
+
+// The shield and super shield, and the brief dialog when one goes up
+function useShields() {
+  const [shield, setShield] = useState(false);
+  const [superShield, setSuperShield] = useState(false);
+  const [showShield, setShowShield] = useState(false);
+
+  useAutoClose(showShield, () => setShowShield(false), 3000);
+
+  const raise = (activate: (on: boolean) => void) => {
+    activate(true);
+    setShowShield(true);
+  };
+
+  return {
+    shields: { shield, superShield },
+    shieldKind: shieldKindOf(shield, superShield),
+    showShield,
+    raiseShield: () => raise(setShield),
+    raiseSuperShield: () => raise(setSuperShield),
+    // A super shield survives a won round
+    reset: (lost: boolean) => {
+      setSuperShield(superShield && !lost);
+      setShield(false);
+    },
+  };
+}
+
+// Special powers won during the game and how many of each are held
+function useWonPowers(difficulty: LevelKey) {
+  const [wonPowers, setWonPowers] = useState<Record<string, number>>({});
+
+  const addWonPower = (name: string, change: number) =>
+    setWonPowers((prev) => ({ ...prev, [name]: (prev[name] ?? 0) + change }));
+
+  return {
+    wonPowers,
+    addWonPower,
+    useSpecialPower: (power: PowerTypes) => {
+      addWonPower(power.name, -1);
+      power.onUse();
+    },
+    // executioner can only hold one special power at a time
+    rollBlocked:
+      difficulty === "executioner" &&
+      Object.values(wonPowers).some((count) => count > 0),
   };
 }
 
@@ -179,8 +229,31 @@ const postFriend = async <Reply>(
 
 // The Friend's voice; if the browser blocks playback the text still shows
 const playVoice = (audio?: string) => {
-  if (audio) new Audio(audio).play().catch(() => {});
+  if (!audio) return null;
+
+  const voice = new Audio(audio);
+
+  voice.play().catch(() => {});
+
+  return voice;
 };
+
+// Plays the Friend's lines, and silences them when the Call ends or the game unmounts
+function useFriendVoice() {
+  const playing = useRef<HTMLAudioElement | null>(null);
+
+  const stop = () => playing.current?.pause();
+
+  useEffect(() => () => playing.current?.pause(), []);
+
+  return {
+    play: (audio?: string) => {
+      stop();
+      playing.current = playVoice(audio);
+    },
+    stop,
+  };
+}
 
 /**
  * Phone a Friend's Call. The round timer is paused while it is open. The
@@ -196,6 +269,8 @@ function useCall(difficulty: LevelKey) {
   const [callId, setCallId] = useState("");
   const [transcript, setTranscript] = useState<CallLine[]>([]);
   const [noAnswer, setNoAnswer] = useState(false);
+  // The mic is recording; the player is talking, so the Call isn't idle
+  const [recording, setRecording] = useState(false);
 
   useAutoClose(noAnswer, () => setNoAnswer(false), 3000);
 
@@ -205,10 +280,12 @@ function useCall(difficulty: LevelKey) {
   // The Friend's Hang-up line stays on screen briefly before the Call closes
   const [friendHungUp, setFriendHungUp] = useState(false);
 
+  const voice = useFriendVoice();
+
   useAutoClose(friendHungUp, () => close(true), HANG_UP_LINGER_MS);
 
   useIdleHangUp(
-    open && callId !== "" && !friendHungUp,
+    open && callId !== "" && !friendHungUp && !recording,
     transcript.length,
     () => {
       hangUpOn(callId);
@@ -221,8 +298,10 @@ function useCall(difficulty: LevelKey) {
 
   const close = (answered: boolean) => {
     attempt.current += 1;
+    voice.stop();
     setOpen(false);
     setFriendHungUp(false);
+    setRecording(false);
     setRound({ timerPaused: false });
 
     if (!answered) cancelPower("Phone a Friend");
@@ -241,12 +320,11 @@ function useCall(difficulty: LevelKey) {
     setRound({ timerPaused: true });
 
     try {
-      const answer = await postFriend<{
-        callId: string;
-        friend: string;
-        reply: string;
-        audio?: string;
-      }>("start", { word: round.word, category, difficulty });
+      const answer = await postFriend<StartReply>("start", {
+        word: round.word,
+        category,
+        difficulty,
+      });
 
       // The player hung up while it rang; end the Call the server just opened
       if (attempt.current !== thisAttempt) return hangUpOn(answer.callId);
@@ -254,7 +332,7 @@ function useCall(difficulty: LevelKey) {
       setCallId(answer.callId);
       setFriend(answer.friend);
       say({ from: "friend", text: answer.reply });
-      playVoice(answer.audio);
+      voice.play(answer.audio);
     } catch {
       if (attempt.current !== thisAttempt) return;
 
@@ -266,19 +344,14 @@ function useCall(difficulty: LevelKey) {
   const sendCallMessage = async (text: string) => {
     say({ from: "player", text });
 
-    const { reply, audio, hangUp } = await postFriend<{
-      reply: string;
-      audio?: string;
-      hangUp?: "limit" | "idle" | "rude" | "jailbreak";
-    }>("message", { callId, text }).catch(() => ({
-      reply: "",
-      audio: "",
-      hangUp: undefined,
-    }));
+    const { reply, audio, hangUp }: MessageReply =
+      await postFriend<MessageReply>("message", { callId, text }).catch(() => ({
+        reply: LOST_REPLY_LINE,
+      }));
 
-    if (reply) say({ from: "friend", text: reply });
+    say({ from: "friend", text: reply });
 
-    playVoice(audio);
+    voice.play(audio);
 
     if (hangUp) setFriendHungUp(true);
   };
@@ -290,16 +363,18 @@ function useCall(difficulty: LevelKey) {
   };
 
   return {
-    call: { open, friend, callId, transcript, noAnswer },
+    call: { open, friend, callId, transcript, noAnswer, ended: friendHungUp },
     startCall,
     sendCallMessage,
     hangUp,
+    setRecording,
   };
 }
 
-const IDLE_MS = 45_000;
 const HANG_UP_LINGER_MS = 3000;
-const IDLE_LINE = "Hello? Are you still there? I'll let you go. Bye!";
+
+// Shown when a reply fails to arrive; the Call stays open so they can retry
+const LOST_REPLY_LINE = "Sorry, you're breaking up. Can you say that again?";
 
 // Fires after IDLE_MS with no new activity while watching
 function useIdleHangUp(
@@ -322,8 +397,7 @@ function useIdleHangUp(
  * Potions and Revival. On hard levels each has a chance to fail, and a red
  * potion can poison the player instead of healing.
  */
-function useRiskyPowers(difficulty: LevelKey) {
-  const hardMode = difficulty === "hard" || difficulty === "executioner";
+function useRiskyPowers(hardMode: boolean) {
   const { lives, setLives } = useUserStore();
 
   const [reviving, setReviving] = useState(false);

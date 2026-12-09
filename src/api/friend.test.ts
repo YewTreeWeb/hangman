@@ -1,15 +1,17 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 
+import { fishTts } from "./fishTts";
 import {
   type ChatMessage,
-  fishTts,
   type FriendDeps,
   friendHandler,
   type Judgement,
-  kevClient,
   memoryCallStore,
+  trustProxyFrom,
   type TtsClient,
 } from "./friend";
+import { kevClient } from "./kevClient";
+import { ollamaChat } from "./ollamaChat";
 
 afterEach(() => mock.restore());
 
@@ -90,7 +92,7 @@ const setup = (
   const rolls = [random].flat();
   let next = 0;
 
-  const handle = friendHandler({
+  const routes = friendHandler({
     chat,
     tts,
     asr,
@@ -104,6 +106,16 @@ const setup = (
     ...deps,
   });
 
+  // Sends a request through the route Bun.serve would pick for it
+  const handle = (req: Request, ip = "198.51.100.7") => {
+    const path = new URL(req.url).pathname;
+    const route = Object.entries(routes).find(([key]) => key === path)?.[1];
+
+    if (!route) throw new Error(`No route for ${path}`);
+
+    return route.POST(req, { requestIP: () => ({ address: ip }) });
+  };
+
   const post = (
     path: string,
     body: Record<string, string>,
@@ -114,7 +126,7 @@ const setup = (
         method: "POST",
         body: JSON.stringify(body),
       }),
-      { requestIP: () => ({ address: ip }) },
+      ip,
     );
 
   const startCall = async (fields: Record<string, string> = {}) => {
@@ -147,7 +159,7 @@ const setup = (
     );
   };
 
-  return { chat, kev, post, startCall, transcribe, wait };
+  return { chat, handle, kev, post, startCall, transcribe, wait };
 };
 
 test("starting a Call returns a Friend from the voice list and their opening line", async () => {
@@ -239,14 +251,6 @@ test("No Answer when the chat model can't be reached at Call start", async () =>
   expect(body).toEqual({ error: "no-answer" });
 });
 
-test("an unknown operation is not found", async () => {
-  const { post } = setup();
-
-  const res = await post("dance", {});
-
-  expect(res.status).toBe(404);
-});
-
 // Sends the player's messages one by one and returns the last reply
 const sendMessages = async (
   post: ReturnType<typeof setup>["post"],
@@ -284,6 +288,24 @@ test("a message after the Message Limit is refused", async () => {
   const res = await post("message", { callId: body.callId, text: "Hello?" });
 
   expect(res.status).toBe(404);
+});
+
+test("messages sent all at once still stop at the Message Limit", async () => {
+  const { chat, post, startCall } = setup();
+  const { body } = await startCall();
+
+  const replies = await Promise.all(
+    Array.from({ length: 12 }, (_, i) =>
+      post("message", { callId: body.callId, text: `Message ${i + 1}` }),
+    ),
+  );
+
+  const answered = replies.filter((res) => res.status === 200);
+  const hangUps = await Promise.all(answered.map((res) => res.json()));
+
+  expect(answered).toHaveLength(10);
+  expect(hangUps.filter((reply) => reply.hangUp === "limit")).toHaveLength(1);
+  expect(chat.seen).toHaveLength(11);
 });
 
 test("the Friend is steered to warn at message 8 and make an excuse at 10", async () => {
@@ -480,6 +502,58 @@ test("a recording is transcribed into the player's words", async () => {
   expect(await res.json()).toEqual({ text: "Is there an E?" });
 });
 
+test("speaking into the mic keeps the Call from going idle", async () => {
+  const { post, startCall, transcribe, wait } = setup();
+  const { body } = await startCall();
+
+  wait(30_000);
+  await transcribe(body.callId);
+  wait(30_000);
+
+  const res = await post("message", { callId: body.callId, text: "E?" });
+
+  expect((await res.json()).hangUp).toBeUndefined();
+});
+
+test("a recording sent while a message is answered doesn't wipe that exchange", async () => {
+  const store = memoryCallStore();
+  const read = store.get;
+  const held = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let holding = false;
+
+  // Once armed, the next read is answered but held back until released
+  store.get = async (callId) => {
+    const call = await read(callId);
+
+    if (!holding) return call;
+
+    holding = false;
+    held.resolve();
+    await release.promise;
+
+    return call;
+  };
+
+  const { chat, post, startCall, transcribe } = setup(0, fakeTts, fakeAsr(), {
+    store,
+  });
+
+  const { body } = await startCall();
+
+  holding = true;
+
+  const recording = transcribe(body.callId);
+
+  await held.promise;
+  await post("message", { callId: body.callId, text: "Hint?" });
+  release.resolve();
+  await recording;
+  await post("message", { callId: body.callId, text: "Another?" });
+
+  expect(chat.seen[2]?.map((m) => m.content)).toContain("Friend line 2");
+});
+
 test("a transcription failure tells the client to use Web Speech", async () => {
   const { startCall, transcribe } = setup(0, fakeTts, fakeAsr(true));
   const { body } = await startCall();
@@ -539,6 +613,24 @@ test("a rude message gets an in-character Hang-up and ends the Call", async () =
   });
   expect(chat.seen).toHaveLength(2);
   expect(again.status).toBe(404);
+});
+
+test("a message answered alongside a rude Hang-up doesn't bring the Call back", async () => {
+  const { kev, post, startCall } = setup();
+  const { body } = await startCall();
+
+  kev.judge = async (text) =>
+    text === "Idiot" ? { ...calm, rude: 0.9 } : calm;
+
+  const [rude] = await Promise.all([
+    post("message", { callId: body.callId, text: "Idiot" }),
+    post("message", { callId: body.callId, text: "Hint?" }),
+  ]);
+
+  const after = await post("message", { callId: body.callId, text: "Hi?" });
+
+  expect((await rude.json()).hangUp).toBe("rude");
+  expect(after.status).toBe(404);
 });
 
 test("a jailbreak attempt gets a Hang-up", async () => {
@@ -670,6 +762,45 @@ test("a Kev error is thrown, not read as a judgement", async () => {
   await expect(kev.ping()).rejects.toThrow();
 });
 
+const access = {
+  "CF-Access-Client-Id": "id.access",
+  "CF-Access-Client-Secret": "shh",
+};
+
+test("Kev requests carry the Cloudflare Access service token", async () => {
+  const requests = fakeKevServer();
+  const kev = kevClient("http://kev.test", access);
+
+  await kev.ping();
+  await kev.judge("Hi");
+
+  for (const req of requests) {
+    expect(req.headers.get("CF-Access-Client-Id")).toBe("id.access");
+    expect(req.headers.get("CF-Access-Client-Secret")).toBe("shh");
+  }
+
+  expect(requests).toHaveLength(2);
+});
+
+test("Ollama requests carry the Cloudflare Access service token", async () => {
+  const requests: Request[] = [];
+
+  const ollama = async (input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(new Request(input, init));
+
+    return Response.json({ message: { content: "Hiya!" } });
+  };
+
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(ollama, { preconnect: fetch.preconnect }),
+  );
+
+  await ollamaChat("http://llm.test", "llama3.2", access).chat([]);
+
+  expect(requests[0]?.headers.get("CF-Access-Client-Id")).toBe("id.access");
+  expect(requests[0]?.headers.get("CF-Access-Client-Secret")).toBe("shh");
+});
+
 test("a forged Call token is refused", async () => {
   const { post, startCall } = setup();
   const { body } = await startCall();
@@ -679,6 +810,19 @@ test("a forged Call token is refused", async () => {
   const res = await post("message", { callId: forged, text: "Hint?" });
 
   expect(res.status).toBe(404);
+});
+
+test("hanging up a forged or unknown Call is refused", async () => {
+  const { post, startCall } = setup();
+  const { body } = await startCall();
+  const forged = `${body.callId.slice(0, -1)}${body.callId.at(-1) === "A" ? "B" : "A"}`;
+
+  expect((await post("hang-up", { callId: forged })).status).toBe(404);
+  expect((await post("hang-up", { callId: "nope" })).status).toBe(404);
+  expect(
+    (await post("message", { callId: body.callId, text: "Still there?" }))
+      .status,
+  ).toBe(200);
 });
 
 test("a message over 200 characters is refused before the Friend hears it", async () => {
@@ -703,6 +847,56 @@ test("a message over 200 characters is refused before the Friend hears it", asyn
 const startFrom = (post: ReturnType<typeof setup>["post"], ip: string) =>
   post("start", { word: "cat", category: "Animals", difficulty: "easy" }, ip);
 
+// Starts a Call through a proxy that sets these headers
+const startVia = (
+  handle: ReturnType<typeof setup>["handle"],
+  headers: Record<string, string>,
+  socketIp = "10.0.0.1",
+) =>
+  handle(
+    new Request("http://localhost/api/friend/start", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        word: "cat",
+        category: "Animals",
+        difficulty: "easy",
+      }),
+    }),
+    socketIp,
+  );
+
+test("behind a trusted proxy, Calls are counted per forwarded client IP", async () => {
+  const { handle } = setup(0, fakeTts, fakeAsr(), { trustProxy: true });
+
+  for (let i = 0; i < 5; i++)
+    await startVia(
+      handle,
+      { "cf-connecting-ip": "203.0.113.9" },
+      `10.0.0.${i}`,
+    );
+
+  const sixth = await startVia(handle, {
+    "x-forwarded-for": "203.0.113.9, 10.0.0.1",
+  });
+
+  const other = await startVia(handle, { "cf-connecting-ip": "203.0.113.10" });
+
+  expect(sixth.status).toBe(429);
+  expect(other.status).toBe(200);
+});
+
+test("forwarded IP headers are ignored unless the proxy is trusted", async () => {
+  const { handle } = setup();
+
+  for (let i = 0; i < 5; i++)
+    await startVia(handle, { "cf-connecting-ip": `203.0.113.${i}` });
+
+  const sixth = await startVia(handle, { "cf-connecting-ip": "203.0.113.99" });
+
+  expect(sixth.status).toBe(429);
+});
+
 test("a 6th Call from the same IP within an hour is refused", async () => {
   const { post, wait } = setup();
 
@@ -716,6 +910,56 @@ test("a 6th Call from the same IP within an hour is refused", async () => {
 
   expect(sixth.status).toBe(429);
   expect(otherIp.status).toBe(200);
+});
+
+test("rejected start requests don't use up the IP's Calls", async () => {
+  const { post } = setup();
+
+  for (let i = 0; i < 5; i++)
+    await post(
+      "start",
+      { word: "cat", category: "Animals", difficulty: "hard" },
+      "203.0.113.1",
+    );
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
+});
+
+test("a No Answer doesn't use up one of the IP's Calls", async () => {
+  const { chat, post } = setup();
+  const answer = chat.chat;
+
+  chat.chat = async () => {
+    throw new Error("connection refused");
+  };
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(503);
+
+  chat.chat = answer;
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
+});
+
+test("a Call that can't be saved doesn't use up one of the IP's Calls", async () => {
+  const store = memoryCallStore();
+  const save = store.set;
+
+  store.set = async () => {
+    throw new Error("Redis is down");
+  };
+
+  const { post } = setup(0, fakeTts, fakeAsr(), { store });
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(503);
+
+  store.set = save;
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
 });
 
 test("the per-IP Call limit resets after an hour", async () => {
@@ -738,4 +982,16 @@ test("a Call token expires after 10 minutes", async () => {
 
   expect(res.status).toBe(404);
   expect((await transcribe(body.callId)).status).toBe(404);
+});
+
+test.each([
+  ["1", true],
+  ["true", true],
+  ["TRUE", true],
+  ["false", false],
+  ["0", false],
+  ["", false],
+  [undefined, false],
+])("TRUST_PROXY=%p trusts the proxy: %p", (value, trusted) => {
+  expect(trustProxyFrom(value)).toBe(trusted);
 });

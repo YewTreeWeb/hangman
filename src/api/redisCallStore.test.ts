@@ -10,15 +10,28 @@ const fakeRedis = () => {
   return {
     ttls,
     get: async (key: string) => values.get(key) ?? null,
-    set: async (key: string, value: string, _px: "PX", ms: number) => {
-      values.set(key, value);
-      ttls.set(key, ms);
+    // Understands the options the store uses: PX <ms>, XX and KEEPTTL
+    set: async (key: string, value: string, ...options: string[]) => {
+      if (options.includes("XX") && !values.has(key)) return null;
 
-      return "OK" as const;
+      values.set(key, value);
+
+      if (options[0] === "PX") ttls.set(key, Number(options[1]));
+      else if (!options.includes("KEEPTTL")) ttls.delete(key);
+
+      return "OK";
     },
-    del: async (key: string) => Number(values.delete(key)),
+    del: async (...keys: string[]) =>
+      keys.filter((key) => values.delete(key)).length,
     incr: async (key: string) => {
       const count = Number(values.get(key) ?? 0) + 1;
+
+      values.set(key, String(count));
+
+      return count;
+    },
+    decr: async (key: string) => {
+      const count = Number(values.get(key) ?? 0) - 1;
 
       values.set(key, String(count));
 
@@ -37,7 +50,6 @@ const call = {
   voice: "v1",
   messages: [{ role: "system" as const, content: "Hi" }],
   lastActivity: 5,
-  messageCount: 3,
 };
 
 test("a Call is stored with a 10-minute TTL and read back intact", async () => {
@@ -64,4 +76,45 @@ test("a counter's window starts on its first hit and is not stretched by later o
 
   expect(await store.hit("calls:ip", 3_600_000)).toBe(2);
   expect(redis.ttls.size).toBe(0);
+});
+
+test("a released hit no longer counts", async () => {
+  const store = redisCallStore(fakeRedis());
+
+  await store.hit("calls:ip", 3_600_000);
+  await store.release("calls:ip");
+
+  expect(await store.hit("calls:ip", 3_600_000)).toBe(1);
+});
+
+test("updating a Call keeps its TTL and never brings back a deleted one", async () => {
+  const redis = fakeRedis();
+  const store = redisCallStore(redis);
+  const later = { ...call, lastActivity: 9 };
+
+  await store.set("token", call);
+  await store.update("token", later);
+
+  expect(await store.get("token")).toEqual(later);
+  expect([...redis.ttls.values()]).toEqual([600_000]);
+
+  await store.delete("token");
+  await store.update("token", later);
+
+  expect(await store.get("token")).toBeUndefined();
+});
+
+test("touching a Call moves its activity on without overwriting its history", async () => {
+  const store = redisCallStore(fakeRedis());
+  const replied = { ...call, messages: [...call.messages, call.messages[0]!] };
+
+  await store.set("token", call);
+  await store.touch("token", 50);
+  await store.update("token", { ...replied, lastActivity: 20 });
+
+  expect(await store.get("token")).toEqual({ ...replied, lastActivity: 50 });
+
+  await store.delete("token");
+
+  expect(await store.get("token")).toBeUndefined();
 });

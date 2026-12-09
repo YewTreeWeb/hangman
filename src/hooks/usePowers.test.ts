@@ -293,6 +293,22 @@ test("the player's message and the Friend's reply join the transcript", async ()
   ]);
 });
 
+test("a reply that doesn't arrive is explained in the transcript and the Call stays open", async () => {
+  fakeFriendApi(answered, async () =>
+    Response.json({ error: "oops" }, { status: 500 }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  await act(() => result.current.sendCallMessage("Does it bark?"));
+
+  expect(result.current.call.transcript).toHaveLength(3);
+  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
+  expect(result.current.call.transcript.at(-1)?.text).not.toBe("");
+  expect(result.current.call.open).toBe(true);
+});
+
 test("hanging up closes the Call, resumes the timer and keeps the Power used", async () => {
   const paths = fakeFriendApi(answered);
 
@@ -347,6 +363,7 @@ test("the Friend's Hang-up line shows, then the Call closes and the timer resume
     text: "Got to dash, bye!",
   });
   expect(result.current.call.open).toBe(true);
+  expect(result.current.call.ended).toBe(true);
 
   act(() => jest.advanceTimersByTime(3000));
 
@@ -397,6 +414,23 @@ test("sending a message restarts the 45-second wait", async () => {
   expect(result.current.call.open).toBe(true);
 });
 
+test("the Friend doesn't hang up for idling while the player is speaking", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = await startCallOnFakeTimers();
+
+  act(() => result.current.setCallRecording(true));
+  act(() => jest.advanceTimersByTime(60_000));
+
+  expect(result.current.call.transcript).toHaveLength(1);
+
+  act(() => result.current.setCallRecording(false));
+  act(() => jest.advanceTimersByTime(45_000));
+
+  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
+  expect(result.current.call.transcript).toHaveLength(2);
+});
+
 test("Revival restores Phone a Friend after a Call", async () => {
   fakeFriendApi(answered);
 
@@ -409,22 +443,84 @@ test("Revival restores Phone a Friend after a Call", async () => {
   expect(useUserStore.getState().activePowers).toEqual([]);
 });
 
-test("the Friend's voice plays while their line is shown as text", async () => {
+// Records each voice line played and paused
+const spyOnVoice = () => {
   const played: string[] = [];
+  const paused: string[] = [];
 
   spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (
     this: HTMLMediaElement,
   ) {
     played.push(this.src);
   });
-  fakeFriendApi(async () =>
+  spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    paused.push(this.src);
+  });
+
+  return { played, paused };
+};
+
+const answeredAloud = async () =>
+  Response.json({
+    callId: "call-1",
+    friend: "Ellie",
+    reply: "Hiya!",
+    audio: "data:audio/mpeg;base64,aGl5YQ==",
+  });
+
+test("the Friend stops talking when the player hangs up", async () => {
+  const voice = spyOnVoice();
+
+  fakeFriendApi(answeredAloud);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(voice.played).toHaveLength(1));
+  act(() => result.current.hangUp());
+
+  expect(voice.paused).toEqual(voice.played);
+});
+
+test("the Friend stops talking when the game closes mid-Call", async () => {
+  const voice = spyOnVoice();
+
+  fakeFriendApi(answeredAloud);
+
+  const { unmount } = startCall();
+
+  await waitFor(() => expect(voice.played).toHaveLength(1));
+  unmount();
+
+  expect(voice.paused).toEqual(voice.played);
+});
+
+test("the Friend's voice stops once their own Hang-up closes the Call", async () => {
+  const voice = spyOnVoice();
+
+  fakeFriendApi(answered, async () =>
     Response.json({
-      callId: "call-1",
-      friend: "Ellie",
-      reply: "Hiya!",
-      audio: "data:audio/mpeg;base64,aGl5YQ==",
+      reply: "Got to dash, bye!",
+      audio: "data:audio/mpeg;base64,Ynll",
+      hangUp: "limit",
     }),
   );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  jest.useFakeTimers();
+  await act(() => result.current.sendCallMessage("One more hint?"));
+  act(() => jest.advanceTimersByTime(3000));
+
+  expect(voice.paused).toEqual(["data:audio/mpeg;base64,Ynll"]);
+});
+
+test("the Friend's voice plays while their line is shown as text", async () => {
+  const { played } = spyOnVoice();
+
+  fakeFriendApi(answeredAloud);
 
   const { result } = startCall();
 

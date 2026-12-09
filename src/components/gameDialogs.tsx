@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { MAX_MESSAGE_CHARS } from "@/lib/friendApi";
 import { cn, endGame } from "@/lib/utils";
 import type { CallLine } from "@/types/game-types";
 
@@ -389,6 +390,9 @@ type CallDialogProps = {
   transcript: CallLine[];
   onSend: (text: string) => void;
   onHangUp: () => void;
+  onRecording?: (on: boolean) => void;
+  // The Friend has hung up; their last line shows briefly before the Call closes
+  ended: boolean;
 };
 
 export function CallDialog({
@@ -398,8 +402,18 @@ export function CallDialog({
   transcript,
   onSend,
   onHangUp,
+  onRecording,
+  ended,
 }: CallDialogProps) {
   const [draft, setDraft] = useState("");
+  // A recording didn't make it to the Friend
+  const [missed, setMissed] = useState(false);
+  const canSend = friend !== "" && !ended;
+
+  const send = (text: string) => {
+    setMissed(false);
+    onSend(text);
+  };
 
   return (
     <Dialog open={open}>
@@ -434,6 +448,11 @@ export function CallDialog({
             </li>
           ))}
         </ol>
+        {missed && (
+          <p role="status" className="text-sm text-red-600 dark:text-red-400">
+            Sorry, that didn't come through. Please say it again, or type it.
+          </p>
+        )}
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -443,20 +462,28 @@ export function CallDialog({
 
             if (!text) return;
 
-            onSend(text);
+            send(text);
             setDraft("");
           }}
         >
           <input
             aria-label="Message"
             className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
-            maxLength={200}
-            disabled={!friend}
+            maxLength={MAX_MESSAGE_CHARS}
+            disabled={!canSend}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
-          {callId && <MicButton key={callId} callId={callId} onText={onSend} />}
-          <Button type="submit" disabled={!friend}>
+          {callId && !ended && (
+            <MicButton
+              key={callId}
+              callId={callId}
+              onText={send}
+              onListening={onRecording}
+              onMissed={() => setMissed(true)}
+            />
+          )}
+          <Button type="submit" disabled={!canSend}>
             Send
           </Button>
         </form>

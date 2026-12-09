@@ -233,7 +233,7 @@ describe("bomb dialog", () => {
 });
 
 describe("call dialog", () => {
-  const renderCall = (friend = "Ellie") => {
+  const renderCall = (friend = "Ellie", ended = false) => {
     const sent: string[] = [];
     const hungUp: boolean[] = [];
 
@@ -252,6 +252,7 @@ describe("call dialog", () => {
         }
         onSend={(text) => sent.push(text)}
         onHangUp={() => hungUp.push(true)}
+        ended={ended}
       />,
     );
 
@@ -320,6 +321,22 @@ describe("call dialog", () => {
     Reflect.deleteProperty(window, "SpeechRecognition");
 
     expect(sent).toEqual(["Is it a cat?"]);
+  });
+
+  test("the player can't send anything once the Friend has hung up", () => {
+    Object.defineProperty(window, "SpeechRecognition", {
+      value: class {},
+      configurable: true,
+    });
+
+    renderCall("Ellie", true);
+    Reflect.deleteProperty(window, "SpeechRecognition");
+
+    expect(messageBox().disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled,
+    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "Speak" })).toBeNull();
   });
 
   test("shows ringing until the Friend answers", () => {
