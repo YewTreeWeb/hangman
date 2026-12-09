@@ -25,6 +25,7 @@ type PowerActions = {
   shield: () => void;
   skip: () => void;
   zap: () => void;
+  phoneAFriend: () => void;
 };
 
 type SpecialPowerActions = {
@@ -134,9 +135,9 @@ export const getPowers = (
       ? [
           power(
             "Phone a Friend",
-            "Calls a random AI agent for help with the current word.",
+            "Rings a Friend for help with the current word.",
             faPhone,
-            () => {},
+            actions.phoneAFriend,
           ),
         ]
       : []),

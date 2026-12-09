@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { useGameStore, useUserStore } from "@/store/gameStore";
 
@@ -192,4 +192,136 @@ test("a super shield survives a losing bomb", () => {
   expect(useUserStore.getState().lives).toBe(3);
   expect(useGameStore.getState().round.status).toBe("in-progress");
   expect(result.current.bombed).toBe(false);
+});
+
+const phoneAFriend = (result: { current: ReturnType<typeof usePowers> }) => {
+  const power = result.current.powers.find((p) => p.name === "Phone a Friend");
+
+  if (!power) throw new Error("Phone a Friend is not available");
+
+  return power;
+};
+
+// Answers each Friend API request the way the server would
+const fakeFriendApi = (start: () => Promise<Response>) => {
+  const paths: string[] = [];
+
+  const respond = async (input: RequestInfo | URL) => {
+    const path = String(input);
+
+    paths.push(path);
+
+    if (path.endsWith("/start")) return start();
+
+    if (path.endsWith("/message")) return Response.json({ reply: "It purrs." });
+
+    return Response.json({ ended: true });
+  };
+
+  // Bun's fetch type also carries preconnect
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(respond, { preconnect: fetch.preconnect }),
+  );
+
+  return paths;
+};
+
+const answered = async () =>
+  Response.json({ callId: "call-1", friend: "Ellie", reply: "Hiya!" });
+
+const startCall = () => {
+  useGameStore.setState({
+    category: "Animals",
+    round: {
+      ...useGameStore.getState().round,
+      word: "cat",
+      timerPaused: false,
+    },
+  });
+  // The power button marks the power used before it runs
+  useUserStore.setState({ activePowers: ["Phone a Friend"] });
+
+  const hook = renderHook(() => usePowers("easy"));
+
+  act(() => {
+    phoneAFriend(hook.result).onUse();
+  });
+
+  return hook;
+};
+
+test("Phone a Friend opens a Call with the Friend's opening line and pauses the timer", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  expect(result.current.call.open).toBe(true);
+  expect(useGameStore.getState().round.timerPaused).toBe(true);
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  expect(result.current.call.transcript).toEqual([
+    { from: "friend", text: "Hiya!" },
+  ]);
+});
+
+test("the player's message and the Friend's reply join the transcript", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  await act(() => result.current.sendCallMessage("Does it bark?"));
+
+  expect(result.current.call.transcript).toEqual([
+    { from: "friend", text: "Hiya!" },
+    { from: "player", text: "Does it bark?" },
+    { from: "friend", text: "It purrs." },
+  ]);
+});
+
+test("hanging up closes the Call, resumes the timer and keeps the Power used", async () => {
+  const paths = fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  act(() => result.current.hangUp());
+
+  expect(result.current.call.open).toBe(false);
+  expect(useGameStore.getState().round.timerPaused).toBe(false);
+  expect(useUserStore.getState().activePowers).toEqual(["Phone a Friend"]);
+  expect(paths.at(-1)).toEndWith("/api/friend/hang-up");
+});
+
+test("hanging up before the Friend answers leaves the Power available", () => {
+  fakeFriendApi(() => new Promise(() => {}));
+
+  const { result } = startCall();
+
+  act(() => result.current.hangUp());
+
+  expect(result.current.call.open).toBe(false);
+  expect(useUserStore.getState().activePowers).toEqual([]);
+});
+
+test("a Call that fails to connect closes and leaves the Power available", async () => {
+  fakeFriendApi(async () => Response.json({ error: "down" }, { status: 500 }));
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.open).toBe(false));
+  expect(useUserStore.getState().activePowers).toEqual([]);
+  expect(useGameStore.getState().round.timerPaused).toBe(false);
+});
+
+test("Revival restores Phone a Friend after a Call", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  act(() => result.current.hangUp());
+  act(() => result.current.reviveUsedPower("Phone a Friend"));
+
+  expect(useUserStore.getState().activePowers).toEqual([]);
 });

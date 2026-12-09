@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { ShieldKind } from "@/components/gameBoard";
 import { useAutoClose } from "@/hooks/useRoundTimers";
@@ -38,9 +38,7 @@ export function usePowers(difficulty: LevelKey) {
 
   useAutoClose(showShield, () => setShowShield(false), 3000);
 
-  const risky = useRiskyPowers(
-    difficulty === "hard" || difficulty === "executioner",
-  );
+  const risky = useRiskyPowers(difficulty);
 
   const zappedLetters = (amount: number) =>
     setZapped(pickZapped(round.word, round.guessedLetters, amount));
@@ -83,6 +81,8 @@ export function usePowers(difficulty: LevelKey) {
     unlockPowers: !!unlockPowers,
   };
 
+  const call = useCall(difficulty);
+
   const powers = getPowers(
     {
       clue: () => setShowClue(true),
@@ -90,6 +90,7 @@ export function usePowers(difficulty: LevelKey) {
       shield: () => raiseShield(setShield),
       skip,
       zap: () => zappedLetters(5),
+      phoneAFriend: call.startCall,
     },
     difficulty,
     state,
@@ -150,7 +151,109 @@ export function usePowers(difficulty: LevelKey) {
       cancelPower(power);
     },
     ...bomb,
+    call: call.call,
+    sendCallMessage: call.sendCallMessage,
+    hangUp: call.hangUp,
     resetPowers,
+  };
+}
+
+type CallLine = { from: "friend" | "player"; text: string };
+
+const postFriend = async <Reply>(
+  operation: string,
+  body: Record<string, string>,
+): Promise<Reply> => {
+  const res = await fetch(`/api/friend/${operation}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) throw new Error(`Friend API ${operation} failed: ${res.status}`);
+
+  return res.json();
+};
+
+/**
+ * Phone a Friend's Call. The round timer is paused while it is open. The
+ * Power is only used up once the Friend has answered; hanging up first, or a
+ * Call that fails to connect, gives it back.
+ */
+function useCall(difficulty: LevelKey) {
+  const { category, round, setRound } = useGameStore();
+  const { cancelPower } = useUserStore();
+
+  const [open, setOpen] = useState(false);
+  const [friend, setFriend] = useState("");
+  const [callId, setCallId] = useState("");
+  const [transcript, setTranscript] = useState<CallLine[]>([]);
+
+  // Bumped on every start and Hang-up so a late answer can tell it is stale
+  const attempt = useRef(0);
+
+  const say = (line: CallLine) => setTranscript((prev) => [...prev, line]);
+
+  const close = (answered: boolean) => {
+    attempt.current += 1;
+    setOpen(false);
+    setRound({ timerPaused: false });
+
+    if (!answered) cancelPower("Phone a Friend");
+  };
+
+  const hangUpOn = (id: string) =>
+    postFriend("hang-up", { callId: id }).catch(() => {});
+
+  const startCall = async () => {
+    const thisAttempt = ++attempt.current;
+
+    setOpen(true);
+    setFriend("");
+    setCallId("");
+    setTranscript([]);
+    setRound({ timerPaused: true });
+
+    try {
+      const answer = await postFriend<{
+        callId: string;
+        friend: string;
+        reply: string;
+      }>("start", { word: round.word, category, difficulty });
+
+      // The player hung up while it rang; end the Call the server just opened
+      if (attempt.current !== thisAttempt) return hangUpOn(answer.callId);
+
+      setCallId(answer.callId);
+      setFriend(answer.friend);
+      say({ from: "friend", text: answer.reply });
+    } catch {
+      // ponytail: closes silently; the No Answer screen comes with #9
+      if (attempt.current === thisAttempt) close(false);
+    }
+  };
+
+  const sendCallMessage = async (text: string) => {
+    say({ from: "player", text });
+
+    const { reply } = await postFriend<{ reply: string }>("message", {
+      callId,
+      text,
+    }).catch(() => ({ reply: "" }));
+
+    if (reply) say({ from: "friend", text: reply });
+  };
+
+  const hangUp = () => {
+    if (callId) hangUpOn(callId);
+
+    close(callId !== "");
+  };
+
+  return {
+    call: { open, friend, transcript },
+    startCall,
+    sendCallMessage,
+    hangUp,
   };
 }
 
@@ -158,7 +261,8 @@ export function usePowers(difficulty: LevelKey) {
  * Potions and Revival. On hard levels each has a chance to fail, and a red
  * potion can poison the player instead of healing.
  */
-function useRiskyPowers(hardMode: boolean) {
+function useRiskyPowers(difficulty: LevelKey) {
+  const hardMode = difficulty === "hard" || difficulty === "executioner";
   const { lives, setLives } = useUserStore();
 
   const [reviving, setReviving] = useState(false);

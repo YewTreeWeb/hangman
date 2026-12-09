@@ -10,6 +10,7 @@ const actions = {
   shield: noop,
   skip: noop,
   zap: noop,
+  phoneAFriend: noop,
   potion: noop,
   redPotion: noop,
   revival: noop,
