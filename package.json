@@ -8,6 +8,7 @@
     "start": "NODE_ENV=production bun src/index.ts",
     "build": "bun run build.ts",
     "typecheck": "bun check",
+    "smoke:friend": "bun scripts/smoke-friend.ts",
     "prepare": "husky",
     "commit": "cz"
   },
