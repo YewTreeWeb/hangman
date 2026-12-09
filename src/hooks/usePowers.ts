@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { ShieldKind } from "@/components/gameBoard";
 import { useAutoClose } from "@/hooks/useRoundTimers";
@@ -194,11 +194,27 @@ function useCall(difficulty: LevelKey) {
   // Bumped on every start and Hang-up so a late answer can tell it is stale
   const attempt = useRef(0);
 
+  // The Friend's Hang-up line stays on screen briefly before the Call closes
+  const [friendHungUp, setFriendHungUp] = useState(false);
+
+  useAutoClose(friendHungUp, () => close(true), HANG_UP_LINGER_MS);
+
+  useIdleHangUp(
+    open && callId !== "" && !friendHungUp,
+    transcript.length,
+    () => {
+      hangUpOn(callId);
+      say({ from: "friend", text: IDLE_LINE });
+      setFriendHungUp(true);
+    },
+  );
+
   const say = (line: CallLine) => setTranscript((prev) => [...prev, line]);
 
   const close = (answered: boolean) => {
     attempt.current += 1;
     setOpen(false);
+    setFriendHungUp(false);
     setRound({ timerPaused: false });
 
     if (!answered) cancelPower("Phone a Friend");
@@ -238,12 +254,17 @@ function useCall(difficulty: LevelKey) {
   const sendCallMessage = async (text: string) => {
     say({ from: "player", text });
 
-    const { reply } = await postFriend<{ reply: string }>("message", {
-      callId,
-      text,
-    }).catch(() => ({ reply: "" }));
+    const { reply, hangUp } = await postFriend<{
+      reply: string;
+      hangUp?: "limit" | "idle";
+    }>("message", { callId, text }).catch(() => ({
+      reply: "",
+      hangUp: undefined,
+    }));
 
     if (reply) say({ from: "friend", text: reply });
+
+    if (hangUp) setFriendHungUp(true);
   };
 
   const hangUp = () => {
@@ -258,6 +279,27 @@ function useCall(difficulty: LevelKey) {
     sendCallMessage,
     hangUp,
   };
+}
+
+const IDLE_MS = 45_000;
+const HANG_UP_LINGER_MS = 3000;
+const IDLE_LINE = "Hello? Are you still there? I'll let you go. Bye!";
+
+// Fires after IDLE_MS with no new activity while watching
+function useIdleHangUp(
+  watching: boolean,
+  activity: number,
+  onIdle: () => void,
+) {
+  const fire = useEffectEvent(onIdle);
+
+  useEffect(() => {
+    if (!watching) return;
+
+    const timer = setTimeout(fire, IDLE_MS);
+
+    return () => clearTimeout(timer);
+  }, [watching, activity]);
 }
 
 /**
