@@ -269,7 +269,7 @@ function useCall(difficulty: LevelKey) {
     const { reply, audio, hangUp } = await postFriend<{
       reply: string;
       audio?: string;
-      hangUp?: "limit" | "idle";
+      hangUp?: "limit" | "idle" | "rude" | "jailbreak";
     }>("message", { callId, text }).catch(() => ({
       reply: "",
       audio: "",
