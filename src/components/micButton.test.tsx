@@ -160,6 +160,26 @@ test("an ASR failure switches the rest of the Call to Web Speech", async () => {
   expect(sent).toEqual(["Is it a dog?"]);
 });
 
+test("a recording that couldn't be transcribed asks the player to say it again", async () => {
+  canRecord();
+  canRecognise();
+  fakeTranscribe(503);
+
+  const missed: boolean[] = [];
+
+  render(
+    <MicButton
+      callId="call-1"
+      onText={() => {}}
+      onMissed={() => missed.push(true)}
+    />,
+  );
+
+  await speak();
+
+  expect(missed).toEqual([true]);
+});
+
 test("the mic is hidden once Fish ASR fails without Web Speech", async () => {
   canRecord();
   fakeTranscribe(503);

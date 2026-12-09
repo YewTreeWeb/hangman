@@ -406,7 +406,14 @@ export function CallDialog({
   ended,
 }: CallDialogProps) {
   const [draft, setDraft] = useState("");
+  // A recording didn't make it to the Friend
+  const [missed, setMissed] = useState(false);
   const canSend = friend !== "" && !ended;
+
+  const send = (text: string) => {
+    setMissed(false);
+    onSend(text);
+  };
 
   return (
     <Dialog open={open}>
@@ -441,6 +448,11 @@ export function CallDialog({
             </li>
           ))}
         </ol>
+        {missed && (
+          <p role="status" className="text-sm text-red-600 dark:text-red-400">
+            Sorry, that didn't come through. Please say it again, or type it.
+          </p>
+        )}
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -450,7 +462,7 @@ export function CallDialog({
 
             if (!text) return;
 
-            onSend(text);
+            send(text);
             setDraft("");
           }}
         >
@@ -466,8 +478,9 @@ export function CallDialog({
             <MicButton
               key={callId}
               callId={callId}
-              onText={onSend}
+              onText={send}
               onListening={onRecording}
+              onMissed={() => setMissed(true)}
             />
           )}
           <Button type="submit" disabled={!canSend}>

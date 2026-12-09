@@ -62,8 +62,7 @@ const transcribe = async (callId: string, audio: Blob) => {
  */
 function useSpeechInput(
   callId: string,
-  onText: (text: string) => void,
-  onListening: (on: boolean) => void,
+  { onText, onListening, onMissed }: Required<Omit<MicButtonProps, "callId">>,
 ) {
   const [engine, setEngine] = useState(firstEngine);
   const [listening, setListening] = useState(false);
@@ -104,7 +103,10 @@ function useSpeechInput(
       setListening(false);
       transcribe(callId, new Blob(chunks, { type: recorder.mimeType }))
         .then(heard)
-        .catch(fallBack);
+        .catch(() => {
+          fallBack();
+          onMissed();
+        });
     };
 
     stop.current = () => recorder.stop();
@@ -153,6 +155,8 @@ type MicButtonProps = {
   onText: (text: string) => void;
   // Told when recording starts and stops, so the Call doesn't go idle meanwhile
   onListening?: (on: boolean) => void;
+  // A recording was lost to an ASR failure, so the player must say it again
+  onMissed?: () => void;
 };
 
 /** Hidden when the browser can neither record nor recognise speech. */
@@ -160,8 +164,9 @@ export function MicButton({
   callId,
   onText,
   onListening = () => {},
+  onMissed = () => {},
 }: MicButtonProps) {
-  const mic = useSpeechInput(callId, onText, onListening);
+  const mic = useSpeechInput(callId, { onText, onListening, onMissed });
 
   if (!mic.available) return null;
 
