@@ -328,6 +328,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- require proper fixes over workarounds ([`fa55c59`](https://github.com/YewTreeWeb/hangman/commit/fa55c590d933f5329f1a4540767db818506829a9)) by Mathew Teague
 - add glossary and ADR for Phone a Friend power ([`0db033a`](https://github.com/YewTreeWeb/hangman/commit/0db033ab72fcb42c5678b382777a86f301577279)) by Mathew Teague
 
   Define the Phone a Friend domain terms (Friend, Decoy, Call, Hang-up,
@@ -357,6 +358,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 
 ### Tests
+
+- add Phone a Friend end-to-end smoke script (#13) ([`edefc37`](https://github.com/YewTreeWeb/hangman/commit/edefc3787f088f68455eccbc26775920ce5250f7)) by Mathew Teague
+
+  bun run smoke:friend runs one real Call against a running server.
+  It probes Kev, Ollama and Redis directly, then starts a Call, sends a
+  message, transcribes the opening line's audio and hangs up. Each step
+  prints PASS or FAIL and the first failure exits 1.
 
 - add component tests and fix invalid dialog markup ([`fccbb98`](https://github.com/YewTreeWeb/hangman/commit/fccbb9834ebf2edec8dc37a480b58355edaffb6f)) by Mathew Teague
 

@@ -26,3 +26,12 @@ The most messages the player can send in one Call: 10.
 
 **No Answer**
 A Call that could not connect. The Power is not used up.
+
+## Development
+
+**Proper fix**
+A change that removes the cause of a problem, so the code is actually better and the check or bug that exposed it is satisfied as a result.
+
+**Workaround**
+A change that makes a symptom or a failing check go away without removing its cause, such as moving code to slip under a limit, loosening a rule, suppressing a warning or skipping a test. Workarounds are not allowed.
+_Avoid_: quick fix, hack

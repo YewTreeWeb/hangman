@@ -60,6 +60,7 @@ This file gives coding agents project-specific context. Keep it short and update
 - Do not edit:
 - Always ask before:
 - Preferred style:
+- Never ship a workaround. Always make the proper fix (see GLOSSARY.md). When a check fails (fallow, oxlint, `bun check`, a test or a commit hook), fix the cause it points at. Do not move code just to get past it, loosen a threshold or rule, add a suppression or inline disable, skip a test or use `--no-verify`. If the proper fix is too big for the current ticket, stop and ask rather than paper over it.
 
 ---
 
