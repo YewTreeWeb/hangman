@@ -1,3 +1,12 @@
+import {
+  type HangUpReason,
+  IDLE_LINE,
+  IDLE_MS,
+  MAX_MESSAGE_CHARS,
+  type MessageReply,
+  type StartReply,
+} from "@/lib/friendApi";
+
 import { signCallToken, verifyCallToken } from "./callToken";
 
 /**
@@ -29,8 +38,6 @@ export type CallRecord = {
   messageCount?: number;
 };
 
-type HangUpReason = "limit" | "idle" | "rude" | "jailbreak";
-
 // What the player wants from a message, as Kev reads it
 type Intent = "hint" | "word" | "letter" | "off-topic";
 
@@ -44,14 +51,6 @@ export type KevClient = {
 };
 
 const MESSAGE_LIMIT = 10;
-
-// Keeps prompts small and cheap; the Call input has the same maxLength
-const MAX_MESSAGE_CHARS = 200;
-
-const IDLE_MS = 45_000;
-
-// The Friend has already gone, so no model call (and no credits) is spent
-const idleLine = "Hello? Are you still there? I'll let you go. Bye!";
 
 export type CallStore = {
   get: (callId: string) => Promise<CallRecord | undefined>;
@@ -310,7 +309,11 @@ export const friendHandler = ({
       lastActivity: now(),
     });
 
-    return Response.json({ callId, friend, ...(await speak(reply, voice.id)) });
+    return Response.json({
+      callId,
+      friend,
+      ...(await speak(reply, voice.id)),
+    } satisfies StartReply);
   };
 
   const message = async (req: Request) => {
@@ -325,7 +328,10 @@ export const friendHandler = ({
     if (now() - call.lastActivity >= IDLE_MS) {
       await store.delete(input.callId);
 
-      return Response.json({ reply: idleLine, hangUp: "idle" });
+      return Response.json({
+        reply: IDLE_LINE,
+        hangUp: "idle",
+      } satisfies MessageReply);
     }
 
     const messages: ChatMessage[] = [
@@ -348,7 +354,10 @@ export const friendHandler = ({
     if (hangUp) {
       await store.delete(input.callId);
 
-      return Response.json({ ...(await speak(reply, call.voice)), hangUp });
+      return Response.json({
+        ...(await speak(reply, call.voice)),
+        hangUp,
+      } satisfies MessageReply);
     }
 
     await store.set(input.callId, {
@@ -358,7 +367,9 @@ export const friendHandler = ({
       messageCount,
     });
 
-    return Response.json(await speak(reply, call.voice));
+    return Response.json(
+      (await speak(reply, call.voice)) satisfies MessageReply,
+    );
   };
 
   const hangUpReason = (

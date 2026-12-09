@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { MAX_MESSAGE_CHARS } from "@/lib/friendApi";
 import { cn, endGame } from "@/lib/utils";
 import type { CallLine } from "@/types/game-types";
 
@@ -450,7 +451,7 @@ export function CallDialog({
           <input
             aria-label="Message"
             className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
-            maxLength={200}
+            maxLength={MAX_MESSAGE_CHARS}
             disabled={!friend}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

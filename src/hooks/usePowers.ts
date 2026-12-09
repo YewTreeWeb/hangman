@@ -2,6 +2,12 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { ShieldKind } from "@/components/gameBoard";
 import { useAutoClose } from "@/hooks/useRoundTimers";
+import {
+  IDLE_LINE,
+  IDLE_MS,
+  type MessageReply,
+  type StartReply,
+} from "@/lib/friendApi";
 import { pickZapped } from "@/lib/guess";
 import { getPowers, getSpecialPowers } from "@/lib/powerList";
 import { getWord, revealWord, settleLoss } from "@/lib/utils";
@@ -241,12 +247,11 @@ function useCall(difficulty: LevelKey) {
     setRound({ timerPaused: true });
 
     try {
-      const answer = await postFriend<{
-        callId: string;
-        friend: string;
-        reply: string;
-        audio?: string;
-      }>("start", { word: round.word, category, difficulty });
+      const answer = await postFriend<StartReply>("start", {
+        word: round.word,
+        category,
+        difficulty,
+      });
 
       // The player hung up while it rang; end the Call the server just opened
       if (attempt.current !== thisAttempt) return hangUpOn(answer.callId);
@@ -266,11 +271,10 @@ function useCall(difficulty: LevelKey) {
   const sendCallMessage = async (text: string) => {
     say({ from: "player", text });
 
-    const { reply, audio, hangUp } = await postFriend<{
-      reply: string;
-      audio?: string;
-      hangUp?: "limit" | "idle" | "rude" | "jailbreak";
-    }>("message", { callId, text }).catch(() => ({
+    const { reply, audio, hangUp } = await postFriend<MessageReply>("message", {
+      callId,
+      text,
+    }).catch(() => ({
       reply: "",
       audio: "",
       hangUp: undefined,
@@ -297,9 +301,7 @@ function useCall(difficulty: LevelKey) {
   };
 }
 
-const IDLE_MS = 45_000;
 const HANG_UP_LINGER_MS = 3000;
-const IDLE_LINE = "Hello? Are you still there? I'll let you go. Bye!";
 
 // Fires after IDLE_MS with no new activity while watching
 function useIdleHangUp(
