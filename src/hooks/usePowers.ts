@@ -186,8 +186,31 @@ const postFriend = async <Reply>(
 
 // The Friend's voice; if the browser blocks playback the text still shows
 const playVoice = (audio?: string) => {
-  if (audio) new Audio(audio).play().catch(() => {});
+  if (!audio) return null;
+
+  const voice = new Audio(audio);
+
+  voice.play().catch(() => {});
+
+  return voice;
 };
+
+// Plays the Friend's lines, and silences them when the Call ends or the game unmounts
+function useFriendVoice() {
+  const playing = useRef<HTMLAudioElement | null>(null);
+
+  const stop = () => playing.current?.pause();
+
+  useEffect(() => () => playing.current?.pause(), []);
+
+  return {
+    play: (audio?: string) => {
+      stop();
+      playing.current = playVoice(audio);
+    },
+    stop,
+  };
+}
 
 /**
  * Phone a Friend's Call. The round timer is paused while it is open. The
@@ -214,6 +237,8 @@ function useCall(difficulty: LevelKey) {
   // The Friend's Hang-up line stays on screen briefly before the Call closes
   const [friendHungUp, setFriendHungUp] = useState(false);
 
+  const voice = useFriendVoice();
+
   useAutoClose(friendHungUp, () => close(true), HANG_UP_LINGER_MS);
 
   useIdleHangUp(
@@ -230,6 +255,7 @@ function useCall(difficulty: LevelKey) {
 
   const close = (answered: boolean) => {
     attempt.current += 1;
+    voice.stop();
     setOpen(false);
     setFriendHungUp(false);
     setRecording(false);
@@ -263,7 +289,7 @@ function useCall(difficulty: LevelKey) {
       setCallId(answer.callId);
       setFriend(answer.friend);
       say({ from: "friend", text: answer.reply });
-      playVoice(answer.audio);
+      voice.play(answer.audio);
     } catch {
       if (attempt.current !== thisAttempt) return;
 
@@ -282,7 +308,7 @@ function useCall(difficulty: LevelKey) {
 
     say({ from: "friend", text: reply });
 
-    playVoice(audio);
+    voice.play(audio);
 
     if (hangUp) setFriendHungUp(true);
   };
