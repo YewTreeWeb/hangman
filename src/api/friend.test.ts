@@ -738,6 +738,37 @@ test("a 6th Call from the same IP within an hour is refused", async () => {
   expect(otherIp.status).toBe(200);
 });
 
+test("rejected start requests don't use up the IP's Calls", async () => {
+  const { post } = setup();
+
+  for (let i = 0; i < 5; i++)
+    await post(
+      "start",
+      { word: "cat", category: "Animals", difficulty: "hard" },
+      "203.0.113.1",
+    );
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
+});
+
+test("a No Answer doesn't use up one of the IP's Calls", async () => {
+  const { chat, post } = setup();
+  const answer = chat.chat;
+
+  chat.chat = async () => {
+    throw new Error("connection refused");
+  };
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(503);
+
+  chat.chat = answer;
+
+  for (let i = 0; i < 5; i++)
+    expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
+});
+
 test("the per-IP Call limit resets after an hour", async () => {
   const { post, wait } = setup();
 

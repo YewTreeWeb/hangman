@@ -24,6 +24,13 @@ const fakeRedis = () => {
 
       return count;
     },
+    decr: async (key: string) => {
+      const count = Number(values.get(key) ?? 0) - 1;
+
+      values.set(key, String(count));
+
+      return count;
+    },
     pexpire: async (key: string, ms: number) => {
       ttls.set(key, ms);
 
@@ -63,4 +70,13 @@ test("a counter's window starts on its first hit and is not stretched by later o
 
   expect(await store.hit("calls:ip", 3_600_000)).toBe(2);
   expect(redis.ttls.size).toBe(0);
+});
+
+test("a released hit no longer counts", async () => {
+  const store = redisCallStore(fakeRedis());
+
+  await store.hit("calls:ip", 3_600_000);
+  await store.release("calls:ip");
+
+  expect(await store.hit("calls:ip", 3_600_000)).toBe(1);
 });

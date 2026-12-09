@@ -6,6 +6,7 @@ type Redis = {
   set: (key: string, value: string, px: "PX", ms: number) => Promise<"OK">;
   del: (key: string) => Promise<number>;
   incr: (key: string) => Promise<number>;
+  decr: (key: string) => Promise<number>;
   pexpire: (key: string, ms: number) => Promise<number>;
 };
 
@@ -32,5 +33,8 @@ export const redisCallStore = (redis: Redis): CallStore => ({
     if (count === 1) await redis.pexpire(key, windowMs);
 
     return count;
+  },
+  release: async (key) => {
+    await redis.decr(key);
   },
 });

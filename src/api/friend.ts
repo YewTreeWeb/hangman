@@ -56,6 +56,8 @@ export type CallStore = {
   delete: (callId: string) => Promise<void>;
   // Counts one more hit on key and returns the count in this window
   hit: (key: string, windowMs: number) => Promise<number>;
+  // Takes back one hit, for a request that turned out not to count
+  release: (key: string) => Promise<void>;
 };
 
 // The part of Bun's Server the handler needs, to rate-limit by IP
@@ -126,6 +128,11 @@ export const memoryCallStore = (now: () => number = Date.now): CallStore => {
       hits.set(key, window);
 
       return window.count;
+    },
+    release: async (key) => {
+      const current = hits.get(key);
+
+      if (current) current.count--;
     },
   };
 };
@@ -273,11 +280,6 @@ export const friendHandler = ({
 
     if (!input) return badRequest();
 
-    const ip = server?.requestIP(req)?.address ?? "unknown";
-
-    if ((await store.hit(`calls:${ip}`, RATE_WINDOW_MS)) > CALLS_PER_IP)
-      return Response.json({ error: "rate-limited" }, { status: 429 });
-
     const voice = voices[Math.floor(random() * voices.length)] ?? {
       id: "",
       name: "Ellie",
@@ -289,6 +291,13 @@ export const friendHandler = ({
 
     if (!believes) return badRequest();
 
+    const ip = server?.requestIP(req)?.address ?? "unknown";
+    const rateKey = `calls:${ip}`;
+
+    // Checked before any model is asked; given back below if there's No Answer
+    if ((await store.hit(rateKey, RATE_WINDOW_MS)) > CALLS_PER_IP)
+      return Response.json({ error: "rate-limited" }, { status: 429 });
+
     const messages: ChatMessage[] = [
       { role: "system", content: persona(friend, believes, input.category) },
     ];
@@ -296,7 +305,11 @@ export const friendHandler = ({
     const [reply] = await Promise.all([
       chat.chat([...messages, { role: "user", content: ringing }]),
       kev.ping(),
-    ]);
+    ]).catch(async (error: Error) => {
+      await store.release(rateKey);
+
+      throw error;
+    });
 
     const callId = signCallToken(secret, now() + CALL_TTL_MS);
 
