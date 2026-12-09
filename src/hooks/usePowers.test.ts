@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 
@@ -22,7 +30,10 @@ beforeEach(() => {
   useUserStore.setState({ lives: 2, streak: 0, activePowers: [] });
 });
 
-afterEach(() => mock.restore());
+afterEach(() => {
+  mock.restore();
+  jest.useRealTimers();
+});
 
 test("blue potion heals one life on easy", () => {
   const { result } = renderHook(() => usePowers("easy"));
@@ -203,7 +214,10 @@ const phoneAFriend = (result: { current: ReturnType<typeof usePowers> }) => {
 };
 
 // Answers each Friend API request the way the server would
-const fakeFriendApi = (start: () => Promise<Response>) => {
+const fakeFriendApi = (
+  start: () => Promise<Response>,
+  message = async () => Response.json({ reply: "It purrs." }),
+) => {
   const paths: string[] = [];
 
   const respond = async (input: RequestInfo | URL) => {
@@ -213,7 +227,7 @@ const fakeFriendApi = (start: () => Promise<Response>) => {
 
     if (path.endsWith("/start")) return start();
 
-    if (path.endsWith("/message")) return Response.json({ reply: "It purrs." });
+    if (path.endsWith("/message")) return message();
 
     return Response.json({ ended: true });
   };
@@ -315,6 +329,72 @@ test("a Call that fails to connect shows No Answer and leaves the Power availabl
   expect(result.current.call.noAnswer).toBe(true);
   expect(useUserStore.getState().activePowers).toEqual([]);
   expect(useGameStore.getState().round.timerPaused).toBe(false);
+});
+
+test("the Friend's Hang-up line shows, then the Call closes and the timer resumes", async () => {
+  fakeFriendApi(answered, async () =>
+    Response.json({ reply: "Got to dash, bye!", hangUp: "limit" }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  jest.useFakeTimers();
+  await act(() => result.current.sendCallMessage("One more hint?"));
+
+  expect(result.current.call.transcript.at(-1)).toEqual({
+    from: "friend",
+    text: "Got to dash, bye!",
+  });
+  expect(result.current.call.open).toBe(true);
+
+  act(() => jest.advanceTimersByTime(3000));
+
+  expect(result.current.call.open).toBe(false);
+  expect(useGameStore.getState().round.timerPaused).toBe(false);
+  expect(useUserStore.getState().activePowers).toEqual(["Phone a Friend"]);
+});
+
+// waitFor polls on timers, so with fake timers flush the answer through act
+const startCallOnFakeTimers = async () => {
+  jest.useFakeTimers();
+
+  const hook = startCall();
+
+  await act(async () => {});
+
+  return hook;
+};
+
+test("the Friend hangs up after 45 seconds without a message", async () => {
+  const paths = fakeFriendApi(answered);
+
+  const { result } = await startCallOnFakeTimers();
+
+  expect(result.current.call.friend).toBe("Ellie");
+  act(() => jest.advanceTimersByTime(44_999));
+  expect(result.current.call.transcript).toHaveLength(1);
+
+  act(() => jest.advanceTimersByTime(1));
+  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
+  expect(paths.at(-1)).toEndWith("/api/friend/hang-up");
+
+  act(() => jest.advanceTimersByTime(3000));
+  expect(result.current.call.open).toBe(false);
+  expect(useGameStore.getState().round.timerPaused).toBe(false);
+});
+
+test("sending a message restarts the 45-second wait", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = await startCallOnFakeTimers();
+
+  act(() => jest.advanceTimersByTime(30_000));
+  await act(() => result.current.sendCallMessage("Does it bark?"));
+  act(() => jest.advanceTimersByTime(30_000));
+
+  expect(result.current.call.transcript).toHaveLength(3);
+  expect(result.current.call.open).toBe(true);
 });
 
 test("Revival restores Phone a Friend after a Call", async () => {

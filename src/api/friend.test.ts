@@ -60,6 +60,7 @@ const setup = (
   asr = fakeAsr(),
 ) => {
   const chat = fakeChat();
+  let time = 1_000;
   const rolls = [random].flat();
   let next = 0;
 
@@ -68,7 +69,7 @@ const setup = (
     tts,
     asr,
     store: memoryCallStore(),
-    now: () => 1_000,
+    now: () => time,
     random: () => rolls[next++ % rolls.length] ?? 0,
     words,
   });
@@ -92,6 +93,11 @@ const setup = (
     return { res, body: await res.json() };
   };
 
+  // Moves the injected clock on, for idle Hang-ups
+  const wait = (ms: number) => {
+    time += ms;
+  };
+
   const transcribe = (callId: string, audio = new Blob(["speech"])) => {
     const form = new FormData();
 
@@ -106,7 +112,7 @@ const setup = (
     );
   };
 
-  return { chat, post, startCall, transcribe };
+  return { chat, post, startCall, transcribe, wait };
 };
 
 test("starting a Call returns a Friend from the voice list and their opening line", async () => {
@@ -204,6 +210,86 @@ test("an unknown operation is not found", async () => {
   const res = await post("dance", {});
 
   expect(res.status).toBe(404);
+});
+
+// Sends the player's messages one by one and returns the last reply
+const sendMessages = async (
+  post: ReturnType<typeof setup>["post"],
+  callId: string,
+  count: number,
+) => {
+  let res = new Response();
+
+  for (let i = 1; i <= count; i++) {
+    res = await post("message", { callId, text: `Message ${i}` });
+  }
+
+  return res;
+};
+
+test("the reply to the 10th message is a Hang-up for the Message Limit", async () => {
+  const { post, startCall } = setup();
+  const { body } = await startCall();
+
+  const ninth = await sendMessages(post, body.callId, 9);
+  const tenth = await post("message", { callId: body.callId, text: "Bye?" });
+
+  expect((await ninth.json()).hangUp).toBeUndefined();
+  expect(await tenth.json()).toMatchObject({
+    reply: "Friend line 11",
+    hangUp: "limit",
+  });
+});
+
+test("a message after the Message Limit is refused", async () => {
+  const { post, startCall } = setup();
+  const { body } = await startCall();
+
+  await sendMessages(post, body.callId, 10);
+  const res = await post("message", { callId: body.callId, text: "Hello?" });
+
+  expect(res.status).toBe(404);
+});
+
+test("the Friend is steered to warn at message 8 and make an excuse at 10", async () => {
+  const { chat, post, startCall } = setup();
+  const { body } = await startCall();
+
+  await sendMessages(post, body.callId, 10);
+
+  // seen[n] is the conversation behind the reply to message n
+  const lastRoles = chat.seen.map((messages) => messages.at(-1)?.role);
+  expect(lastRoles.slice(1)).toEqual([
+    ...Array(7).fill("user"),
+    "system",
+    "user",
+    "system",
+  ]);
+});
+
+test("the Friend hangs up on a Call left idle for 45 seconds", async () => {
+  const { chat, post, startCall, wait } = setup();
+  const { body } = await startCall();
+
+  wait(45_000);
+  const res = await post("message", { callId: body.callId, text: "Sorry!" });
+  const again = await post("message", { callId: body.callId, text: "Hi?" });
+
+  expect((await res.json()).hangUp).toBe("idle");
+  expect(chat.seen).toHaveLength(1);
+  expect(again.status).toBe(404);
+});
+
+test("a Call idle for just under 45 seconds carries on", async () => {
+  const { post, startCall, wait } = setup();
+  const { body } = await startCall();
+
+  wait(44_999);
+  const res = await post("message", { callId: body.callId, text: "Here" });
+
+  const reply = await res.json();
+  expect(reply.reply).toBe("Friend line 2");
+  expect(reply.hangUp).toBeUndefined();
 });
 
 // Everything the chat model was given across the whole Call, as one string
