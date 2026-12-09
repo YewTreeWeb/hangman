@@ -1,0 +1,67 @@
+import { expect, test } from "bun:test";
+
+import { redisCallStore } from "./redisCallStore";
+
+// Just enough of Redis to hold strings and the TTL each key was given
+const fakeRedis = () => {
+  const values = new Map<string, string>();
+  const ttls = new Map<string, number>();
+
+  return {
+    ttls,
+    get: async (key: string) => values.get(key) ?? null,
+    set: async (key: string, value: string, _px: "PX", ms: number) => {
+      values.set(key, value);
+      ttls.set(key, ms);
+
+      return "OK" as const;
+    },
+    del: async (key: string) => Number(values.delete(key)),
+    incr: async (key: string) => {
+      const count = Number(values.get(key) ?? 0) + 1;
+
+      values.set(key, String(count));
+
+      return count;
+    },
+    pexpire: async (key: string, ms: number) => {
+      ttls.set(key, ms);
+
+      return 1;
+    },
+  };
+};
+
+const call = {
+  friend: "Ellie",
+  voice: "v1",
+  messages: [{ role: "system" as const, content: "Hi" }],
+  lastActivity: 5,
+  messageCount: 3,
+};
+
+test("a Call is stored with a 10-minute TTL and read back intact", async () => {
+  const redis = fakeRedis();
+  const store = redisCallStore(redis);
+
+  await store.set("token", call);
+
+  expect(await store.get("token")).toEqual(call);
+  expect([...redis.ttls.values()]).toEqual([600_000]);
+
+  await store.delete("token");
+
+  expect(await store.get("token")).toBeUndefined();
+});
+
+test("a counter's window starts on its first hit and is not stretched by later ones", async () => {
+  const redis = fakeRedis();
+  const store = redisCallStore(redis);
+
+  expect(await store.hit("calls:ip", 3_600_000)).toBe(1);
+
+  redis.ttls.clear();
+
+  expect(await store.hit("calls:ip", 3_600_000)).toBe(2);
+  expect(redis.ttls.size).toBe(0);
+});

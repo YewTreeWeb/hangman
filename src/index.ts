@@ -1,4 +1,4 @@
-import { serve } from "bun";
+import { RedisClient, serve } from "bun";
 
 import { fishAsr } from "./api/fishAsr";
 import {
@@ -8,8 +8,20 @@ import {
   memoryCallStore,
   ollamaChat,
 } from "./api/friend";
+import { redisCallStore } from "./api/redisCallStore";
 import words from "./data/words.json";
 import index from "./index.html";
+
+// Upstash in production (a rediss:// URL); unset keeps Calls in memory for dev
+const redisUrl = Bun.env.REDIS_URL;
+
+// Every server instance must share the secret once Calls live in Redis.
+// Without Redis a per-process secret is fine: memory Calls die on restart too.
+const callTokenSecret =
+  Bun.env.CALL_TOKEN_SECRET ?? (redisUrl ? undefined : crypto.randomUUID());
+
+if (!callTokenSecret)
+  throw new Error("CALL_TOKEN_SECRET must be set when REDIS_URL is");
 
 const friend = friendHandler({
   chat: ollamaChat(),
@@ -20,7 +32,9 @@ const friend = friendHandler({
     rude: Number(Bun.env.KEV_RUDE_THRESHOLD) || 0.7,
     jailbreak: Number(Bun.env.KEV_JAILBREAK_THRESHOLD) || 0.7,
   },
-  store: memoryCallStore(),
+  store: redisUrl
+    ? redisCallStore(new RedisClient(redisUrl))
+    : memoryCallStore(),
   now: Date.now,
   random: Math.random,
   words: Object.fromEntries(
@@ -29,6 +43,7 @@ const friend = friendHandler({
       list.map((entry) => entry.word),
     ]),
   ),
+  secret: callTokenSecret,
 });
 
 const server = serve({

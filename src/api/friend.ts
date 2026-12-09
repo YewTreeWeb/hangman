@@ -1,3 +1,5 @@
+import { signCallToken, verifyCallToken } from "./callToken";
+
 /**
  * The Friend API behind Phone a Friend: start a Call, send the Friend a
  * message, hang up. Every outside service comes in through FriendDeps so
@@ -43,6 +45,9 @@ export type KevClient = {
 
 const MESSAGE_LIMIT = 10;
 
+// Keeps prompts small and cheap; the Call input has the same maxLength
+const MAX_MESSAGE_CHARS = 200;
+
 const IDLE_MS = 45_000;
 
 // The Friend has already gone, so no model call (and no credits) is spent
@@ -52,6 +57,13 @@ export type CallStore = {
   get: (callId: string) => Promise<CallRecord | undefined>;
   set: (callId: string, call: CallRecord) => Promise<void>;
   delete: (callId: string) => Promise<void>;
+  // Counts one more hit on key and returns the count in this window
+  hit: (key: string, windowMs: number) => Promise<number>;
+};
+
+// The part of Bun's Server the handler needs, to rate-limit by IP
+type ClientAddress = {
+  requestIP: (req: Request) => { address: string } | null;
 };
 
 export type AsrClient = {
@@ -70,7 +82,17 @@ export type FriendDeps = {
   kev: KevClient;
   // Kev probability above which the Friend hangs up
   thresholds: { rude: number; jailbreak: number };
+  // Signs Call tokens; keep it out of the repo
+  secret: string;
 };
+
+// How long a Call token, and its stored Call, lasts
+export const CALL_TTL_MS = 10 * 60_000;
+
+// Calls each IP may start per hour; protects the Fish Audio credits
+const CALLS_PER_IP = 5;
+
+const RATE_WINDOW_MS = 60 * 60_000;
 
 // ponytail: provisional voices until the curated Fish Audio list lands (#12).
 // These ids are not real, so TTS fails and Calls are text only until then.
@@ -81,9 +103,11 @@ const voices = [
   { id: "provisional-oscar", name: "Oscar" },
 ];
 
-// ponytail: in-memory, lost on restart and never expires; Redis replaces it (#11)
-export const memoryCallStore = (): CallStore => {
+// ponytail: in-memory and lost on restart, for local dev and tests; Calls
+// rely on token expiry. Set REDIS_URL to use redisCallStore instead.
+export const memoryCallStore = (now: () => number = Date.now): CallStore => {
   const calls = new Map<string, CallRecord>();
+  const hits = new Map<string, { count: number; resetAt: number }>();
 
   return {
     get: async (callId) => calls.get(callId),
@@ -92,6 +116,19 @@ export const memoryCallStore = (): CallStore => {
     },
     delete: async (callId) => {
       calls.delete(callId);
+    },
+    hit: async (key, windowMs) => {
+      const current = hits.get(key);
+
+      const window =
+        current && now() < current.resetAt
+          ? current
+          : { count: 0, resetAt: now() + windowMs };
+
+      window.count++;
+      hits.set(key, window);
+
+      return window.count;
     },
   };
 };
@@ -192,7 +229,12 @@ export const friendHandler = ({
   words,
   kev,
   thresholds,
+  secret,
 }: FriendDeps) => {
+  // A forged or expired token finds nothing, without asking the store
+  const findCall = async (callId: string) =>
+    verifyCallToken(secret, callId, now()) ? store.get(callId) : undefined;
+
   // A Random game sends "Random", so fall back to the list holding the word
   const categoryWords = ({
     word,
@@ -229,10 +271,15 @@ export const friendHandler = ({
     return { reply, audio };
   };
 
-  const start = async (req: Request) => {
+  const start = async (req: Request, server?: ClientAddress) => {
     const input = await readFields(req, ["word", "category", "difficulty"]);
 
     if (!input) return badRequest();
+
+    const ip = server?.requestIP(req)?.address ?? "unknown";
+
+    if ((await store.hit(`calls:${ip}`, RATE_WINDOW_MS)) > CALLS_PER_IP)
+      return Response.json({ error: "rate-limited" }, { status: 429 });
 
     const voice = voices[Math.floor(random() * voices.length)] ?? {
       id: "",
@@ -254,7 +301,7 @@ export const friendHandler = ({
       kev.ping(),
     ]);
 
-    const callId = crypto.randomUUID();
+    const callId = signCallToken(secret, now() + CALL_TTL_MS);
 
     await store.set(callId, {
       friend,
@@ -269,9 +316,9 @@ export const friendHandler = ({
   const message = async (req: Request) => {
     const input = await readFields(req, ["callId", "text"]);
 
-    if (!input) return badRequest();
+    if (!input || input.text.length > MAX_MESSAGE_CHARS) return badRequest();
 
-    const call = await store.get(input.callId);
+    const call = await findCall(input.callId);
 
     if (!call) return notFound();
 
@@ -337,7 +384,7 @@ export const friendHandler = ({
     if (audio.size > MAX_AUDIO_BYTES)
       return Response.json({ error: "too-large" }, { status: 413 });
 
-    if (!(await store.get(callId))) return notFound();
+    if (!(await findCall(callId))) return notFound();
 
     const text = await asr.transcribe(audio).catch(() => null);
 
@@ -357,10 +404,10 @@ export const friendHandler = ({
     return Response.json({ ended: true });
   };
 
-  return async (req: Request) => {
+  return async (req: Request, server?: ClientAddress) => {
     switch (new URL(req.url).pathname.split("/").at(-1)) {
       case "start":
-        return start(req).catch(noAnswer);
+        return start(req, server).catch(noAnswer);
       case "message":
         return message(req);
       case "transcribe":
