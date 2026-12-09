@@ -2,6 +2,13 @@
 
 ### Features
 
+- **friend**: wire the Kev client and thresholds from env ([`a462ca3`](https://github.com/YewTreeWeb/hangman/commit/a462ca323a4fd29bc42a0abd6a5fef7667ae2a21)) by Mathew Teague
+- **friend**: judge each message with Kev for rudeness, jailbreak and intent ([`7273e30`](https://github.com/YewTreeWeb/hangman/commit/7273e30899ebe262c819ff6521c7b42c5024d25e)) by Mathew Teague
+
+  Rude or jailbreak messages above a configurable threshold get an
+  in-character Hang-up; the intent steers the chat model's reply.
+  Kev unreachable at Call start gives No Answer; mid-Call it fails open.
+
 - **powers**: close the Call after the Friend's Hang-up line and on 45 seconds idle ([`e1918b3`](https://github.com/YewTreeWeb/hangman/commit/e1918b375cb2e6b16e31688fdd7cc213bad5d6be)) by Mathew Teague
 - **friend**: enforce the Message Limit and idle Hang-up on the server ([`72e0d2f`](https://github.com/YewTreeWeb/hangman/commit/72e0d2f7cf5f46b2ac08393af58f24361f77f8d4)) by Mathew Teague
 - **call**: speak to the Friend with a mic that falls back to Web Speech ([`81057ad`](https://github.com/YewTreeWeb/hangman/commit/81057adaa5054d1e2e211798aeb9fc7b630dc201)) by Mathew Teague
