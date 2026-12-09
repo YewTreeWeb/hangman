@@ -10,11 +10,16 @@ const fakeRedis = () => {
   return {
     ttls,
     get: async (key: string) => values.get(key) ?? null,
-    set: async (key: string, value: string, _px: "PX", ms: number) => {
-      values.set(key, value);
-      ttls.set(key, ms);
+    // Understands the options the store uses: PX <ms>, XX and KEEPTTL
+    set: async (key: string, value: string, ...options: string[]) => {
+      if (options.includes("XX") && !values.has(key)) return null;
 
-      return "OK" as const;
+      values.set(key, value);
+
+      if (options[0] === "PX") ttls.set(key, Number(options[1]));
+      else if (!options.includes("KEEPTTL")) ttls.delete(key);
+
+      return "OK";
     },
     del: async (key: string) => Number(values.delete(key)),
     incr: async (key: string) => {
@@ -79,4 +84,21 @@ test("a released hit no longer counts", async () => {
   await store.release("calls:ip");
 
   expect(await store.hit("calls:ip", 3_600_000)).toBe(1);
+});
+
+test("updating a Call keeps its TTL and never brings back a deleted one", async () => {
+  const redis = fakeRedis();
+  const store = redisCallStore(redis);
+  const later = { ...call, lastActivity: 9 };
+
+  await store.set("token", call);
+  await store.update("token", later);
+
+  expect(await store.get("token")).toEqual(later);
+  expect([...redis.ttls.values()]).toEqual([600_000]);
+
+  await store.delete("token");
+  await store.update("token", later);
+
+  expect(await store.get("token")).toBeUndefined();
 });

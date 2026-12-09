@@ -576,6 +576,24 @@ test("a rude message gets an in-character Hang-up and ends the Call", async () =
   expect(again.status).toBe(404);
 });
 
+test("a message answered alongside a rude Hang-up doesn't bring the Call back", async () => {
+  const { kev, post, startCall } = setup();
+  const { body } = await startCall();
+
+  kev.judge = async (text) =>
+    text === "Idiot" ? { ...calm, rude: 0.9 } : calm;
+
+  const [rude] = await Promise.all([
+    post("message", { callId: body.callId, text: "Idiot" }),
+    post("message", { callId: body.callId, text: "Hint?" }),
+  ]);
+
+  const after = await post("message", { callId: body.callId, text: "Hi?" });
+
+  expect((await rude.json()).hangUp).toBe("rude");
+  expect(after.status).toBe(404);
+});
+
 test("a jailbreak attempt gets a Hang-up", async () => {
   const { kev, post, startCall } = setup();
   const { body } = await startCall();

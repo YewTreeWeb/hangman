@@ -3,7 +3,11 @@ import { CALL_TTL_MS, type CallRecord, type CallStore } from "./friend";
 // The RedisClient methods used here, without its overloads, so tests can fake it
 type Redis = {
   get: (key: string) => Promise<string | null>;
-  set: (key: string, value: string, px: "PX", ms: number) => Promise<"OK">;
+  set: (
+    key: string,
+    value: string,
+    ...options: string[]
+  ) => Promise<string | null>;
   del: (key: string) => Promise<number>;
   incr: (key: string) => Promise<number>;
   decr: (key: string) => Promise<number>;
@@ -20,7 +24,16 @@ export const redisCallStore = (redis: Redis): CallStore => ({
     return json ? (JSON.parse(json) as CallRecord) : undefined;
   },
   set: async (callId, call) => {
-    await redis.set(`call:${callId}`, JSON.stringify(call), "PX", CALL_TTL_MS);
+    await redis.set(
+      `call:${callId}`,
+      JSON.stringify(call),
+      "PX",
+      String(CALL_TTL_MS),
+    );
+  },
+  // XX: only if the Call is still there; KEEPTTL: it still dies with its token
+  update: async (callId, call) => {
+    await redis.set(`call:${callId}`, JSON.stringify(call), "XX", "KEEPTTL");
   },
   delete: async (callId) => {
     await redis.del(`call:${callId}`);

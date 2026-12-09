@@ -53,6 +53,9 @@ const MESSAGE_LIMIT = 10;
 export type CallStore = {
   get: (callId: string) => Promise<CallRecord | undefined>;
   set: (callId: string, call: CallRecord) => Promise<void>;
+  // Writes only while the Call still exists, so a reply that lands after a
+  // Hang-up can't bring the Call back
+  update: (callId: string, call: CallRecord) => Promise<void>;
   delete: (callId: string) => Promise<void>;
   // Counts one more hit on key and returns the count in this window
   hit: (key: string, windowMs: number) => Promise<number>;
@@ -115,6 +118,9 @@ export const memoryCallStore = (now: () => number = Date.now): CallStore => {
     get: async (callId) => calls.get(callId),
     set: async (callId, call) => {
       calls.set(callId, call);
+    },
+    update: async (callId, call) => {
+      if (calls.has(callId)) calls.set(callId, call);
     },
     delete: async (callId) => {
       calls.delete(callId);
@@ -382,7 +388,7 @@ export const friendHandler = ({
       } satisfies MessageReply);
     }
 
-    await store.set(input.callId, {
+    await store.update(input.callId, {
       ...call,
       messages: [...messages, { role: "assistant", content: reply }],
       lastActivity: now(),
