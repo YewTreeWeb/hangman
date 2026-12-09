@@ -400,7 +400,7 @@ export function CallDialog({
             <li
               key={i}
               className={cn(
-                "max-w-[80%] rounded-md px-3 py-2",
+                "max-w-4/5 rounded-md px-3 py-2",
                 line.from === "friend"
                   ? "self-start bg-sky-100 dark:bg-sky-900"
                   : "self-end bg-gray-100 dark:bg-gray-800",
