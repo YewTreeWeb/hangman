@@ -2,6 +2,8 @@
 
 ### Features
 
+- **powers**: show No Answer when a Call can't connect ([`71e5bf3`](https://github.com/YewTreeWeb/hangman/commit/71e5bf3c5c2bfdafc709b7095817c1326e5d53ec)) by Mathew Teague
+- **friend**: answer 503 No Answer when a Call can't connect ([`ec94868`](https://github.com/YewTreeWeb/hangman/commit/ec948686b7f806a1381279e497ce1cf80de6435a)) by Mathew Teague
 - **dialogs**: add Call dialog with the Friend's name, transcript and Hang-up ([`70918ef`](https://github.com/YewTreeWeb/hangman/commit/70918efe653fab317d367834157683ed004b686a)) by Mathew Teague
 - **powers**: start a Call from Phone a Friend and pause the round timer ([`635495f`](https://github.com/YewTreeWeb/hangman/commit/635495f57a57f427041c69765e0b8ae70fac6734)) by Mathew Teague
 - **friend**: add Friend API handler for starting, messaging and hanging up a Call ([`4b8a732`](https://github.com/YewTreeWeb/hangman/commit/4b8a732961257889babc9a46f96973b7cd3c74f5)) by Mathew Teague
