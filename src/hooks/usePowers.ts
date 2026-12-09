@@ -267,7 +267,7 @@ function useCall(difficulty: LevelKey) {
   };
 
   return {
-    call: { open, friend, transcript, noAnswer },
+    call: { open, friend, callId, transcript, noAnswer },
     startCall,
     sendCallMessage,
     hangUp,

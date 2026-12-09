@@ -1,5 +1,6 @@
 import { serve } from "bun";
 
+import { fishAsr } from "./api/fishAsr";
 import {
   fishTts,
   friendHandler,
@@ -12,6 +13,7 @@ import index from "./index.html";
 const friend = friendHandler({
   chat: ollamaChat(),
   tts: fishTts(),
+  asr: fishAsr(),
   store: memoryCallStore(),
   now: Date.now,
   random: Math.random,

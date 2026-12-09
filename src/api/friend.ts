@@ -31,9 +31,14 @@ export type CallStore = {
   delete: (callId: string) => Promise<void>;
 };
 
+export type AsrClient = {
+  transcribe: (audio: Blob) => Promise<string>;
+};
+
 export type FriendDeps = {
   chat: ChatClient;
   tts: TtsClient;
+  asr: AsrClient;
   store: CallStore;
   now: () => number;
   random: () => number;
@@ -110,12 +115,16 @@ const badRequest = () =>
 
 const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 
+// About a minute of browser speech; keeps a forged upload off the Fish bill
+const MAX_AUDIO_BYTES = 1_048_576;
+
 // The models (or anything else) failed before the Friend picked up
 const noAnswer = () => Response.json({ error: "no-answer" }, { status: 503 });
 
 export const friendHandler = ({
   chat,
   tts,
+  asr,
   store,
   now,
   random,
@@ -219,6 +228,27 @@ export const friendHandler = ({
     return Response.json(await speak(reply, call.voice));
   };
 
+  // Any ASR failure answers 503 so the client switches to Web Speech
+  const transcribe = async (req: Request) => {
+    const form = await req.formData().catch(() => null);
+    const callId = String(form?.get("callId") ?? "");
+    const audio = form?.get("audio");
+
+    if (!callId || !(audio instanceof Blob)) return badRequest();
+
+    if (audio.size > MAX_AUDIO_BYTES)
+      return Response.json({ error: "too-large" }, { status: 413 });
+
+    if (!(await store.get(callId))) return notFound();
+
+    const text = await asr.transcribe(audio).catch(() => null);
+
+    if (text === null)
+      return Response.json({ error: "asr-failed" }, { status: 503 });
+
+    return Response.json({ text });
+  };
+
   const hangUp = async (req: Request) => {
     const input = await readFields(req, ["callId"]);
 
@@ -235,6 +265,8 @@ export const friendHandler = ({
         return start(req).catch(noAnswer);
       case "message":
         return message(req);
+      case "transcribe":
+        return transcribe(req);
       case "hang-up":
         return hangUp(req);
       default:

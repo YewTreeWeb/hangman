@@ -24,6 +24,15 @@ const fakeChat = () => {
   };
 };
 
+// Hears "Is there an E?" unless told to fail like a Fish ASR outage
+const fakeAsr = (fails = false) => ({
+  transcribe: async (audio: Blob) => {
+    if (fails || audio.size === 0) throw new Error("ASR down");
+
+    return "Is there an E?";
+  },
+});
+
 const words = {
   Animals: ["cat", "dog", "parrot", "horse"],
   Food: ["pie", "bread"],
@@ -45,7 +54,11 @@ const audioOf = (voice: string, text: string) =>
   `data:audio/mpeg;base64,${btoa(`${voice}:${text}`)}`;
 
 // One number repeats forever; a list is consumed in order, then repeats
-const setup = (random: number | number[] = 0, tts: TtsClient = fakeTts) => {
+const setup = (
+  random: number | number[] = 0,
+  tts: TtsClient = fakeTts,
+  asr = fakeAsr(),
+) => {
   const chat = fakeChat();
   const rolls = [random].flat();
   let next = 0;
@@ -53,6 +66,7 @@ const setup = (random: number | number[] = 0, tts: TtsClient = fakeTts) => {
   const handle = friendHandler({
     chat,
     tts,
+    asr,
     store: memoryCallStore(),
     now: () => 1_000,
     random: () => rolls[next++ % rolls.length] ?? 0,
@@ -78,7 +92,21 @@ const setup = (random: number | number[] = 0, tts: TtsClient = fakeTts) => {
     return { res, body: await res.json() };
   };
 
-  return { chat, post, startCall };
+  const transcribe = (callId: string, audio = new Blob(["speech"])) => {
+    const form = new FormData();
+
+    form.append("callId", callId);
+    form.append("audio", audio);
+
+    return handle(
+      new Request("http://localhost/api/friend/transcribe", {
+        method: "POST",
+        body: form,
+      }),
+    );
+  };
+
+  return { chat, post, startCall, transcribe };
 };
 
 test("starting a Call returns a Friend from the voice list and their opening line", async () => {
@@ -319,4 +347,53 @@ test("without a Fish Audio key the Call is text only", async () => {
 
   expect(body.reply).toBe("Friend line 1");
   expect(body.audio).toBeUndefined();
+});
+
+test("a recording is transcribed into the player's words", async () => {
+  const { startCall, transcribe } = setup();
+  const { body } = await startCall();
+
+  const res = await transcribe(body.callId);
+
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ text: "Is there an E?" });
+});
+
+test("a transcription failure tells the client to use Web Speech", async () => {
+  const { startCall, transcribe } = setup(0, fakeTts, fakeAsr(true));
+  const { body } = await startCall();
+
+  const res = await transcribe(body.callId);
+
+  expect(res.status).toBe(503);
+  expect(await res.json()).toEqual({ error: "asr-failed" });
+});
+
+test("a recording for an unknown Call is refused", async () => {
+  const { transcribe } = setup();
+
+  const res = await transcribe("nope");
+
+  expect(res.status).toBe(404);
+});
+
+test("a transcription request without audio is rejected", async () => {
+  const { post, startCall } = setup();
+  const { body } = await startCall();
+
+  const res = await post("transcribe", { callId: body.callId });
+
+  expect(res.status).toBe(400);
+});
+
+test("a recording over 1 MB is rejected before it reaches Fish Audio", async () => {
+  const { startCall, transcribe } = setup();
+  const { body } = await startCall();
+
+  const res = await transcribe(
+    body.callId,
+    new Blob([new Uint8Array(1_048_577)]),
+  );
+
+  expect(res.status).toBe(413);
 });

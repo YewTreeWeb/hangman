@@ -134,6 +134,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
       <CallDialog
         open={power.call.open}
         friend={power.call.friend}
+        callId={power.call.callId}
         transcript={power.call.transcript}
         onSend={power.sendCallMessage}
         onHangUp={power.hangUp}
