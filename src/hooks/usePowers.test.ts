@@ -293,6 +293,22 @@ test("the player's message and the Friend's reply join the transcript", async ()
   ]);
 });
 
+test("a reply that doesn't arrive is explained in the transcript and the Call stays open", async () => {
+  fakeFriendApi(answered, async () =>
+    Response.json({ error: "oops" }, { status: 500 }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  await act(() => result.current.sendCallMessage("Does it bark?"));
+
+  expect(result.current.call.transcript).toHaveLength(3);
+  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
+  expect(result.current.call.transcript.at(-1)?.text).not.toBe("");
+  expect(result.current.call.open).toBe(true);
+});
+
 test("hanging up closes the Call, resumes the timer and keeps the Power used", async () => {
   const paths = fakeFriendApi(answered);
 

@@ -275,16 +275,12 @@ function useCall(difficulty: LevelKey) {
   const sendCallMessage = async (text: string) => {
     say({ from: "player", text });
 
-    const { reply, audio, hangUp } = await postFriend<MessageReply>("message", {
-      callId,
-      text,
-    }).catch(() => ({
-      reply: "",
-      audio: "",
-      hangUp: undefined,
-    }));
+    const { reply, audio, hangUp }: MessageReply =
+      await postFriend<MessageReply>("message", { callId, text }).catch(() => ({
+        reply: LOST_REPLY_LINE,
+      }));
 
-    if (reply) say({ from: "friend", text: reply });
+    say({ from: "friend", text: reply });
 
     playVoice(audio);
 
@@ -307,6 +303,9 @@ function useCall(difficulty: LevelKey) {
 }
 
 const HANG_UP_LINGER_MS = 3000;
+
+// Shown when a reply fails to arrive; the Call stays open so they can retry
+const LOST_REPLY_LINE = "Sorry, you're breaking up. Can you say that again?";
 
 // Fires after IDLE_MS with no new activity while watching
 function useIdleHangUp(
