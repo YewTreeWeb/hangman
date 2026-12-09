@@ -8,6 +8,7 @@ import {
   friendHandler,
   type Judgement,
   memoryCallStore,
+  trustProxyFrom,
   type TtsClient,
 } from "./friend";
 import { kevClient } from "./kevClient";
@@ -993,4 +994,16 @@ test("a Call token expires after 10 minutes", async () => {
 
   expect(res.status).toBe(404);
   expect((await transcribe(body.callId)).status).toBe(404);
+});
+
+test.each([
+  ["1", true],
+  ["true", true],
+  ["TRUE", true],
+  ["false", false],
+  ["0", false],
+  ["", false],
+  [undefined, false],
+])("TRUST_PROXY=%p trusts the proxy: %p", (value, trusted) => {
+  expect(trustProxyFrom(value)).toBe(trusted);
 });

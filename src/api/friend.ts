@@ -481,6 +481,10 @@ export const friendHandler = ({
   };
 };
 
+// Only an explicit "1" or "true" trusts the proxy; anything else, unset included, doesn't
+export const trustProxyFrom = (value = "") =>
+  ["1", "true"].includes(value.trim().toLowerCase());
+
 // Missing server/IP shares one "unknown" bucket
 const clientIp = (req: Request, server?: ClientAddress, trustProxy = false) => {
   const forwarded = trustProxy

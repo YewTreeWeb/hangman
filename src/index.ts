@@ -2,7 +2,7 @@ import { RedisClient, serve } from "bun";
 
 import { fishAsr } from "./api/fishAsr";
 import { fishTts } from "./api/fishTts";
-import { friendHandler, memoryCallStore } from "./api/friend";
+import { friendHandler, memoryCallStore, trustProxyFrom } from "./api/friend";
 import { kevClient } from "./api/kevClient";
 import { ollamaChat } from "./api/ollamaChat";
 import { redisCallStore } from "./api/redisCallStore";
@@ -41,7 +41,7 @@ const friendRoutes = friendHandler({
     ]),
   ),
   secret: callTokenSecret,
-  trustProxy: Boolean(Bun.env.TRUST_PROXY),
+  trustProxy: trustProxyFrom(Bun.env.TRUST_PROXY),
 });
 
 const server = serve({
