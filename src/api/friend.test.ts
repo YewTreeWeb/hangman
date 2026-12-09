@@ -16,11 +16,21 @@ const fakeChat = () => {
   };
 };
 
-const setup = (random = 0) => {
+// Hears "Is there an E?" unless told to fail like a Fish ASR outage
+const fakeAsr = (fails = false) => ({
+  transcribe: async (audio: Blob) => {
+    if (fails || audio.size === 0) throw new Error("ASR down");
+
+    return "Is there an E?";
+  },
+});
+
+const setup = (random = 0, asr = fakeAsr()) => {
   const chat = fakeChat();
 
   const handle = friendHandler({
     chat,
+    asr,
     store: memoryCallStore(),
     now: () => 1_000,
     random: () => random,
@@ -44,7 +54,21 @@ const setup = (random = 0) => {
     return { res, body: await res.json() };
   };
 
-  return { chat, post, startCall };
+  const transcribe = (callId: string, audio = new Blob(["speech"])) => {
+    const form = new FormData();
+
+    form.append("callId", callId);
+    form.append("audio", audio);
+
+    return handle(
+      new Request("http://localhost/api/friend/transcribe", {
+        method: "POST",
+        body: form,
+      }),
+    );
+  };
+
+  return { chat, post, startCall, transcribe };
 };
 
 test("starting a Call returns a Friend from the voice list and their opening line", async () => {
@@ -129,4 +153,53 @@ test("an unknown operation is not found", async () => {
   const res = await post("dance", {});
 
   expect(res.status).toBe(404);
+});
+
+test("a recording is transcribed into the player's words", async () => {
+  const { startCall, transcribe } = setup();
+  const { body } = await startCall();
+
+  const res = await transcribe(body.callId);
+
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ text: "Is there an E?" });
+});
+
+test("a transcription failure tells the client to use Web Speech", async () => {
+  const { startCall, transcribe } = setup(0, fakeAsr(true));
+  const { body } = await startCall();
+
+  const res = await transcribe(body.callId);
+
+  expect(res.status).toBe(503);
+  expect(await res.json()).toEqual({ error: "asr-failed" });
+});
+
+test("a recording for an unknown Call is refused", async () => {
+  const { transcribe } = setup();
+
+  const res = await transcribe("nope");
+
+  expect(res.status).toBe(404);
+});
+
+test("a transcription request without audio is rejected", async () => {
+  const { post, startCall } = setup();
+  const { body } = await startCall();
+
+  const res = await post("transcribe", { callId: body.callId });
+
+  expect(res.status).toBe(400);
+});
+
+test("a recording over 1 MB is rejected before it reaches Fish Audio", async () => {
+  const { startCall, transcribe } = setup();
+  const { body } = await startCall();
+
+  const res = await transcribe(
+    body.callId,
+    new Blob([new Uint8Array(1_048_577)]),
+  );
+
+  expect(res.status).toBe(413);
 });
