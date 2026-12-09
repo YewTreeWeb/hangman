@@ -325,3 +325,30 @@ test("Revival restores Phone a Friend after a Call", async () => {
 
   expect(useUserStore.getState().activePowers).toEqual([]);
 });
+
+test("the Friend's voice plays while their line is shown as text", async () => {
+  const played: string[] = [];
+
+  spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (
+    this: HTMLMediaElement,
+  ) {
+    played.push(this.src);
+  });
+  fakeFriendApi(async () =>
+    Response.json({
+      callId: "call-1",
+      friend: "Ellie",
+      reply: "Hiya!",
+      audio: "data:audio/mpeg;base64,aGl5YQ==",
+    }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() =>
+    expect(played).toEqual(["data:audio/mpeg;base64,aGl5YQ=="]),
+  );
+  expect(result.current.call.transcript).toEqual([
+    { from: "friend", text: "Hiya!" },
+  ]);
+});
