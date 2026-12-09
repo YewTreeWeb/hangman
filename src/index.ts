@@ -1,6 +1,7 @@
 import { serve } from "bun";
 
 import { friendHandler, memoryCallStore, ollamaChat } from "./api/friend";
+import words from "./data/words.json";
 import index from "./index.html";
 
 const friend = friendHandler({
@@ -8,6 +9,12 @@ const friend = friendHandler({
   store: memoryCallStore(),
   now: Date.now,
   random: Math.random,
+  words: Object.fromEntries(
+    Object.entries(words).map(([category, list]) => [
+      category,
+      list.map((entry) => entry.word),
+    ]),
+  ),
 });
 
 const server = serve({
