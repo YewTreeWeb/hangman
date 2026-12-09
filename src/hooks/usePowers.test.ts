@@ -304,12 +304,15 @@ test("hanging up before the Friend answers leaves the Power available", () => {
   expect(useUserStore.getState().activePowers).toEqual([]);
 });
 
-test("a Call that fails to connect closes and leaves the Power available", async () => {
-  fakeFriendApi(async () => Response.json({ error: "down" }, { status: 500 }));
+test("a Call that fails to connect shows No Answer and leaves the Power available", async () => {
+  fakeFriendApi(async () =>
+    Response.json({ error: "no-answer" }, { status: 503 }),
+  );
 
   const { result } = startCall();
 
   await waitFor(() => expect(result.current.call.open).toBe(false));
+  expect(result.current.call.noAnswer).toBe(true);
   expect(useUserStore.getState().activePowers).toEqual([]);
   expect(useGameStore.getState().round.timerPaused).toBe(false);
 });

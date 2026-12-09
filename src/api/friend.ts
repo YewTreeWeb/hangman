@@ -93,6 +93,9 @@ const badRequest = () =>
 
 const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 
+// The models (or anything else) failed before the Friend picked up
+const noAnswer = () => Response.json({ error: "no-answer" }, { status: 503 });
+
 export const friendHandler = ({
   chat,
   tts,
@@ -184,7 +187,7 @@ export const friendHandler = ({
   return async (req: Request) => {
     switch (new URL(req.url).pathname.split("/").at(-1)) {
       case "start":
-        return start(req);
+        return start(req).catch(noAnswer);
       case "message":
         return message(req);
       case "hang-up":
