@@ -20,7 +20,7 @@ const callTokenSecret =
 if (!callTokenSecret)
   throw new Error("CALL_TOKEN_SECRET must be set when REDIS_URL is");
 
-const friend = friendHandler({
+const friendRoutes = friendHandler({
   chat: ollamaChat(),
   tts: fishTts(),
   asr: fishAsr(),
@@ -48,7 +48,7 @@ const server = serve({
     // Serve index.html for all unmatched routes.
     "/*": index,
 
-    "/api/friend/*": { POST: friend },
+    ...friendRoutes,
 
     "/api/hello": {
       GET() {

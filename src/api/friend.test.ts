@@ -90,7 +90,7 @@ const setup = (
   const rolls = [random].flat();
   let next = 0;
 
-  const handle = friendHandler({
+  const routes = friendHandler({
     chat,
     tts,
     asr,
@@ -104,6 +104,16 @@ const setup = (
     ...deps,
   });
 
+  // Sends a request through the route Bun.serve would pick for it
+  const handle = (req: Request, ip = "198.51.100.7") => {
+    const path = new URL(req.url).pathname;
+    const route = Object.entries(routes).find(([key]) => key === path)?.[1];
+
+    if (!route) throw new Error(`No route for ${path}`);
+
+    return route.POST(req, { requestIP: () => ({ address: ip }) });
+  };
+
   const post = (
     path: string,
     body: Record<string, string>,
@@ -114,7 +124,7 @@ const setup = (
         method: "POST",
         body: JSON.stringify(body),
       }),
-      { requestIP: () => ({ address: ip }) },
+      ip,
     );
 
   const startCall = async (fields: Record<string, string> = {}) => {
@@ -237,14 +247,6 @@ test("No Answer when the chat model can't be reached at Call start", async () =>
 
   expect(res.status).toBe(503);
   expect(body).toEqual({ error: "no-answer" });
-});
-
-test("an unknown operation is not found", async () => {
-  const { post } = setup();
-
-  const res = await post("dance", {});
-
-  expect(res.status).toBe(404);
 });
 
 // Sends the player's messages one by one and returns the last reply

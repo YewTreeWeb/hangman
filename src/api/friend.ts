@@ -404,19 +404,15 @@ export const friendHandler = ({
     return Response.json({ ended: true });
   };
 
-  return async (req: Request, server?: ClientAddress) => {
-    switch (new URL(req.url).pathname.split("/").at(-1)) {
-      case "start":
-        return start(req, server).catch(noAnswer);
-      case "message":
-        return message(req);
-      case "transcribe":
-        return transcribe(req);
-      case "hang-up":
-        return hangUp(req);
-      default:
-        return notFound();
-    }
+  // Bun.serve routes, one per operation
+  return {
+    "/api/friend/start": {
+      POST: (req: Request, server?: ClientAddress) =>
+        start(req, server).catch(noAnswer),
+    },
+    "/api/friend/message": { POST: message },
+    "/api/friend/transcribe": { POST: transcribe },
+    "/api/friend/hang-up": { POST: hangUp },
   };
 };
 
