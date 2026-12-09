@@ -701,6 +701,19 @@ test("a forged Call token is refused", async () => {
   expect(res.status).toBe(404);
 });
 
+test("hanging up a forged or unknown Call is refused", async () => {
+  const { post, startCall } = setup();
+  const { body } = await startCall();
+  const forged = `${body.callId.slice(0, -1)}${body.callId.at(-1) === "A" ? "B" : "A"}`;
+
+  expect((await post("hang-up", { callId: forged })).status).toBe(404);
+  expect((await post("hang-up", { callId: "nope" })).status).toBe(404);
+  expect(
+    (await post("message", { callId: body.callId, text: "Still there?" }))
+      .status,
+  ).toBe(200);
+});
+
 test("a message over 200 characters is refused before the Friend hears it", async () => {
   const { chat, post, startCall } = setup();
   const { body } = await startCall();

@@ -427,6 +427,8 @@ export const friendHandler = ({
 
     if (!input) return badRequest();
 
+    if (!(await findCall(input.callId))) return notFound();
+
     await store.delete(input.callId);
 
     return Response.json({ ended: true });
