@@ -412,7 +412,13 @@ export const friendHandler = ({
     if (audio.size > MAX_AUDIO_BYTES)
       return Response.json({ error: "too-large" }, { status: 413 });
 
-    if (!(await findCall(callId))) return notFound();
+    const call = await findCall(callId);
+
+    if (!call) return notFound();
+
+    // ponytail: last write wins; a /message landing mid-write could lose its
+    // history. Store lastActivity on its own key if that ever happens.
+    await store.set(callId, { ...call, lastActivity: now() });
 
     const text = await asr.transcribe(audio).catch(() => null);
 

@@ -390,6 +390,7 @@ type CallDialogProps = {
   transcript: CallLine[];
   onSend: (text: string) => void;
   onHangUp: () => void;
+  onRecording?: (on: boolean) => void;
 };
 
 export function CallDialog({
@@ -399,6 +400,7 @@ export function CallDialog({
   transcript,
   onSend,
   onHangUp,
+  onRecording,
 }: CallDialogProps) {
   const [draft, setDraft] = useState("");
 
@@ -456,7 +458,14 @@ export function CallDialog({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
-          {callId && <MicButton key={callId} callId={callId} onText={onSend} />}
+          {callId && (
+            <MicButton
+              key={callId}
+              callId={callId}
+              onText={onSend}
+              onListening={onRecording}
+            />
+          )}
           <Button type="submit" disabled={!friend}>
             Send
           </Button>

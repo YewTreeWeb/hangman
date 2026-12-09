@@ -500,6 +500,19 @@ test("a recording is transcribed into the player's words", async () => {
   expect(await res.json()).toEqual({ text: "Is there an E?" });
 });
 
+test("speaking into the mic keeps the Call from going idle", async () => {
+  const { post, startCall, transcribe, wait } = setup();
+  const { body } = await startCall();
+
+  wait(30_000);
+  await transcribe(body.callId);
+  wait(30_000);
+
+  const res = await post("message", { callId: body.callId, text: "E?" });
+
+  expect((await res.json()).hangUp).toBeUndefined();
+});
+
 test("a transcription failure tells the client to use Web Speech", async () => {
   const { startCall, transcribe } = setup(0, fakeTts, fakeAsr(true));
   const { body } = await startCall();

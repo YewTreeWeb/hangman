@@ -1,6 +1,6 @@
 import { faMicrophone } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -60,9 +60,19 @@ const transcribe = async (callId: string, audio: Blob) => {
  * ASR failure it uses the browser's Web Speech for the rest of the Call, and
  * with neither it reports itself unavailable.
  */
-function useSpeechInput(callId: string, onText: (text: string) => void) {
+function useSpeechInput(
+  callId: string,
+  onText: (text: string) => void,
+  onListening: (on: boolean) => void,
+) {
   const [engine, setEngine] = useState(firstEngine);
   const [listening, setListening] = useState(false);
+
+  const reportListening = useEffectEvent(onListening);
+
+  useEffect(() => {
+    reportListening(listening);
+  }, [listening]);
 
   const stop = useRef(() => {});
   // Turns the mic off without sending anything, for when the Call ends
@@ -141,11 +151,17 @@ function useSpeechInput(callId: string, onText: (text: string) => void) {
 type MicButtonProps = {
   callId: string;
   onText: (text: string) => void;
+  // Told when recording starts and stops, so the Call doesn't go idle meanwhile
+  onListening?: (on: boolean) => void;
 };
 
 /** Hidden when the browser can neither record nor recognise speech. */
-export function MicButton({ callId, onText }: MicButtonProps) {
-  const mic = useSpeechInput(callId, onText);
+export function MicButton({
+  callId,
+  onText,
+  onListening = () => {},
+}: MicButtonProps) {
+  const mic = useSpeechInput(callId, onText, onListening);
 
   if (!mic.available) return null;
 

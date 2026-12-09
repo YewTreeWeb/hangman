@@ -397,6 +397,23 @@ test("sending a message restarts the 45-second wait", async () => {
   expect(result.current.call.open).toBe(true);
 });
 
+test("the Friend doesn't hang up for idling while the player is speaking", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = await startCallOnFakeTimers();
+
+  act(() => result.current.setCallRecording(true));
+  act(() => jest.advanceTimersByTime(60_000));
+
+  expect(result.current.call.transcript).toHaveLength(1);
+
+  act(() => result.current.setCallRecording(false));
+  act(() => jest.advanceTimersByTime(45_000));
+
+  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
+  expect(result.current.call.transcript).toHaveLength(2);
+});
+
 test("Revival restores Phone a Friend after a Call", async () => {
   fakeFriendApi(answered);
 

@@ -163,6 +163,7 @@ export function usePowers(difficulty: LevelKey) {
     },
     ...bomb,
     call: call.call,
+    setCallRecording: call.setRecording,
     sendCallMessage: call.sendCallMessage,
     hangUp: call.hangUp,
     resetPowers,
@@ -202,6 +203,8 @@ function useCall(difficulty: LevelKey) {
   const [callId, setCallId] = useState("");
   const [transcript, setTranscript] = useState<CallLine[]>([]);
   const [noAnswer, setNoAnswer] = useState(false);
+  // The mic is recording; the player is talking, so the Call isn't idle
+  const [recording, setRecording] = useState(false);
 
   useAutoClose(noAnswer, () => setNoAnswer(false), 3000);
 
@@ -214,7 +217,7 @@ function useCall(difficulty: LevelKey) {
   useAutoClose(friendHungUp, () => close(true), HANG_UP_LINGER_MS);
 
   useIdleHangUp(
-    open && callId !== "" && !friendHungUp,
+    open && callId !== "" && !friendHungUp && !recording,
     transcript.length,
     () => {
       hangUpOn(callId);
@@ -229,6 +232,7 @@ function useCall(difficulty: LevelKey) {
     attempt.current += 1;
     setOpen(false);
     setFriendHungUp(false);
+    setRecording(false);
     setRound({ timerPaused: false });
 
     if (!answered) cancelPower("Phone a Friend");
@@ -298,6 +302,7 @@ function useCall(difficulty: LevelKey) {
     startCall,
     sendCallMessage,
     hangUp,
+    setRecording,
   };
 }
 

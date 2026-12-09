@@ -128,6 +128,25 @@ test("a recording is transcribed by the server and sent as the player's message"
   expect(mic()?.getAttribute("aria-pressed")).toBe("false");
 });
 
+test("tells the Call when the mic is recording", async () => {
+  canRecord();
+  fakeTranscribe();
+
+  const listening: boolean[] = [];
+
+  render(
+    <MicButton
+      callId="call-1"
+      onText={() => {}}
+      onListening={(on) => listening.push(on)}
+    />,
+  );
+
+  await speak();
+
+  expect(listening).toEqual([false, true, false]);
+});
+
 test("an ASR failure switches the rest of the Call to Web Speech", async () => {
   canRecord();
   canRecognise();

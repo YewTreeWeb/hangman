@@ -138,6 +138,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         transcript={power.call.transcript}
         onSend={power.sendCallMessage}
         onHangUp={power.hangUp}
+        onRecording={power.setCallRecording}
       />
       <NoAnswerDialog open={power.call.noAnswer} />
       <FailedPowerDialog
