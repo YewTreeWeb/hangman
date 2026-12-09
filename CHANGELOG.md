@@ -2,6 +2,20 @@
 
 ### Features
 
+- **friend**: keep Calls and rate limits in Redis when REDIS_URL is set ([`b23ccff`](https://github.com/YewTreeWeb/hangman/commit/b23ccffc546b0128577817092a1fbbcf89e58821)) by Mathew Teague
+
+  redisCallStore stores Call records with a 10-minute TTL and per-IP
+  counters in a fixed window via Bun's RedisClient. Without REDIS_URL the
+  server keeps the in-memory store. CALL_TOKEN_SECRET signs Call tokens and
+  is required once Redis is in use.
+
+- **friend**: signed Call tokens, per-IP Call limit and 200-character messages ([`45b1fc4`](https://github.com/YewTreeWeb/hangman/commit/45b1fc4f13ecd46ec114a8945bdd7a9c79cc36f6)) by Mathew Teague
+
+  Call ids are now HMAC-signed tokens with a 10-minute expiry, checked in
+  constant time before the store is touched. Starting a Call counts against
+  5 per IP per hour (429 after that), and messages over 200 characters are
+  refused.
+
 - **friend**: wire the Kev client and thresholds from env ([`a462ca3`](https://github.com/YewTreeWeb/hangman/commit/a462ca323a4fd29bc42a0abd6a5fef7667ae2a21)) by Mathew Teague
 - **friend**: judge each message with Kev for rudeness, jailbreak and intent ([`7273e30`](https://github.com/YewTreeWeb/hangman/commit/7273e30899ebe262c819ff6521c7b42c5024d25e)) by Mathew Teague
 
