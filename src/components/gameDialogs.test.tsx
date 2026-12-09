@@ -6,6 +6,7 @@ import {
   BombDialog,
   CallDialog,
   FailedPowerDialog,
+  NoAnswerDialog,
   RevealDialog,
   RevivalDialog,
   RoundLostDialog,
@@ -122,6 +123,13 @@ test("shield dialog", () => {
   render(<ShieldDialog open />);
 
   expect(screen.getByText("Shield Activated")).toBeDefined();
+});
+
+test("No Answer tells the player the Power wasn't used", () => {
+  render(<NoAnswerDialog open />);
+
+  expect(screen.getByText("No Answer")).toBeDefined();
+  expect(screen.getByText(/Phone a Friend is still yours/)).toBeDefined();
 });
 
 describe("bomb dialog", () => {

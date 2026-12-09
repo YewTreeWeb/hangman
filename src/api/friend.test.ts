@@ -16,15 +16,24 @@ const fakeChat = () => {
   };
 };
 
-const setup = (random = 0) => {
+const words = {
+  Animals: ["cat", "dog", "parrot", "horse"],
+  Food: ["pie", "bread"],
+};
+
+// One number repeats forever; a list is consumed in order, then repeats
+const setup = (random: number | number[] = 0) => {
   const chat = fakeChat();
   let time = 1_000;
+  const rolls = [random].flat();
+  let next = 0;
 
   const handle = friendHandler({
     chat,
     store: memoryCallStore(),
     now: () => time,
-    random: () => random,
+    random: () => rolls[next++ % rolls.length] ?? 0,
+    words,
   });
 
   const post = (path: string, body: Record<string, string>) =>
@@ -35,11 +44,12 @@ const setup = (random = 0) => {
       }),
     );
 
-  const startCall = async () => {
+  const startCall = async (fields: Record<string, string> = {}) => {
     const res = await post("start", {
       word: "cat",
       category: "Animals",
       difficulty: "easy",
+      ...fields,
     });
 
     return { res, body: await res.json() };
@@ -129,6 +139,19 @@ test("an empty message is rejected", async () => {
   expect(res.status).toBe(400);
 });
 
+test("No Answer when the chat model can't be reached at Call start", async () => {
+  const { chat, startCall } = setup();
+
+  chat.chat = async () => {
+    throw new Error("connection refused");
+  };
+
+  const { res, body } = await startCall();
+
+  expect(res.status).toBe(503);
+  expect(body).toEqual({ error: "no-answer" });
+});
+
 test("an unknown operation is not found", async () => {
   const { post } = setup();
 
@@ -213,4 +236,88 @@ test("a Call idle for just under 45 seconds carries on", async () => {
   const res = await post("message", { callId: body.callId, text: "Here" });
 
   expect(await res.json()).toEqual({ reply: "Friend line 2" });
+});
+
+// Everything the chat model was given across the whole Call, as one string
+const chatInputs = (chat: ReturnType<typeof fakeChat>) =>
+  chat.seen
+    .flat()
+    .map((m) => m.content)
+    .join("\n");
+
+const mentions = (text: string, word: string) =>
+  new RegExp(`\\b${word}\\b`, "i").test(text);
+
+test("a Friend who doesn't know the word is never given it, for the whole Call", async () => {
+  // Friend pick, then a failed easy roll (70% odds), then the Decoy pick
+  const { chat, post, startCall } = setup([0, 0.7, 0]);
+  const { body } = await startCall();
+
+  await post("message", { callId: body.callId, text: "What's the word?" });
+
+  expect(mentions(chatInputs(chat), "cat")).toBe(false);
+  expect(mentions(chatInputs(chat), "dog")).toBe(true);
+});
+
+test.each([
+  ["easy", 0.69, true],
+  ["easy", 0.7, false],
+  ["medium", 0.49, true],
+  ["medium", 0.5, false],
+])(
+  "on %s a roll of %d decides whether the Friend knows the word (%p)",
+  async (difficulty, roll, knows) => {
+    const { chat, startCall } = setup([0, roll, 0]);
+
+    await startCall({ difficulty });
+
+    expect(mentions(chatInputs(chat), "cat")).toBe(knows);
+  },
+);
+
+test("a Decoy matches the word's length when the category has such a word", async () => {
+  // The last Decoy choice, which would be "horse" if length were ignored
+  const { chat, startCall } = setup([0, 0.99, 0.99]);
+
+  await startCall();
+
+  expect(mentions(chatInputs(chat), "dog")).toBe(true);
+});
+
+test("a Decoy falls back to any other word in the category", async () => {
+  const { chat, startCall } = setup([0, 0.99, 0]);
+
+  await startCall({ word: "horse" });
+
+  const inputs = chatInputs(chat);
+  expect(mentions(inputs, "horse")).toBe(false);
+  expect(mentions(inputs, "cat")).toBe(true);
+});
+
+test("a Decoy comes from the same category", async () => {
+  const { chat, startCall } = setup([0, 0.99, 0]);
+
+  await startCall({ word: "pie", category: "Food" });
+
+  const inputs = chatInputs(chat);
+  expect(mentions(inputs, "pie")).toBe(false);
+  expect(mentions(inputs, "bread")).toBe(true);
+});
+
+test("a start request for a difficulty without Phone a Friend is rejected", async () => {
+  const { startCall } = setup();
+
+  const { res } = await startCall({ difficulty: "hard" });
+
+  expect(res.status).toBe(400);
+});
+
+test("in a Random game the Decoy comes from the word's own category", async () => {
+  const { chat, startCall } = setup([0, 0.99, 0]);
+
+  await startCall({ word: "pie", category: "Random" });
+
+  const inputs = chatInputs(chat);
+  expect(mentions(inputs, "pie")).toBe(false);
+  expect(mentions(inputs, "bread")).toBe(true);
 });

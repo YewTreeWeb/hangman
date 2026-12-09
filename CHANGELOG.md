@@ -2,6 +2,18 @@
 
 ### Features
 
+- **friend**: roll whether the Friend knows the word, else give a Decoy ([`7a96f7b`](https://github.com/YewTreeWeb/hangman/commit/7a96f7b1acc592264a9e8f5611abde7465b52999)) by Mathew Teague
+
+  Easy 70%, medium 50%, using the injected random source. A Friend who
+  misses the roll only ever sees a Decoy from the word's category, the
+  same length where possible. Random games look up the word's own
+  category. Start rejects other difficulties with 400.
+
+- **powers**: show No Answer when a Call can't connect ([`71e5bf3`](https://github.com/YewTreeWeb/hangman/commit/71e5bf3c5c2bfdafc709b7095817c1326e5d53ec)) by Mathew Teague
+- **friend**: answer 503 No Answer when a Call can't connect ([`ec94868`](https://github.com/YewTreeWeb/hangman/commit/ec948686b7f806a1381279e497ce1cf80de6435a)) by Mathew Teague
+- **dialogs**: add Call dialog with the Friend's name, transcript and Hang-up ([`70918ef`](https://github.com/YewTreeWeb/hangman/commit/70918efe653fab317d367834157683ed004b686a)) by Mathew Teague
+- **powers**: start a Call from Phone a Friend and pause the round timer ([`635495f`](https://github.com/YewTreeWeb/hangman/commit/635495f57a57f427041c69765e0b8ae70fac6734)) by Mathew Teague
+- **friend**: add Friend API handler for starting, messaging and hanging up a Call ([`4b8a732`](https://github.com/YewTreeWeb/hangman/commit/4b8a732961257889babc9a46f96973b7cd3c74f5)) by Mathew Teague
 - add words.json with 500 words per category ([`93688ff`](https://github.com/YewTreeWeb/hangman/commit/93688ff64aded516a8f13bbbf925da8dc3e77a26)) by Mathew Teague
 
   19 categories, each with 500 lowercase single-word entries and a hint.
@@ -285,6 +297,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- add glossary and ADR for Phone a Friend power ([`0db033a`](https://github.com/YewTreeWeb/hangman/commit/0db033ab72fcb42c5678b382777a86f301577279)) by Mathew Teague
+
+  Define the Phone a Friend domain terms (Friend, Decoy, Call, Hang-up,
+  Message Limit, No Answer) and record the decision to use Kev for
+  per-message decisions and a local chat model for replies, both hosted
+  on Rindr behind a Cloudflare Tunnel.
+
 - trim comments that restate the code ([`78fd6a1`](https://github.com/YewTreeWeb/hangman/commit/78fd6a1a3b1b6e1a27a4bf9e614c0c9668168615)) by Mathew Teague
 
   - Shorten the frontend.tsx header to one line
@@ -295,6 +314,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Styling
 
+- **dialogs**: use a Tailwind fraction for transcript bubble width ([`f1c3683`](https://github.com/YewTreeWeb/hangman/commit/f1c36837b0f37567829ac69dbcce6d5809958d84)) by Mathew Teague
 - add blank lines required by require-readable-spacing ([`124b722`](https://github.com/YewTreeWeb/hangman/commit/124b722df0da35fa6731111f523bc636e1631718)) by Mathew Teague
 
   Apply oxlint --fix for the anti-slop require-readable-spacing rule.

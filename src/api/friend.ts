@@ -41,6 +41,8 @@ export type FriendDeps = {
   store: CallStore;
   now: () => number;
   random: () => number;
+  // Category name to its words; Decoys are picked from here
+  words: Record<string, string[]>;
 };
 
 // ponytail: provisional names until the curated Fish Audio voices land (#12)
@@ -67,6 +69,21 @@ const persona = (friend: string, word: string, category: string) =>
     `The word they are trying to guess is "${word}" (category: ${category}).`,
     "Keep every reply to one or two short spoken sentences. Never mention being an AI.",
   ].join(" ");
+
+// Chance the Friend knows the word; other difficulties have no Phone a Friend
+const knowsOdds = new Map([
+  ["easy", 0.7],
+  ["medium", 0.5],
+]);
+
+// Another word from the category, the same length when the category has one
+const pickDecoy = (word: string, pool: string[], random: () => number) => {
+  const others = pool.filter((w) => w.toLowerCase() !== word.toLowerCase());
+  const sameLength = others.filter((w) => w.length === word.length);
+  const choices = sameLength.length ? sameLength : others;
+
+  return choices[Math.floor(random() * choices.length)];
+};
 
 const ringing = "(The phone rings. Answer it and ask what they need.)";
 
@@ -100,17 +117,53 @@ const badRequest = () =>
 
 const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 
-export const friendHandler = ({ chat, store, now, random }: FriendDeps) => {
+// The models (or anything else) failed before the Friend picked up
+const noAnswer = () => Response.json({ error: "no-answer" }, { status: 503 });
+
+export const friendHandler = ({
+  chat,
+  store,
+  now,
+  random,
+  words,
+}: FriendDeps) => {
+  // A Random game sends "Random", so fall back to the list holding the word
+  const categoryWords = ({
+    word,
+    category,
+  }: Record<"word" | "category", string>) =>
+    words[category] ??
+    Object.values(words).find((list) => list.includes(word)) ??
+    [];
+
+  // What the Friend believes the word is: the real one, or a Decoy.
+  // Undefined when there is no Phone a Friend at this difficulty or no Decoy.
+  const believedWord = (
+    input: Record<"word" | "category" | "difficulty", string>,
+  ) => {
+    const odds = knowsOdds.get(input.difficulty);
+
+    if (odds === undefined) return undefined;
+
+    if (random() < odds) return input.word;
+
+    return pickDecoy(input.word, categoryWords(input), random);
+  };
+
   const start = async (req: Request) => {
-    const input = await readFields(req, ["word", "category"]);
+    const input = await readFields(req, ["word", "category", "difficulty"]);
 
     if (!input) return badRequest();
 
     const friend =
       friendNames[Math.floor(random() * friendNames.length)] ?? "Ellie";
 
+    const believes = believedWord(input);
+
+    if (!believes) return badRequest();
+
     const messages: ChatMessage[] = [
-      { role: "system", content: persona(friend, input.word, input.category) },
+      { role: "system", content: persona(friend, believes, input.category) },
     ];
 
     const reply = await chat.chat([
@@ -189,7 +242,7 @@ export const friendHandler = ({ chat, store, now, random }: FriendDeps) => {
   return async (req: Request) => {
     switch (new URL(req.url).pathname.split("/").at(-1)) {
       case "start":
-        return start(req);
+        return start(req).catch(noAnswer);
       case "message":
         return message(req);
       case "hang-up":
