@@ -2,6 +2,8 @@ import {
   faBomb,
   faCircleXmark,
   faFaceGrinStars,
+  faPhone,
+  faPhoneSlash,
   faRepeat,
   faShield,
   faShieldHeart,
@@ -22,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { cn, endGame } from "@/lib/utils";
+import type { CallLine } from "@/types/game-types";
 
 function LoadingNextWord() {
   return (
@@ -349,6 +352,93 @@ export function FailedPowerDialog({
             className={cn(poisoned && "bg-green-700!")}
           >
             Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type CallDialogProps = {
+  open: boolean;
+  // Empty until the Friend answers
+  friend: string;
+  transcript: CallLine[];
+  onSend: (text: string) => void;
+  onHangUp: () => void;
+};
+
+export function CallDialog({
+  open,
+  friend,
+  transcript,
+  onSend,
+  onHangUp,
+}: CallDialogProps) {
+  const [draft, setDraft] = useState("");
+
+  return (
+    <Dialog open={open}>
+      <DialogContent
+        className="flex flex-col gap-4 border-2 border-sky-500"
+        showCloseButton={false}
+      >
+        <DialogHeader className="flex flex-col items-center gap-2 text-sky-500">
+          <FontAwesomeIcon icon={faPhone} size="3x" shake={!friend} />
+          <DialogTitle className="uppercase">
+            {friend || "Ringing..."}
+          </DialogTitle>
+          <DialogDescription>
+            Ask your Friend about the word. They might not be right.
+          </DialogDescription>
+        </DialogHeader>
+        <ol
+          className="flex max-h-80 flex-col gap-2 overflow-y-auto text-sm"
+          aria-live="polite"
+        >
+          {transcript.map((line, i) => (
+            <li
+              key={i}
+              className={cn(
+                "max-w-[80%] rounded-md px-3 py-2",
+                line.from === "friend"
+                  ? "self-start bg-sky-100 dark:bg-sky-900"
+                  : "self-end bg-gray-100 dark:bg-gray-800",
+              )}
+            >
+              {line.text}
+            </li>
+          ))}
+        </ol>
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+
+            const text = draft.trim();
+
+            if (!text) return;
+
+            onSend(text);
+            setDraft("");
+          }}
+        >
+          <input
+            aria-label="Message"
+            className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
+            maxLength={200}
+            disabled={!friend}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <Button type="submit" disabled={!friend}>
+            Send
+          </Button>
+        </form>
+        <DialogFooter className="flex flex-row justify-center">
+          <Button variant="destructive" onClick={onHangUp}>
+            <FontAwesomeIcon icon={faPhoneSlash} />
+            Hang up
           </Button>
         </DialogFooter>
       </DialogContent>

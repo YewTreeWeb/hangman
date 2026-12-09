@@ -6,7 +6,12 @@ import { pickZapped } from "@/lib/guess";
 import { getPowers, getSpecialPowers } from "@/lib/powerList";
 import { getWord, revealWord, settleLoss } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
-import type { LevelKey, PowerTypes, Shields } from "@/types/game-types";
+import type {
+  CallLine,
+  LevelKey,
+  PowerTypes,
+  Shields,
+} from "@/types/game-types";
 
 const MAX_LIVES = 3;
 
@@ -157,8 +162,6 @@ export function usePowers(difficulty: LevelKey) {
     resetPowers,
   };
 }
-
-type CallLine = { from: "friend" | "player"; text: string };
 
 const postFriend = async <Reply>(
   operation: string,

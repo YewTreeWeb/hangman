@@ -20,4 +20,7 @@ export type PowerTypes = {
   className?: string;
 };
 
+// One line of a Phone a Friend Call transcript
+export type CallLine = { from: "friend" | "player"; text: string };
+
 export type Shields = { shield: boolean; superShield: boolean };

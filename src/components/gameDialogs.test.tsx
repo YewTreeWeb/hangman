@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import {
   BombDialog,
+  CallDialog,
   FailedPowerDialog,
   RevealDialog,
   RevivalDialog,
@@ -220,5 +221,75 @@ describe("bomb dialog", () => {
     expect(
       screen.getByText("Your super shield saved you from the blast."),
     ).toBeDefined();
+  });
+});
+
+describe("call dialog", () => {
+  const renderCall = (friend = "Ellie") => {
+    const sent: string[] = [];
+    const hungUp: boolean[] = [];
+
+    render(
+      <CallDialog
+        open
+        friend={friend}
+        transcript={
+          friend
+            ? [
+                { from: "friend", text: "Hiya!" },
+                { from: "player", text: "Does it bark?" },
+              ]
+            : []
+        }
+        onSend={(text) => sent.push(text)}
+        onHangUp={() => hungUp.push(true)}
+      />,
+    );
+
+    return { sent, hungUp };
+  };
+
+  const messageBox = () =>
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Message" });
+
+  test("shows the Friend's name and the transcript", () => {
+    renderCall();
+
+    expect(screen.getByText("Ellie")).toBeDefined();
+    expect(screen.getByText("Hiya!")).toBeDefined();
+    expect(screen.getByText("Does it bark?")).toBeDefined();
+  });
+
+  test("sends the typed message and clears the box", () => {
+    const { sent } = renderCall();
+
+    fireEvent.change(messageBox(), { target: { value: "Is it a cat?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(sent).toEqual(["Is it a cat?"]);
+    expect(messageBox().value).toBe("");
+  });
+
+  test("does not send a blank message", () => {
+    const { sent } = renderCall();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(sent).toEqual([]);
+  });
+
+  test("hang up ends the Call", () => {
+    const { hungUp } = renderCall();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hang up" }));
+
+    expect(hungUp).toEqual([true]);
+  });
+
+  test("shows ringing until the Friend answers", () => {
+    renderCall("");
+
+    expect(screen.getByText("Ringing...")).toBeDefined();
+    expect(messageBox().disabled).toBe(true);
   });
 });
