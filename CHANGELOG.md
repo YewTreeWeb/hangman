@@ -2,6 +2,8 @@
 
 ### Features
 
+- **call**: speak to the Friend with a mic that falls back to Web Speech ([`81057ad`](https://github.com/YewTreeWeb/hangman/commit/81057adaa5054d1e2e211798aeb9fc7b630dc201)) by Mathew Teague
+- **friend**: transcribe Call recordings through Fish Audio ASR ([`de8292a`](https://github.com/YewTreeWeb/hangman/commit/de8292a9fbd1d4102715e5e8e7e6fcc461401edf)) by Mathew Teague
 - **call**: play the Friend's voice alongside their text ([`dabc874`](https://github.com/YewTreeWeb/hangman/commit/dabc8744f973b40154e5a412a33efb62b3ef6c28)) by Mathew Teague
 - **friend**: speak Friend replies through Fish Audio TTS ([`aa9a2da`](https://github.com/YewTreeWeb/hangman/commit/aa9a2daf94af3ed9bdd4036e96391b5dc8138242)) by Mathew Teague
 
