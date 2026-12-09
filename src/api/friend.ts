@@ -17,7 +17,18 @@ export type CallRecord = {
   friend: string;
   messages: ChatMessage[];
   lastActivity: number;
+  // Player messages so far, for the Message Limit
+  messageCount?: number;
 };
+
+type HangUpReason = "limit" | "idle";
+
+const MESSAGE_LIMIT = 10;
+
+const IDLE_MS = 45_000;
+
+// The Friend has already gone, so no model call (and no credits) is spent
+const idleLine = "Hello? Are you still there? I'll let you go. Bye!";
 
 export type CallStore = {
   get: (callId: string) => Promise<CallRecord | undefined>;
@@ -58,6 +69,15 @@ const persona = (friend: string, word: string, category: string) =>
   ].join(" ");
 
 const ringing = "(The phone rings. Answer it and ask what they need.)";
+
+// Steers the reply to a given player message; sent for that reply only
+const stageNotes = new Map([
+  [8, "After answering, mention in passing that you have to go soon."],
+  [
+    MESSAGE_LIMIT,
+    "Answer briefly, then make a believable excuse and say goodbye. This is your last line.",
+  ],
+]);
 
 // Missing or blank fields come back as null so the caller can answer 400
 const readFields = async <Key extends string>(req: Request, keys: Key[]) => {
@@ -118,17 +138,39 @@ export const friendHandler = ({ chat, store, now, random }: FriendDeps) => {
 
     if (!call) return notFound();
 
+    if (now() - call.lastActivity >= IDLE_MS) {
+      await store.delete(input.callId);
+
+      return Response.json({ reply: idleLine, hangUp: "idle" });
+    }
+
     const messages: ChatMessage[] = [
       ...call.messages,
       { role: "user", content: input.text },
     ];
 
-    const reply = await chat.chat(messages);
+    const messageCount = (call.messageCount ?? 0) + 1;
+
+    const hangUp: HangUpReason | undefined =
+      messageCount >= MESSAGE_LIMIT ? "limit" : undefined;
+
+    const note = stageNotes.get(messageCount);
+
+    const reply = await chat.chat(
+      note ? [...messages, { role: "system", content: note }] : messages,
+    );
+
+    if (hangUp) {
+      await store.delete(input.callId);
+
+      return Response.json({ reply, hangUp });
+    }
 
     await store.set(input.callId, {
       ...call,
       messages: [...messages, { role: "assistant", content: reply }],
       lastActivity: now(),
+      messageCount,
     });
 
     return Response.json({ reply });
