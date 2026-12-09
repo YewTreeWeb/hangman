@@ -230,6 +230,26 @@ export function ShieldDialog({ open }: { open: boolean }) {
   );
 }
 
+// Shown briefly when a Call can't connect; closes on its own
+export function NoAnswerDialog({ open }: { open: boolean }) {
+  return (
+    <Dialog open={open}>
+      <DialogContent
+        className="flex flex-col items-center justify-center gap-6 border-2 border-sky-500 text-center"
+        showCloseButton={false}
+      >
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-sky-500">
+          <FontAwesomeIcon icon={faPhoneSlash} size="5x" />
+          <DialogTitle className="uppercase">No Answer</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          Your Friend didn't pick up. Phone a Friend is still yours to use.
+        </DialogDescription>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 type RevivalDialogProps = {
   open: boolean;
   usedPowers: string[];
