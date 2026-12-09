@@ -21,7 +21,8 @@ const fakeRedis = () => {
 
       return "OK";
     },
-    del: async (key: string) => Number(values.delete(key)),
+    del: async (...keys: string[]) =>
+      keys.filter((key) => values.delete(key)).length,
     incr: async (key: string) => {
       const count = Number(values.get(key) ?? 0) + 1;
 
@@ -99,6 +100,21 @@ test("updating a Call keeps its TTL and never brings back a deleted one", async 
 
   await store.delete("token");
   await store.update("token", later);
+
+  expect(await store.get("token")).toBeUndefined();
+});
+
+test("touching a Call moves its activity on without overwriting its history", async () => {
+  const store = redisCallStore(fakeRedis());
+  const replied = { ...call, messages: [...call.messages, call.messages[0]!] };
+
+  await store.set("token", call);
+  await store.touch("token", 50);
+  await store.update("token", { ...replied, lastActivity: 20 });
+
+  expect(await store.get("token")).toEqual({ ...replied, lastActivity: 50 });
+
+  await store.delete("token");
 
   expect(await store.get("token")).toBeUndefined();
 });

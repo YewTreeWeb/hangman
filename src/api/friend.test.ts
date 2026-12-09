@@ -515,6 +515,45 @@ test("speaking into the mic keeps the Call from going idle", async () => {
   expect((await res.json()).hangUp).toBeUndefined();
 });
 
+test("a recording sent while a message is answered doesn't wipe that exchange", async () => {
+  const store = memoryCallStore();
+  const read = store.get;
+  const held = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let holding = false;
+
+  // Once armed, the next read is answered but held back until released
+  store.get = async (callId) => {
+    const call = await read(callId);
+
+    if (!holding) return call;
+
+    holding = false;
+    held.resolve();
+    await release.promise;
+
+    return call;
+  };
+
+  const { chat, post, startCall, transcribe } = setup(0, fakeTts, fakeAsr(), {
+    store,
+  });
+
+  const { body } = await startCall();
+
+  holding = true;
+
+  const recording = transcribe(body.callId);
+
+  await held.promise;
+  await post("message", { callId: body.callId, text: "Hint?" });
+  release.resolve();
+  await recording;
+  await post("message", { callId: body.callId, text: "Another?" });
+
+  expect(chat.seen[2]?.map((m) => m.content)).toContain("Friend line 2");
+});
+
 test("a transcription failure tells the client to use Web Speech", async () => {
   const { startCall, transcribe } = setup(0, fakeTts, fakeAsr(true));
   const { body } = await startCall();

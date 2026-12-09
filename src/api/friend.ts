@@ -56,6 +56,8 @@ export type CallStore = {
   // Writes only while the Call still exists, so a reply that lands after a
   // Hang-up can't bring the Call back
   update: (callId: string, call: CallRecord) => Promise<void>;
+  // Moves lastActivity on without rewriting the rest of the Call
+  touch: (callId: string, at: number) => Promise<void>;
   delete: (callId: string) => Promise<void>;
   // Counts one more hit on key and returns the count in this window
   hit: (key: string, windowMs: number) => Promise<number>;
@@ -121,6 +123,11 @@ export const memoryCallStore = (now: () => number = Date.now): CallStore => {
     },
     update: async (callId, call) => {
       if (calls.has(callId)) calls.set(callId, call);
+    },
+    touch: async (callId, at) => {
+      const call = calls.get(callId);
+
+      if (call) calls.set(callId, { ...call, lastActivity: at });
     },
     delete: async (callId) => {
       calls.delete(callId);
@@ -426,9 +433,7 @@ export const friendHandler = ({
 
     if (!call) return notFound();
 
-    // ponytail: last write wins; a /message landing mid-write could lose its
-    // history. Store lastActivity on its own key if that ever happens.
-    await store.set(callId, { ...call, lastActivity: now() });
+    await store.touch(callId, now());
 
     const text = await asr.transcribe(audio).catch(() => null);
 
