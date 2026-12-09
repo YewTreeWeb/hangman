@@ -41,6 +41,7 @@ const friendRoutes = friendHandler({
     ]),
   ),
   secret: callTokenSecret,
+  trustProxy: Boolean(Bun.env.TRUST_PROXY),
 });
 
 const server = serve({

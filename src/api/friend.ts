@@ -83,6 +83,9 @@ export type FriendDeps = {
   thresholds: { rude: number; jailbreak: number };
   // Signs Call tokens; keep it out of the repo
   secret: string;
+  // Behind Cloudflare or Vercel the socket is the proxy, so read the client
+  // IP from its headers. Leave off when exposed directly: anyone can set them.
+  trustProxy?: boolean;
 };
 
 // How long a Call token, and its stored Call, lasts
@@ -234,6 +237,7 @@ export const friendHandler = ({
   kev,
   thresholds,
   secret,
+  trustProxy = false,
 }: FriendDeps) => {
   // A forged or expired token finds nothing, without asking the store
   const findCall = async (callId: string) =>
@@ -291,7 +295,7 @@ export const friendHandler = ({
 
     if (!believes) return badRequest();
 
-    const ip = server?.requestIP(req)?.address ?? "unknown";
+    const ip = clientIp(req, server, trustProxy);
     const rateKey = `calls:${ip}`;
 
     // Checked before any model is asked; given back below if there's No Answer
@@ -450,6 +454,16 @@ export const friendHandler = ({
     "/api/friend/transcribe": { POST: transcribe },
     "/api/friend/hang-up": { POST: hangUp },
   };
+};
+
+// Missing server/IP shares one "unknown" bucket
+const clientIp = (req: Request, server?: ClientAddress, trustProxy = false) => {
+  const forwarded = trustProxy
+    ? (req.headers.get("cf-connecting-ip") ??
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim())
+    : undefined;
+
+  return forwarded || (server?.requestIP(req)?.address ?? "unknown");
 };
 
 const system = (content?: string): ChatMessage[] =>

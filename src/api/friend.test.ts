@@ -159,7 +159,7 @@ const setup = (
     );
   };
 
-  return { chat, kev, post, startCall, transcribe, wait };
+  return { chat, handle, kev, post, startCall, transcribe, wait };
 };
 
 test("starting a Call returns a Friend from the voice list and their opening line", async () => {
@@ -800,6 +800,56 @@ test("a message over 200 characters is refused before the Friend hears it", asyn
 
 const startFrom = (post: ReturnType<typeof setup>["post"], ip: string) =>
   post("start", { word: "cat", category: "Animals", difficulty: "easy" }, ip);
+
+// Starts a Call through a proxy that sets these headers
+const startVia = (
+  handle: ReturnType<typeof setup>["handle"],
+  headers: Record<string, string>,
+  socketIp = "10.0.0.1",
+) =>
+  handle(
+    new Request("http://localhost/api/friend/start", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        word: "cat",
+        category: "Animals",
+        difficulty: "easy",
+      }),
+    }),
+    socketIp,
+  );
+
+test("behind a trusted proxy, Calls are counted per forwarded client IP", async () => {
+  const { handle } = setup(0, fakeTts, fakeAsr(), { trustProxy: true });
+
+  for (let i = 0; i < 5; i++)
+    await startVia(
+      handle,
+      { "cf-connecting-ip": "203.0.113.9" },
+      `10.0.0.${i}`,
+    );
+
+  const sixth = await startVia(handle, {
+    "x-forwarded-for": "203.0.113.9, 10.0.0.1",
+  });
+
+  const other = await startVia(handle, { "cf-connecting-ip": "203.0.113.10" });
+
+  expect(sixth.status).toBe(429);
+  expect(other.status).toBe(200);
+});
+
+test("forwarded IP headers are ignored unless the proxy is trusted", async () => {
+  const { handle } = setup();
+
+  for (let i = 0; i < 5; i++)
+    await startVia(handle, { "cf-connecting-ip": `203.0.113.${i}` });
+
+  const sixth = await startVia(handle, { "cf-connecting-ip": "203.0.113.99" });
+
+  expect(sixth.status).toBe(429);
+});
 
 test("a 6th Call from the same IP within an hour is refused", async () => {
   const { post, wait } = setup();
