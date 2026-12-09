@@ -2,6 +2,13 @@
 
 ### Features
 
+- **friend**: roll whether the Friend knows the word, else give a Decoy ([`7a96f7b`](https://github.com/YewTreeWeb/hangman/commit/7a96f7b1acc592264a9e8f5611abde7465b52999)) by Mathew Teague
+
+  Easy 70%, medium 50%, using the injected random source. A Friend who
+  misses the roll only ever sees a Decoy from the word's category, the
+  same length where possible. Random games look up the word's own
+  category. Start rejects other difficulties with 400.
+
 - **powers**: show No Answer when a Call can't connect ([`71e5bf3`](https://github.com/YewTreeWeb/hangman/commit/71e5bf3c5c2bfdafc709b7095817c1326e5d53ec)) by Mathew Teague
 - **friend**: answer 503 No Answer when a Call can't connect ([`ec94868`](https://github.com/YewTreeWeb/hangman/commit/ec948686b7f806a1381279e497ce1cf80de6435a)) by Mathew Teague
 - **dialogs**: add Call dialog with the Friend's name, transcript and Hang-up ([`70918ef`](https://github.com/YewTreeWeb/hangman/commit/70918efe653fab317d367834157683ed004b686a)) by Mathew Teague
