@@ -13,6 +13,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 
+import { MicButton } from "@/components/micButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -383,6 +384,8 @@ type CallDialogProps = {
   open: boolean;
   // Empty until the Friend answers
   friend: string;
+  // Empty until the Friend answers; the mic needs it to transcribe
+  callId: string;
   transcript: CallLine[];
   onSend: (text: string) => void;
   onHangUp: () => void;
@@ -391,6 +394,7 @@ type CallDialogProps = {
 export function CallDialog({
   open,
   friend,
+  callId,
   transcript,
   onSend,
   onHangUp,
@@ -451,6 +455,7 @@ export function CallDialog({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
+          {callId && <MicButton key={callId} callId={callId} onText={onSend} />}
           <Button type="submit" disabled={!friend}>
             Send
           </Button>
