@@ -177,6 +177,11 @@ const postFriend = async <Reply>(
   return res.json();
 };
 
+// The Friend's voice; if the browser blocks playback the text still shows
+const playVoice = (audio?: string) => {
+  if (audio) new Audio(audio).play().catch(() => {});
+};
+
 /**
  * Phone a Friend's Call. The round timer is paused while it is open. The
  * Power is only used up once the Friend has answered; hanging up first, or a
@@ -240,6 +245,7 @@ function useCall(difficulty: LevelKey) {
         callId: string;
         friend: string;
         reply: string;
+        audio?: string;
       }>("start", { word: round.word, category, difficulty });
 
       // The player hung up while it rang; end the Call the server just opened
@@ -248,6 +254,7 @@ function useCall(difficulty: LevelKey) {
       setCallId(answer.callId);
       setFriend(answer.friend);
       say({ from: "friend", text: answer.reply });
+      playVoice(answer.audio);
     } catch {
       if (attempt.current !== thisAttempt) return;
 
@@ -259,15 +266,19 @@ function useCall(difficulty: LevelKey) {
   const sendCallMessage = async (text: string) => {
     say({ from: "player", text });
 
-    const { reply, hangUp } = await postFriend<{
+    const { reply, audio, hangUp } = await postFriend<{
       reply: string;
+      audio?: string;
       hangUp?: "limit" | "idle";
     }>("message", { callId, text }).catch(() => ({
       reply: "",
+      audio: "",
       hangUp: undefined,
     }));
 
     if (reply) say({ from: "friend", text: reply });
+
+    playVoice(audio);
 
     if (hangUp) setFriendHungUp(true);
   };

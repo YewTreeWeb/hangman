@@ -2,6 +2,12 @@
 
 ### Features
 
+- **call**: play the Friend's voice alongside their text ([`dabc874`](https://github.com/YewTreeWeb/hangman/commit/dabc8744f973b40154e5a412a33efb62b3ef6c28)) by Mathew Teague
+- **friend**: speak Friend replies through Fish Audio TTS ([`aa9a2da`](https://github.com/YewTreeWeb/hangman/commit/aa9a2daf94af3ed9bdd4036e96391b5dc8138242)) by Mathew Teague
+
+  Each Call keeps a voice id. Replies carry an mp3 data URL when TTS
+  succeeds and are text only when it fails. FISH_API_KEY stays on the server.
+
 - **friend**: roll whether the Friend knows the word, else give a Decoy ([`7a96f7b`](https://github.com/YewTreeWeb/hangman/commit/7a96f7b1acc592264a9e8f5611abde7465b52999)) by Mathew Teague
 
   Easy 70%, medium 50%, using the injected random source. A Friend who

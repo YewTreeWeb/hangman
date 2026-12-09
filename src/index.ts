@@ -1,11 +1,17 @@
 import { serve } from "bun";
 
-import { friendHandler, memoryCallStore, ollamaChat } from "./api/friend";
+import {
+  fishTts,
+  friendHandler,
+  memoryCallStore,
+  ollamaChat,
+} from "./api/friend";
 import words from "./data/words.json";
 import index from "./index.html";
 
 const friend = friendHandler({
   chat: ollamaChat(),
+  tts: fishTts(),
   store: memoryCallStore(),
   now: Date.now,
   random: Math.random,
