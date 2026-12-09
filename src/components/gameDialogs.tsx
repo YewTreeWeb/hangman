@@ -391,6 +391,8 @@ type CallDialogProps = {
   onSend: (text: string) => void;
   onHangUp: () => void;
   onRecording?: (on: boolean) => void;
+  // The Friend has hung up; their last line shows briefly before the Call closes
+  ended: boolean;
 };
 
 export function CallDialog({
@@ -401,8 +403,10 @@ export function CallDialog({
   onSend,
   onHangUp,
   onRecording,
+  ended,
 }: CallDialogProps) {
   const [draft, setDraft] = useState("");
+  const canSend = friend !== "" && !ended;
 
   return (
     <Dialog open={open}>
@@ -454,11 +458,11 @@ export function CallDialog({
             aria-label="Message"
             className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
             maxLength={MAX_MESSAGE_CHARS}
-            disabled={!friend}
+            disabled={!canSend}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
-          {callId && (
+          {callId && !ended && (
             <MicButton
               key={callId}
               callId={callId}
@@ -466,7 +470,7 @@ export function CallDialog({
               onListening={onRecording}
             />
           )}
-          <Button type="submit" disabled={!friend}>
+          <Button type="submit" disabled={!canSend}>
             Send
           </Button>
         </form>

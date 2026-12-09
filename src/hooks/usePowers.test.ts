@@ -363,6 +363,7 @@ test("the Friend's Hang-up line shows, then the Call closes and the timer resume
     text: "Got to dash, bye!",
   });
   expect(result.current.call.open).toBe(true);
+  expect(result.current.call.ended).toBe(true);
 
   act(() => jest.advanceTimersByTime(3000));
 
