@@ -190,6 +190,9 @@ function useCall(difficulty: LevelKey) {
   const [friend, setFriend] = useState("");
   const [callId, setCallId] = useState("");
   const [transcript, setTranscript] = useState<CallLine[]>([]);
+  const [noAnswer, setNoAnswer] = useState(false);
+
+  useAutoClose(noAnswer, () => setNoAnswer(false), 3000);
 
   // Bumped on every start and Hang-up so a late answer can tell it is stale
   const attempt = useRef(0);
@@ -230,8 +233,10 @@ function useCall(difficulty: LevelKey) {
       setFriend(answer.friend);
       say({ from: "friend", text: answer.reply });
     } catch {
-      // ponytail: closes silently; the No Answer screen comes with #9
-      if (attempt.current === thisAttempt) close(false);
+      if (attempt.current !== thisAttempt) return;
+
+      close(false);
+      setNoAnswer(true);
     }
   };
 
@@ -253,7 +258,7 @@ function useCall(difficulty: LevelKey) {
   };
 
   return {
-    call: { open, friend, transcript },
+    call: { open, friend, transcript, noAnswer },
     startCall,
     sendCallMessage,
     hangUp,
