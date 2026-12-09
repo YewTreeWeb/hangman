@@ -1,11 +1,21 @@
 import { serve } from "bun";
 
+import { friendHandler, memoryCallStore, ollamaChat } from "./api/friend";
 import index from "./index.html";
+
+const friend = friendHandler({
+  chat: ollamaChat(),
+  store: memoryCallStore(),
+  now: Date.now,
+  random: Math.random,
+});
 
 const server = serve({
   routes: {
     // Serve index.html for all unmatched routes.
     "/*": index,
+
+    "/api/friend/*": { POST: friend },
 
     "/api/hello": {
       GET() {
