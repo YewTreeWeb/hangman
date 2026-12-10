@@ -431,6 +431,9 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- **smoke**: inline expectOk into its one caller, post ([`f6a09cd`](https://github.com/YewTreeWeb/hangman/commit/f6a09cd457962a281f307bfdda74d2958513ec9b)) by Mathew Teague
+- **redis**: name the active: key format once, beside callKey ([`9179ec1`](https://github.com/YewTreeWeb/hangman/commit/9179ec181697693bea809a930eed963a8de46ea1)) by Mathew Teague
+- **ollama**: share fetch, headers, timeout and status check like kevClient ([`d3f118f`](https://github.com/YewTreeWeb/hangman/commit/d3f118f2de7d4946497a447aa0c269943da56c5e)) by Mathew Teague
 - **call**: use the shared Friend API constants ([`abf8a5c`](https://github.com/YewTreeWeb/hangman/commit/abf8a5c0b865fcb4fe5b90a122dcc7064558cd63)) by Mathew Teague
 - **friend**: share the Message Limit through friendApi ([`a84b3b9`](https://github.com/YewTreeWeb/hangman/commit/a84b3b90d708f7692c7d56537b9924295da90f6c)) by Mathew Teague
 
