@@ -125,6 +125,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **types**: stop exporting LevelTypes (#23) ([`cb8c0f5`](https://github.com/YewTreeWeb/hangman/commit/cb8c0f534d0c58df852a5635c5b3ff34c84be531)) by Mathew Teague
 - remove the empty image from difficulty levels ([`c178d2a`](https://github.com/YewTreeWeb/hangman/commit/c178d2a2d6769ef5e71c6a3a53ffd7aba88d75d5)) by Mathew Teague
 
   An <img> with no src or alt rendered a broken, unlabelled image in each
@@ -318,6 +319,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Build
 
+- **deps**: pin fallow to 3.56.0 (#23) ([`74c3625`](https://github.com/YewTreeWeb/hangman/commit/74c36258825d572075bf35abc36c1f944d9a9360)) by Mathew Teague
 - **lint**: add oxlint with the vendored anti-slop plugin ([`41d8d1a`](https://github.com/YewTreeWeb/hangman/commit/41d8d1a71fc9e2e22feab329c311f9f630a8190b)) by Mathew Teague
 
   Vendor dmmulroy/anti-slop at 13909c9 into tools/oxlint/anti-slop and
