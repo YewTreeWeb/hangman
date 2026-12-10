@@ -2,13 +2,6 @@
 
 ### Features
 
-- **friend**: use the chosen Fish Audio voices ([`e84da72`](https://github.com/YewTreeWeb/hangman/commit/e84da72d62774c98d85dd38c648422c9b59061a8)) by Mathew Teague
-
-  Replace the provisional voice list with nine Fish Audio official English
-  voices, and have the tests read the list instead of hard-coding ids.
-
-  Refs #12
-
 - **smoke**: load varlock/auto-load in the Phone a Friend smoke script ([`1bdbcdd`](https://github.com/YewTreeWeb/hangman/commit/1bdbcdd053e69e1b2c9bff8eaa4622ff6111172b)) by Mathew Teague
 
   Redacts secrets from its output even on an interactive terminal, where
@@ -20,6 +13,21 @@
 
   Enables varlock's console redaction and Response leak detection for the
   Bun server. Under `varlock run` it reuses the injected env.
+
+- **friend**: drop Fish ASR and use only Web Speech for speech input ([`051e0fa`](https://github.com/YewTreeWeb/hangman/commit/051e0faa8c416fc0b2707ee4aa4102410adc7762)) by Mathew Teague
+
+  Fish bills ASR from API credit, which is separate from the Pro app
+  subscription. Removes /api/friend/transcribe, AsrClient, CallStore.touch,
+  MicButton's MediaRecorder path, the missed-recording notice and the smoke
+  test's transcribe step. The mic is hidden without Web Speech.
+
+- **friend**: use Fish's free s3-pro-free TTS model and report Fish refusals ([`d5baa17`](https://github.com/YewTreeWeb/hangman/commit/d5baa17607b44efe60da76146f4c01f6b0801af3)) by Mathew Teague
+- **friend**: use the chosen Fish Audio voices ([`e84da72`](https://github.com/YewTreeWeb/hangman/commit/e84da72d62774c98d85dd38c648422c9b59061a8)) by Mathew Teague
+
+  Replace the provisional voice list with nine Fish Audio official English
+  voices, and have the tests read the list instead of hard-coding ids.
+
+  Refs #12
 
 - **friend**: send Kev's API key as a bearer token ([`bdf1a2a`](https://github.com/YewTreeWeb/hangman/commit/bdf1a2a498e78711e631640f62f1ad54a0d97f3f)) by Mathew Teague
 - **friend**: rate-limit by the forwarded client IP when TRUST_PROXY is set ([`f277f4e`](https://github.com/YewTreeWeb/hangman/commit/f277f4efa0d3ea1c99b51977ffffe0b8c4c8ed5b)) by Mathew Teague
@@ -367,6 +375,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- **adr**: record Web Speech-only speech input and Fish's free TTS model ([`047ad0a`](https://github.com/YewTreeWeb/hangman/commit/047ad0aba25887ccb66a1c6f37c09ee50300c6af)) by Mathew Teague
 - **adr**: record Upstash free plan and Cloudflare rate limiting for Phone a Friend ([`bc83bc6`](https://github.com/YewTreeWeb/hangman/commit/bc83bc64856fe80346942e5e7d20fdbafac79dd2)) by Mathew Teague
 - **adr**: rename the llm hostname to ollama and note Kev's bearer key ([`04c6c01`](https://github.com/YewTreeWeb/hangman/commit/04c6c01ecd964844fd6e861d0cddcde39717459f)) by Mathew Teague
 - require proper fixes over workarounds ([`fa55c59`](https://github.com/YewTreeWeb/hangman/commit/fa55c590d933f5329f1a4540767db818506829a9)) by Mathew Teague
