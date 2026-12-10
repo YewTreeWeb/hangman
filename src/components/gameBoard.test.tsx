@@ -20,7 +20,7 @@ test("stats show score, streak and one heart per life", () => {
   );
 
   expect(screen.getByText("120")).toBeDefined();
-  expect(screen.getByText("3").className).toContain("text-teal-400");
+  expect(screen.getByText("3").className).toContain("text-teal-700");
   expect(
     screen.getByLabelText("2 lives remaining").querySelectorAll("svg"),
   ).toHaveLength(2);
@@ -42,8 +42,8 @@ test("a red potion makes the first heart glow", () => {
     .getByLabelText("3 lives remaining")
     .querySelectorAll("svg");
 
-  expect(hearts[0]?.getAttribute("class")).toContain("text-yellow-400!");
-  expect(hearts[1]?.getAttribute("class")).not.toContain("text-yellow-400!");
+  expect(hearts[0]?.getAttribute("class")).toContain("text-yellow-700!");
+  expect(hearts[1]?.getAttribute("class")).not.toContain("text-yellow-700!");
 });
 
 test("word display hides unguessed letters until the round ends", () => {

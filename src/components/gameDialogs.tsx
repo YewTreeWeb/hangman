@@ -95,13 +95,15 @@ export function RoundLostDialog({
         <DialogHeader
           className={cn(
             "flex flex-col items-center justify-center gap-4",
-            text.saved ? "text-blue-500" : "text-red-600",
+            text.saved
+              ? "text-blue-700 dark:text-blue-500"
+              : "text-red-700 dark:text-red-400",
           )}
         >
           <FontAwesomeIcon icon={text.icon} size="5x" />
           <DialogTitle className="uppercase">{text.title}</DialogTitle>
         </DialogHeader>
-        <DialogDescription className="text-black">
+        <DialogDescription className="text-foreground">
           The word was:{" "}
           <span className="uppercase underline underline-offset-3">{word}</span>
         </DialogDescription>
@@ -129,7 +131,7 @@ export function RoundWonDialog({ open, earned, loading }: RoundWonDialogProps) {
         className="flex flex-col items-center justify-center gap-6 border-2 border-lime-600 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-lime-600">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-lime-700 dark:text-lime-600">
           <FontAwesomeIcon icon={faFaceGrinStars} size="5x" />
           <DialogTitle className="uppercase">You won!</DialogTitle>
         </DialogHeader>
@@ -180,7 +182,7 @@ export function RevealDialog({
         className="flex flex-col items-center justify-center gap-6 border-2 border-purple-600 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-purple-600">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-purple-600 dark:text-purple-400">
           <DialogTitle className="uppercase">Reveal a letter</DialogTitle>
           <DialogDescription>
             Choose a position — that letter will be uncovered.
@@ -189,7 +191,7 @@ export function RevealDialog({
         <div className="flex flex-col items-center gap-2">
           {hidden.map(({ position }) => (
             <div key={position} className="w-6">
-              <hr className="border-b border-black" />
+              <hr className="border-foreground border-b" />
             </div>
           ))}
           <p className="uppercase">hidden positions</p>
@@ -219,7 +221,7 @@ export function ShieldDialog({ open }: { open: boolean }) {
         className="flex flex-col items-center justify-center gap-6 border-2 border-blue-400 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-blue-400">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-blue-700 dark:text-blue-400">
           <FontAwesomeIcon icon={faShield} size="5x" />
           <DialogTitle className="uppercase">Shield Activated</DialogTitle>
         </DialogHeader>
@@ -272,7 +274,7 @@ export function RevivalDialog({
         className="flex flex-col items-center justify-center gap-6 border-2 border-indigo-400 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-indigo-400">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-indigo-700 dark:text-indigo-400">
           <FontAwesomeIcon icon={faRepeat} size="5x" />
           <DialogTitle className="uppercase">Restore a used power</DialogTitle>
           <DialogDescription className="text-center text-sm">
@@ -351,7 +353,9 @@ export function FailedPowerDialog({
         <DialogHeader
           className={cn(
             "flex flex-col items-center justify-center gap-4",
-            poisoned ? "text-green-700 dark:text-green-600" : "text-red-400",
+            poisoned
+              ? "text-green-700 dark:text-green-600"
+              : "text-red-700 dark:text-red-400",
           )}
         >
           <FontAwesomeIcon
@@ -373,7 +377,7 @@ export function FailedPowerDialog({
           <Button
             onClick={onClose}
             variant="destructive"
-            className={cn(poisoned && "bg-green-700!")}
+            className={cn(poisoned && "bg-green-700! dark:bg-green-600!")}
           >
             Close
           </Button>
@@ -587,7 +591,7 @@ type BombConfirmProps = { onCancel: () => void; onAccept: () => void };
 function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
   return (
     <>
-      <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-500">
+      <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-700 dark:text-orange-500">
         <FontAwesomeIcon icon={faBomb} size="5x" />
         <DialogTitle className="uppercase">Light the fuse?</DialogTitle>
         <DialogDescription>
@@ -595,13 +599,17 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
         </DialogDescription>
       </DialogHeader>
       <div className="grid w-full grid-cols-2 gap-4 text-sm">
-        <div className="flex flex-col gap-2 rounded-md border-2 border-lime-600 bg-lime-50 p-4">
-          <p className="font-bold text-lime-600 uppercase">If you win</p>
+        <div className="flex flex-col gap-2 rounded-md border-2 border-lime-600 bg-lime-50 p-4 dark:bg-lime-950">
+          <p className="font-bold text-lime-700 uppercase dark:text-lime-600">
+            If you win
+          </p>
           <p>The word is revealed and the round is won.</p>
           <p>You get the word's points plus 1,000 bonus points.</p>
         </div>
-        <div className="flex flex-col gap-2 rounded-md border-2 border-red-600 bg-red-50 p-4">
-          <p className="font-bold text-red-600 uppercase">If you lose</p>
+        <div className="flex flex-col gap-2 rounded-md border-2 border-red-600 bg-red-50 p-4 dark:bg-red-950">
+          <p className="font-bold text-red-700 uppercase dark:text-red-400">
+            If you lose
+          </p>
           <p>You lose every life and the game ends.</p>
           <p>Only a super shield can save you.</p>
         </div>
@@ -611,7 +619,7 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
           Cancel
         </Button>
         <Button
-          className="bg-orange-500 uppercase hover:bg-orange-600"
+          className="bg-orange-700 uppercase hover:bg-orange-800 dark:bg-orange-500 dark:hover:bg-orange-600"
           onClick={onAccept}
         >
           Accept
@@ -623,7 +631,7 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
 
 function BombCountdown({ count }: { count: number }) {
   return (
-    <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-500">
+    <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-700 dark:text-orange-500">
       <FontAwesomeIcon icon={faBomb} size="5x" shake />
       <DialogTitle className="text-5xl font-bold" aria-live="assertive">
         {count}...
@@ -645,7 +653,9 @@ function BombResult({ won, superShield, onContinue }: BombResultProps) {
       <DialogHeader
         className={cn(
           "flex flex-col items-center justify-center gap-4",
-          won ? "text-lime-600" : "text-red-600",
+          won
+            ? "text-lime-700 dark:text-lime-600"
+            : "text-red-700 dark:text-red-400",
         )}
       >
         <FontAwesomeIcon icon={faBomb} size="5x" beatFade />
