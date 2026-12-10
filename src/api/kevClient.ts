@@ -33,6 +33,10 @@ export const kevClient = (
   apiKey: string,
   url = Bun.env.KEV_URL ?? "http://localhost:8009",
   access = accessHeaders(),
+  fetch: (
+    url: string,
+    init?: RequestInit,
+  ) => Promise<Response> = globalThis.fetch,
 ): KevClient => {
   const headers = { ...access, Authorization: `Bearer ${apiKey}` };
 

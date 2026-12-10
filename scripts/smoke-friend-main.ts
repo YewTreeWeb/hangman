@@ -4,6 +4,7 @@
 import { RedisClient } from "bun";
 
 import { accessHeaders } from "../src/api/cloudflareAccess";
+import { kevClient } from "../src/api/kevClient";
 import { defaultOllamaModel } from "../src/api/ollamaChat";
 
 type Env = Partial<Record<string, string>>;
@@ -85,12 +86,7 @@ export const main = async (
     [
       "Kev reachable",
       async () => {
-        await expectOk(
-          await fetch(`${KEV_URL}/v1/models`, {
-            headers: { ...access, Authorization: `Bearer ${KEV_API_KEY}` },
-          }),
-          "Kev",
-        );
+        await kevClient(KEV_API_KEY, KEV_URL, access, fetch).ping();
 
         return KEV_URL;
       },
@@ -98,6 +94,7 @@ export const main = async (
     [
       "Kev refuses a request without its API key",
       async () => {
+        // Bypasses kevClient on purpose: it always sends the key
         const res = await fetch(`${KEV_URL}/v1/models`, { headers: access });
 
         if (res.status !== 401)
