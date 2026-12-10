@@ -99,3 +99,42 @@ test("letter keys guess and other keys are ignored", () => {
 
   expect(round().guessedLetters).toEqual(["c"]);
 });
+
+test("letter keys typed into a text box don't guess", () => {
+  renderHook(() => useGuess("easy", [], noShields));
+  const box = document.body.appendChild(document.createElement("input"));
+
+  let typed = false;
+  act(() => {
+    typed = fireEvent.keyPress(box, { key: "c", charCode: 99 });
+  });
+  box.remove();
+
+  expect(typed).toBe(true);
+  expect(round().guessedLetters).toEqual([]);
+});
+
+test("letter keys typed into editable content don't guess", () => {
+  renderHook(() => useGuess("easy", [], noShields));
+  const note = document.body.appendChild(document.createElement("div"));
+  note.contentEditable = "true";
+
+  act(() => {
+    fireEvent.keyPress(note, { key: "c", charCode: 99 });
+  });
+  note.remove();
+
+  expect(round().guessedLetters).toEqual([]);
+});
+
+test("letter keys on the page guess and keep the key from the page", () => {
+  renderHook(() => useGuess("easy", [], noShields));
+
+  let typed = true;
+  act(() => {
+    typed = fireEvent.keyPress(document.body, { key: "c", charCode: 99 });
+  });
+
+  expect(typed).toBe(false);
+  expect(round().guessedLetters).toEqual(["c"]);
+});
