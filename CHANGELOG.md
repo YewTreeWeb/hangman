@@ -563,6 +563,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- **understand**: refresh knowledge graph metadata ([`e2fa9ce`](https://github.com/YewTreeWeb/hangman/commit/e2fa9cebee26da71ee4ae8c7ab1360f0b9861de7)) by Mathew Teague
 - **understand**: add Understand-Anything knowledge graph with auto-update ([`3da8d8e`](https://github.com/YewTreeWeb/hangman/commit/3da8d8ecfe564cf0254789e7e87ae8c3aa36b1bf)) by Mathew Teague
 - hide Phone a Friend when a Call can't work, and record the busy and activity rules ([`8cd722d`](https://github.com/YewTreeWeb/hangman/commit/8cd722d43a2f4a5430946f740e5bb5bba58221d0)) by Mathew Teague
 - **friend**: trim stale, restating and over-long comments ([`e2f79d7`](https://github.com/YewTreeWeb/hangman/commit/e2f79d7172f31575172aef32d7f9aa09ab651581)) by Mathew Teague
