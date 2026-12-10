@@ -6,7 +6,7 @@
 A one-off aid the player can use during a game to help guess the word.
 
 **Phone a Friend**
-A Power available on easy and medium difficulty. The player starts a Call with a Friend and asks about the current word.
+A Power available on easy and medium difficulty. The player starts a Call with a Friend and asks about the current word. The game hides it while a Call can't work (Kev's key is missing, or Kev, the chat model or the Call store is down).
 
 **Friend**
 The character the player talks to during a Call. Each Call gets a Friend with a randomly chosen voice, and the Friend goes by that voice's name. A Friend may know the word or may be wrong about it. Either way it stays consistent for the whole Call.
@@ -25,7 +25,7 @@ The end of a Call. The player can hang up, or the Friend can. The Friend hangs u
 The most messages the player can send in one Call: 10.
 
 **No Answer**
-A Call that could not connect. The Power is not used up.
+A Call that could not connect, although Phone a Friend was offered (a service failed after the game last checked). The Power is not used up.
 
 **Connection lost**
 A message the Friend never replied to, because the reply failed or took too long. The Call stays open, the message does not count towards the Message Limit, and the player can send it again.
