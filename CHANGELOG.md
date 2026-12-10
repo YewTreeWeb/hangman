@@ -348,6 +348,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- **adr**: record Upstash free plan and Cloudflare rate limiting for Phone a Friend ([`bc83bc6`](https://github.com/YewTreeWeb/hangman/commit/bc83bc64856fe80346942e5e7d20fdbafac79dd2)) by Mathew Teague
 - **adr**: rename the llm hostname to ollama and note Kev's bearer key ([`04c6c01`](https://github.com/YewTreeWeb/hangman/commit/04c6c01ecd964844fd6e861d0cddcde39717459f)) by Mathew Teague
 - require proper fixes over workarounds ([`fa55c59`](https://github.com/YewTreeWeb/hangman/commit/fa55c590d933f5329f1a4540767db818506829a9)) by Mathew Teague
 - add glossary and ADR for Phone a Friend power ([`0db033a`](https://github.com/YewTreeWeb/hangman/commit/0db033ab72fcb42c5678b382777a86f301577279)) by Mathew Teague
