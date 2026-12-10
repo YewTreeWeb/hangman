@@ -348,6 +348,94 @@ test("a Call idle for just under 45 seconds carries on", async () => {
   expect(reply.hangUp).toBeUndefined();
 });
 
+test("speaking into the mic keeps the Call from going idle", async () => {
+  const { post, startCall, wait } = setup();
+  const { body } = await startCall();
+
+  wait(40_000);
+  const listening = await post("activity", { callId: body.callId });
+  wait(10_000);
+  const heard = await post("activity", { callId: body.callId });
+  const res = await post("message", { callId: body.callId, text: "Hint?" });
+
+  expect([listening.status, heard.status]).toEqual([204, 204]);
+  expect((await res.json()).hangUp).toBeUndefined();
+});
+
+test("sending again after a lost connection doesn't count as idle", async () => {
+  const { chat, post, startCall, wait } = setup();
+  const { body } = await startCall();
+  const answer = chat.chat;
+
+  chat.chat = async () => {
+    throw new Error("timed out");
+  };
+
+  wait(40_000);
+  const lost = await post("message", { callId: body.callId, text: "Hint?" });
+
+  chat.chat = answer;
+
+  wait(10_000);
+  const res = await post("message", { callId: body.callId, text: "Hint?" });
+
+  expect(lost.status).toBe(503);
+  expect((await res.json()).hangUp).toBeUndefined();
+});
+
+test("activity on a hung-up, idle or forged Call is refused", async () => {
+  const { post, startCall, wait } = setup();
+  const hungUp = (await startCall()).body.callId;
+  const idle = (await startCall()).body.callId;
+
+  await post("hang-up", { callId: hungUp });
+  wait(45_000);
+
+  const replies = await Promise.all(
+    [hungUp, idle, "forged.1.sig"].map((callId) =>
+      post("activity", { callId }),
+    ),
+  );
+
+  expect(replies.map((res) => res.status)).toEqual([404, 404, 404]);
+});
+
+test("activity while a message is answered doesn't wipe that exchange", async () => {
+  const store = memoryCallStore();
+  const read = store.get;
+  const held = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let holding = false;
+
+  // Once armed, the next read is answered but held back until released
+  store.get = async (callId) => {
+    const call = await read(callId);
+
+    if (!holding) return call;
+
+    holding = false;
+    held.resolve();
+    await release.promise;
+
+    return call;
+  };
+
+  const { chat, post, startCall } = setup(0, fakeTts, { store });
+  const { body } = await startCall();
+
+  holding = true;
+
+  const activity = post("activity", { callId: body.callId });
+
+  await held.promise;
+  await post("message", { callId: body.callId, text: "Hint?" });
+  release.resolve();
+  await activity;
+  await post("message", { callId: body.callId, text: "Another?" });
+
+  expect(chat.seen[2]?.map((m) => m.content)).toContain("Friend line 2");
+});
+
 // Everything the chat model was given across the whole Call, as one string
 const chatInputs = (chat: ReturnType<typeof fakeChat>) =>
   chat.seen

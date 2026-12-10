@@ -56,6 +56,9 @@ export type CallStore = {
   // Writes only while the Call still exists, so a reply that lands after a
   // Hang-up can't bring the Call back
   update: (callId: string, call: CallRecord) => Promise<void>;
+  // Moves lastActivity on without rewriting the rest of the Call, so it can't
+  // overwrite an exchange saved at the same time
+  touch: (callId: string, at: number) => Promise<void>;
   delete: (callId: string) => Promise<void>;
   // Counts one more hit on key and returns the count in this window
   hit: (key: string, windowMs: number) => Promise<number>;
@@ -120,6 +123,11 @@ export const memoryCallStore = (now: () => number = Date.now): CallStore => {
     },
     update: async (callId, call) => {
       if (calls.has(callId)) calls.set(callId, call);
+    },
+    touch: async (callId, at) => {
+      const call = calls.get(callId);
+
+      if (call) calls.set(callId, { ...call, lastActivity: at });
     },
     delete: async (callId) => {
       calls.delete(callId);
@@ -370,7 +378,7 @@ export const friendHandler = ({
 
     if (!call) return notFound();
 
-    if (now() - call.lastActivity >= IDLE_MS) {
+    if (isIdle(call)) {
       await store.delete(input.callId);
 
       return Response.json({
@@ -378,6 +386,10 @@ export const friendHandler = ({
         hangUp: "idle",
       } satisfies MessageReply);
     }
+
+    // The player is here even if the answer fails, so sending it again
+    // straight after a lost connection isn't idle
+    await store.touch(input.callId, now());
 
     const countKey = `messages:${input.callId}`;
 
@@ -451,6 +463,23 @@ export const friendHandler = ({
     return messageCount >= MESSAGE_LIMIT ? "limit" : undefined;
   };
 
+  const isIdle = (call: CallRecord) => now() - call.lastActivity >= IDLE_MS;
+
+  // The mic started or stopped listening: the player is still on the Call
+  const activity = async (req: Request) => {
+    const input = await readFields(req, ["callId"]);
+
+    if (!input) return badRequest();
+
+    const call = await findCall(input.callId);
+
+    if (!call || isIdle(call)) return notFound();
+
+    await store.touch(input.callId, now());
+
+    return new Response(null, { status: 204 });
+  };
+
   const hangUp = async (req: Request) => {
     const input = await readFields(req, ["callId"]);
 
@@ -470,6 +499,7 @@ export const friendHandler = ({
         start(req, server).catch(noAnswer),
     },
     "/api/friend/message": { POST: message },
+    "/api/friend/activity": { POST: activity },
     "/api/friend/hang-up": { POST: hangUp },
   };
 };

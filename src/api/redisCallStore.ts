@@ -8,7 +8,7 @@ type Redis = {
     value: string,
     ...options: string[]
   ) => Promise<string | null>;
-  del: (key: string) => Promise<number>;
+  del: (...keys: string[]) => Promise<number>;
   incr: (key: string) => Promise<number>;
   eval: (
     script: string,
@@ -19,12 +19,24 @@ type Redis = {
 
 // Call records and per-IP counters in Redis (Upstash in production), so the
 // Message Limit and rate limit hold across stateless server instances.
+// touch() writes lastActivity to its own active: key, so it never overwrites
+// an exchange saved at the same time; get() takes the later time.
 export const redisCallStore = (redis: Redis): CallStore => ({
   get: async (callId) => {
-    const json = await redis.get(`call:${callId}`);
+    const [json, active] = await Promise.all([
+      redis.get(`call:${callId}`),
+      redis.get(`active:${callId}`),
+    ]);
+
+    if (!json) return undefined;
 
     // SAFETY: only set() and update() below write call: keys, always a JSON CallRecord
-    return json ? (JSON.parse(json) as CallRecord) : undefined;
+    const call = JSON.parse(json) as CallRecord;
+
+    return {
+      ...call,
+      lastActivity: Math.max(call.lastActivity, Number(active ?? 0)),
+    };
   },
   set: async (callId, call) => {
     await redis.set(
@@ -38,8 +50,11 @@ export const redisCallStore = (redis: Redis): CallStore => ({
   update: async (callId, call) => {
     await redis.set(`call:${callId}`, JSON.stringify(call), "XX", "KEEPTTL");
   },
+  touch: async (callId, at) => {
+    await redis.set(`active:${callId}`, String(at), "PX", String(CALL_TTL_MS));
+  },
   delete: async (callId) => {
-    await redis.del(`call:${callId}`);
+    await redis.del(`call:${callId}`, `active:${callId}`);
   },
   // Fixed window: the counter is created with its TTL, and INCR keeps it
   hit: async (key, windowMs) => {
