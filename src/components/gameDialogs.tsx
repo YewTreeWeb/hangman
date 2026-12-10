@@ -395,6 +395,11 @@ export function CallDialog({ call }: { call: Call }) {
   // The player can type ahead while the Friend thinks, but not send
   const canSend = canType && !waiting;
 
+  // A lost message goes back in the box, unless the player has typed since
+  const send = async (text: string) => {
+    if (!(await call.send(text))) setDraft((typed) => typed || text);
+  };
+
   return (
     <Dialog open={open}>
       <DialogContent
@@ -438,8 +443,8 @@ export function CallDialog({ call }: { call: Call }) {
 
             if (!text || !canSend) return;
 
-            call.send(text);
             setDraft("");
+            void send(text);
           }}
         >
           <input
@@ -453,7 +458,7 @@ export function CallDialog({ call }: { call: Call }) {
           {callId && !ended && (
             <MicButton
               key={callId}
-              onText={call.send}
+              onText={send}
               onListening={call.setRecording}
               disabled={waiting}
             />

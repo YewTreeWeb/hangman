@@ -120,8 +120,13 @@ test("a reply that doesn't arrive shows Connection lost and the Call stays open"
   const { result } = startCall();
 
   await waitFor(() => expect(result.current.friend).toBe("Ellie"));
-  await act(() => result.current.send("Does it bark?"));
 
+  let delivered = true;
+  await act(async () => {
+    delivered = await result.current.send("Does it bark?");
+  });
+
+  expect(delivered).toBe(false);
   expect(result.current.transcript).toEqual([
     { from: "friend", text: "Hiya!" },
     { from: "player", text: "Does it bark?" },
@@ -147,7 +152,7 @@ test("the Call is waiting from the player's message until the Friend replies", a
   await waitFor(() => expect(result.current.friend).toBe("Ellie"));
   expect(result.current.waiting).toBe(false);
 
-  let sent = Promise.resolve();
+  let sent = Promise.resolve(true);
   act(() => {
     sent = result.current.send("Does it bark?");
   });
@@ -203,7 +208,7 @@ test("a reply that lands after the player hangs up is ignored", async () => {
 
   await waitFor(() => expect(result.current.friend).toBe("Ellie"));
 
-  let sent = Promise.resolve();
+  let sent = Promise.resolve(true);
   act(() => {
     sent = result.current.send("Does it bark?");
   });

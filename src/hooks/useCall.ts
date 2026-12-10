@@ -200,7 +200,8 @@ type CallSide = {
 
 /**
  * One message to the Friend and their reply, and whether the player is still
- * waiting on it. A reply that fails or times out is a lost connection.
+ * waiting on it. A reply that fails or times out is a lost connection, and
+ * send resolves false so the message can be sent again.
  */
 function useCallMessage(
   attempt: RefObject<number>,
@@ -220,16 +221,22 @@ function useCallMessage(
     }).catch(() => undefined);
 
     // The player hung up while the Friend was thinking
-    if (attempt.current !== thisAttempt) return;
+    if (attempt.current !== thisAttempt) return true;
 
     setWaiting(false);
 
-    if (!answer) return say(CONNECTION_LOST);
+    if (!answer) {
+      say(CONNECTION_LOST);
+
+      return false;
+    }
 
     say({ from: "friend", text: answer.reply });
     play(answer.audio);
 
     if (answer.hangUp) hangUp();
+
+    return true;
   };
 
   return { waiting, send, stopWaiting: () => setWaiting(false) };
