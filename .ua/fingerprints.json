@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "3da8d8ecfe564cf0254789e7e87ae8c3aa36b1bf",
-  "generatedAt": "2026-12-10T21:07:19.403Z",
+  "gitCommitHash": "1fa594879d5e661bfcbddc94ed77492e8a18614c",
+  "generatedAt": "2026-12-10T21:26:19.460Z",
   "files": {
     ".cz.toml": {
       "filePath": ".cz.toml",
@@ -2306,7 +2306,7 @@
     },
     "src/hooks/useCall.test.ts": {
       "filePath": "src/hooks/useCall.test.ts",
-      "contentHash": "8c92a07c9b54faec8a929a2f20b77965f9cc6a2b66f0c1c514109463cacb6732",
+      "contentHash": "05b80e03ecc113429fe89cd6aa578150e439be2fdbf1bd1caf58048ad77236aa",
       "functions": [
         {
           "name": "fakeFriendApi",
@@ -2324,7 +2324,7 @@
           "name": "startCall",
           "params": [],
           "exported": false,
-          "lineCount": 20
+          "lineCount": 29
         },
         {
           "name": "messagesNeverAnswered",
@@ -2386,15 +2386,19 @@
         {
           "source": "./useCall",
           "specifiers": ["useCall", "useFriendAvailable"]
+        },
+        {
+          "source": "./useRoundTimers",
+          "specifiers": ["AUTO_CLOSE_MS"]
         }
       ],
       "exports": [],
-      "totalLines": 616,
+      "totalLines": 681,
       "hasStructuralAnalysis": true
     },
     "src/hooks/useCall.ts": {
       "filePath": "src/hooks/useCall.ts",
-      "contentHash": "e55b5d97d3c975e3a823ae4e03b9e96f682c8e84b012b707e495d32a92b21e98",
+      "contentHash": "e883afb83d040f82527f632838373bb37ff3360e32f990eeb85d307ae6656005",
       "functions": [
         {
           "name": "callFriend",
@@ -2425,7 +2429,13 @@
           "name": "useCall",
           "params": ["difficulty"],
           "exported": true,
-          "lineCount": 116
+          "lineCount": 118
+        },
+        {
+          "name": "useCallShowing",
+          "params": ["answered"],
+          "exported": false,
+          "lineCount": 18
         },
         {
           "name": "useNoAnswer",
@@ -2497,7 +2507,7 @@
         }
       ],
       "exports": ["useCall", "useFriendAvailable"],
-      "totalLines": 318,
+      "totalLines": 348,
       "hasStructuralAnalysis": true
     },
     "src/hooks/useGuess.test.ts": {
@@ -2592,7 +2602,7 @@
     },
     "src/hooks/usePowers.test.ts": {
       "filePath": "src/hooks/usePowers.test.ts",
-      "contentHash": "b567791341ddc7e42c801e8028f5cfeefc969e36db7d450c4a814455c921f31c",
+      "contentHash": "1595f3b2738ccac89dca48f31b012d6c3e5889e535639282528f4ae00ca4bcba",
       "functions": [
         {
           "name": "special",
@@ -2749,7 +2759,7 @@
     },
     "src/hooks/useRoundTimers.test.ts": {
       "filePath": "src/hooks/useRoundTimers.test.ts",
-      "contentHash": "2b3953117c4c81c535494d4e9898c0535461f70ffc27e6b0e561416fda69bdb2",
+      "contentHash": "8762d4c94404c3dedc4a0c21ce46cc9a1bd0a547dc6a75dd9cea6c84b06dbc0c",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2763,7 +2773,7 @@
         },
         {
           "source": "./useRoundTimers",
-          "specifiers": ["useAutoAdvance", "useAutoClose"]
+          "specifiers": ["AUTO_CLOSE_MS", "useAutoAdvance", "useAutoClose"]
         }
       ],
       "exports": [],
@@ -2772,7 +2782,7 @@
     },
     "src/hooks/useRoundTimers.ts": {
       "filePath": "src/hooks/useRoundTimers.ts",
-      "contentHash": "4c9037ae25addd607225701a19a3662fbf576b2a9f1f860de798ea64379991c2",
+      "contentHash": "97cab39f0265fcd85dd87646bcbe2285a21ccb15bdee22e9beed533a4d06ea7a",
       "functions": [
         {
           "name": "useAutoAdvance",
@@ -2794,7 +2804,7 @@
           "specifiers": ["useEffect", "useEffectEvent", "useState"]
         }
       ],
-      "exports": ["useAutoAdvance", "useAutoClose"],
+      "exports": ["useAutoAdvance", "AUTO_CLOSE_MS", "useAutoClose"],
       "totalLines": 48,
       "hasStructuralAnalysis": true
     },
@@ -3264,7 +3274,7 @@
     },
     "src/pages/GamePage.test.tsx": {
       "filePath": "src/pages/GamePage.test.tsx",
-      "contentHash": "82581d5cd0591f7e411402e84bbd9178614c6f9cbae9144cab531c06ed44c986",
+      "contentHash": "0ddaa11ed530710f866e7082f07934298c527d8b7a2d0a2683f5decf83f4afc8",
       "functions": [
         {
           "name": "renderGame",
@@ -3283,7 +3293,15 @@
       "imports": [
         {
           "source": "bun:test",
-          "specifiers": ["beforeEach", "expect", "jest", "test"]
+          "specifiers": [
+            "afterEach",
+            "beforeEach",
+            "expect",
+            "jest",
+            "mock",
+            "spyOn",
+            "test"
+          ]
         },
         {
           "source": "@testing-library/react",
@@ -3292,6 +3310,10 @@
         {
           "source": "@/components/ui/tooltip",
           "specifiers": ["TooltipProvider"]
+        },
+        {
+          "source": "@/hooks/useRoundTimers",
+          "specifiers": ["AUTO_CLOSE_MS"]
         },
         {
           "source": "@/store/gameStore",
@@ -3303,7 +3325,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 88,
+      "totalLines": 135,
       "hasStructuralAnalysis": true
     },
     "src/pages/GamePage.tsx": {

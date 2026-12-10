@@ -16,8 +16,8 @@
     ],
     "frameworks": ["Bun", "React", "Tailwind CSS", "Zustand", "GitHub Actions"],
     "description": "A hangman word game with one-off Powers, including Phone a Friend (a voiced Call with a Friend backed by Kev, Ollama and Fish Audio), built with Bun, React, Zustand and Tailwind CSS (shadcn/ui).",
-    "analyzedAt": "2026-12-10T21:07:19.400Z",
-    "gitCommitHash": "3da8d8ecfe564cf0254789e7e87ae8c3aa36b1bf"
+    "analyzedAt": "2026-12-10T21:26:19.340Z",
+    "gitCommitHash": "1fa594879d5e661bfcbddc94ed77492e8a18614c"
   },
   "nodes": [
     {
@@ -523,151 +523,6 @@
       "complexity": "moderate"
     },
     {
-      "id": "file:src/hooks/useCall.test.ts",
-      "type": "file",
-      "name": "useCall.test.ts",
-      "filePath": "src/hooks/useCall.test.ts",
-      "summary": "Extensive tests for the Phone a Friend Call hook, faking the /api/friend endpoints and audio playback to cover answering, No Answer, the Message Limit, Hang-up, idle hang-up, Connection lost and Friend availability.",
-      "tags": ["test", "hook", "phone-a-friend", "call", "mocking"],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/hooks/useCall.test.ts:fakeFriendApi",
-      "type": "function",
-      "name": "fakeFriendApi",
-      "filePath": "src/hooks/useCall.test.ts",
-      "lineRange": [28, 57],
-      "summary": "Stubs fetch for /api/friend start and message operations with scripted replies.",
-      "tags": ["test-helper", "mocking", "test"],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/hooks/useCall.test.ts:startCall",
-      "type": "function",
-      "name": "startCall",
-      "filePath": "src/hooks/useCall.test.ts",
-      "lineRange": [62, 81],
-      "summary": "Renders useCall and starts a Call, waiting for the Friend to answer.",
-      "tags": ["test-helper", "mocking", "test"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useCall.test.ts:friendStatus",
-      "type": "function",
-      "name": "friendStatus",
-      "filePath": "src/hooks/useCall.test.ts",
-      "lineRange": [542, 557],
-      "summary": "Fakes the friend status endpoint response for availability tests.",
-      "tags": ["test-helper", "mocking", "test"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useCall.test.ts:spyOnVoice",
-      "type": "function",
-      "name": "spyOnVoice",
-      "filePath": "src/hooks/useCall.test.ts",
-      "lineRange": [351, 367],
-      "summary": "Spies on HTMLMediaElement play/pause to record voiced reply playback.",
-      "tags": ["test-helper", "mocking", "test"],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/hooks/useCall.ts",
-      "type": "file",
-      "name": "useCall.ts",
-      "filePath": "src/hooks/useCall.ts",
-      "summary": "Drives a Phone a Friend Call from the client: posts start/message/hang-up operations to /api/friend, plays the Friend's voiced replies, enforces the Message Limit and idle Hang-up, shows No Answer, and polls whether a Friend is available.",
-      "tags": [
-        "hook",
-        "phone-a-friend",
-        "call",
-        "api-client",
-        "audio",
-        "tested"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:callFriend",
-      "type": "function",
-      "name": "callFriend",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [23, 34],
-      "summary": "POSTs a JSON body to /api/friend/<operation> with a timeout and throws on a bad status.",
-      "tags": ["utility", "game-logic", "core"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:useFriendVoice",
-      "type": "function",
-      "name": "useFriendVoice",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [46, 62],
-      "summary": "Plays the Friend's voiced reply audio, stopping any previous clip.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:useCall",
-      "type": "function",
-      "name": "useCall",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [69, 184],
-      "summary": "Main Phone a Friend hook: starts the Call, tracks transcript, Message Limit, waiting state, Hang-up and No Answer.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:useNoAnswer",
-      "type": "function",
-      "name": "useNoAnswer",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [187, 197],
-      "summary": "Shows and auto-closes the No Answer dialog.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:useCallMessage",
-      "type": "function",
-      "name": "useCallMessage",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [216, 264],
-      "summary": "Sends a player message, records the reply, plays it aloud and hangs up when the Friend does or the connection is lost.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:checkFriend",
-      "type": "function",
-      "name": "checkFriend",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [266, 276],
-      "summary": "Asks the server whether a Call can currently work.",
-      "tags": ["utility", "game-logic", "core"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:useFriendAvailable",
-      "type": "function",
-      "name": "useFriendAvailable",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [282, 300],
-      "summary": "Polls Friend availability per word so Phone a Friend is hidden when unavailable.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useCall.ts:useIdleHangUp",
-      "type": "function",
-      "name": "useIdleHangUp",
-      "filePath": "src/hooks/useCall.ts",
-      "lineRange": [303, 317],
-      "summary": "Hangs up the Call after a period without player activity.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "simple"
-    },
-    {
       "id": "file:src/hooks/usePowers.ts",
       "type": "file",
       "name": "usePowers.ts",
@@ -735,44 +590,6 @@
       "summary": "Arms and detonates the bomb Power, respecting shields.",
       "tags": ["hook", "game-logic", "powers"],
       "complexity": "moderate"
-    },
-    {
-      "id": "file:src/hooks/useRoundTimers.test.ts",
-      "type": "file",
-      "name": "useRoundTimers.test.ts",
-      "filePath": "src/hooks/useRoundTimers.test.ts",
-      "summary": "Tests the round timer hooks, checking that the next word auto-advances after a round ends and that dialogs auto-close after their delay.",
-      "tags": ["test", "hook", "timers"],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/hooks/useRoundTimers.ts",
-      "type": "file",
-      "name": "useRoundTimers.ts",
-      "filePath": "src/hooks/useRoundTimers.ts",
-      "summary": "Small timer hooks: auto-advancing to the next word after a round finishes while lives remain, and auto-closing an open dialog after a fixed delay.",
-      "tags": ["hook", "timers", "utility", "tested"],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
-      "type": "function",
-      "name": "useAutoAdvance",
-      "filePath": "src/hooks/useRoundTimers.ts",
-      "lineRange": [7, 32],
-      "summary": "Moves to the next word shortly after a round ends while lives remain.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/hooks/useRoundTimers.ts:useAutoClose",
-      "type": "function",
-      "name": "useAutoClose",
-      "filePath": "src/hooks/useRoundTimers.ts",
-      "lineRange": [37, 47],
-      "summary": "Closes an open dialog after a fixed delay.",
-      "tags": ["hook", "game-logic", "core"],
-      "complexity": "simple"
     },
     {
       "id": "file:src/lib/feelingLucky.test.ts",
@@ -2058,15 +1875,6 @@
       "complexity": "moderate"
     },
     {
-      "id": "file:src/pages/GamePage.test.tsx",
-      "type": "file",
-      "name": "GamePage.test.tsx",
-      "filePath": "src/pages/GamePage.test.tsx",
-      "summary": "Integration tests for GamePage: winning scores and loads the next word, losing reveals the word and costs a life, and the Clue and Shield Powers show their effects.",
-      "tags": ["test", "integration", "game-page", "react-testing-library"],
-      "complexity": "moderate"
-    },
-    {
       "id": "pipeline:.github/workflows/changelog.yml",
       "type": "pipeline",
       "name": "changelog.yml",
@@ -2402,6 +2210,219 @@
       "filePath": "styles/globals.css",
       "summary": "Global Tailwind v4 theme in shadcn/ui style: imports tailwindcss and tw-animate-css, maps design tokens via @theme inline, and defines light and dark OKLCH colour variables plus base border and outline styles.",
       "tags": ["styling", "design-tokens", "tailwind", "theming", "dark-mode"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/hooks/useCall.ts",
+      "type": "file",
+      "name": "useCall.ts",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Client side of Phone a Friend: drives a Call by posting start, message and hang-up operations to /api/friend, plays the Friend's voiced replies, enforces the Message Limit and idle Hang-up, and delays the Ringing dialog so a Call that fails fast shows only No Answer. Also exposes useFriendAvailable, which checks per word whether a Call can work.",
+      "tags": [
+        "hook",
+        "service",
+        "phone-a-friend",
+        "api-client",
+        "state-management",
+        "tested"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Composes several small private hooks (useCallShowing, useNoAnswer, useCallMessage, useIdleHangUp) and uses React's useEffectEvent so timer callbacks always see the latest props without re-arming effects."
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:callFriend",
+      "type": "function",
+      "name": "callFriend",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "POSTs a JSON body to /api/friend/<operation> with a FRIEND_TIMEOUT_MS abort signal and throws on a non-OK status.",
+      "tags": ["api-client", "fetch", "utility"],
+      "complexity": "simple",
+      "lineRange": [27, 38]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:useFriendVoice",
+      "type": "function",
+      "name": "useFriendVoice",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Plays the Friend's voiced line as audio, stopping any earlier clip, and silences playback when the Call ends or the game unmounts.",
+      "tags": ["hook", "audio", "phone-a-friend"],
+      "complexity": "simple",
+      "lineRange": [50, 66]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:useCall",
+      "type": "function",
+      "name": "useCall",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Main Phone a Friend hook: starts the Call, pauses the round timer while it is open, tracks the transcript, Message Limit, waiting state and mic recording, and handles Hang-up, No Answer and giving the Power back when the Friend never answered.",
+      "tags": ["hook", "phone-a-friend", "state-management", "entry-point"],
+      "complexity": "complex",
+      "lineRange": [73, 190]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:useCallShowing",
+      "type": "function",
+      "name": "useCallShowing",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Tracks whether a Call is under way and whether its dialog shows: once the Friend answers, or as Ringing after RING_DELAY_MS, so a Call that fails fast never flashes the dialog.",
+      "tags": ["hook", "phone-a-friend", "timer", "ui-state"],
+      "complexity": "simple",
+      "lineRange": [197, 214]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:useNoAnswer",
+      "type": "function",
+      "name": "useNoAnswer",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Holds the No Answer notice state, which closes itself via useAutoClose after AUTO_CLOSE_MS or can be hidden early.",
+      "tags": ["hook", "phone-a-friend", "dialog"],
+      "complexity": "simple",
+      "lineRange": [217, 227]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:useCallMessage",
+      "type": "function",
+      "name": "useCallMessage",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Sends one player message to the Friend and records the reply, playing it aloud and hanging up when the Friend does; a failed or timed-out reply shows Connection lost and resolves false so it can be resent, and stale replies after a Hang-up are ignored.",
+      "tags": ["hook", "phone-a-friend", "api-client", "error-handling"],
+      "complexity": "moderate",
+      "lineRange": [246, 294]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:checkFriend",
+      "type": "function",
+      "name": "checkFriend",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Fetches the Friend status endpoint and reports whether the server says a Call is available.",
+      "tags": ["api-client", "fetch", "availability"],
+      "complexity": "simple",
+      "lineRange": [296, 306]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:useFriendAvailable",
+      "type": "function",
+      "name": "useFriendAvailable",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Checks Friend availability again for each new word, treating unknown or failed checks as unavailable so Phone a Friend is only offered once the server says yes.",
+      "tags": ["hook", "phone-a-friend", "availability"],
+      "complexity": "simple",
+      "lineRange": [312, 330]
+    },
+    {
+      "id": "function:src/hooks/useCall.ts:useIdleHangUp",
+      "type": "function",
+      "name": "useIdleHangUp",
+      "filePath": "src/hooks/useCall.ts",
+      "summary": "Fires a Hang-up callback after IDLE_MS without new activity while the Call is being watched.",
+      "tags": ["hook", "timer", "phone-a-friend"],
+      "complexity": "simple",
+      "lineRange": [333, 347]
+    },
+    {
+      "id": "file:src/hooks/useCall.test.ts",
+      "type": "file",
+      "name": "useCall.test.ts",
+      "filePath": "src/hooks/useCall.test.ts",
+      "summary": "Extensive tests for the Phone a Friend Call hook, faking the /api/friend endpoints, timers and audio playback to cover answering, Ringing versus No Answer, Connection lost, the Message Limit, idle Hang-up, voice playback and Friend availability.",
+      "tags": ["test", "phone-a-friend", "hook", "mocking"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/hooks/useCall.test.ts:fakeFriendApi",
+      "type": "function",
+      "name": "fakeFriendApi",
+      "filePath": "src/hooks/useCall.test.ts",
+      "summary": "Stubs fetch for the /api/friend start, message and hang-up operations with scripted Friend replies, recording the requests sent.",
+      "tags": ["test", "mocking", "fetch"],
+      "complexity": "simple",
+      "lineRange": [29, 58]
+    },
+    {
+      "id": "function:src/hooks/useCall.test.ts:startCall",
+      "type": "function",
+      "name": "startCall",
+      "filePath": "src/hooks/useCall.test.ts",
+      "summary": "Renders useCall, starts a Call and waits for the Friend to answer, returning the hook result for assertions.",
+      "tags": ["test", "helper", "phone-a-friend"],
+      "complexity": "simple",
+      "lineRange": [63, 91]
+    },
+    {
+      "id": "function:src/hooks/useCall.test.ts:spyOnVoice",
+      "type": "function",
+      "name": "spyOnVoice",
+      "filePath": "src/hooks/useCall.test.ts",
+      "summary": "Spies on HTMLMediaElement play and pause to record when the Friend's voiced reply starts and stops.",
+      "tags": ["test", "mocking", "audio"],
+      "complexity": "simple",
+      "lineRange": [416, 432]
+    },
+    {
+      "id": "function:src/hooks/useCall.test.ts:friendStatus",
+      "type": "function",
+      "name": "friendStatus",
+      "filePath": "src/hooks/useCall.test.ts",
+      "summary": "Fakes the Friend status endpoint response for useFriendAvailable tests.",
+      "tags": ["test", "mocking", "availability"],
+      "complexity": "simple",
+      "lineRange": [607, 622]
+    },
+    {
+      "id": "file:src/hooks/useRoundTimers.ts",
+      "type": "file",
+      "name": "useRoundTimers.ts",
+      "filePath": "src/hooks/useRoundTimers.ts",
+      "summary": "Small timer hooks for the round flow: auto-advancing to the next word after a round ends while lives remain, and auto-closing brief notices after the shared AUTO_CLOSE_MS delay.",
+      "tags": ["hook", "timer", "utility", "game-flow", "tested"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
+      "type": "function",
+      "name": "useAutoAdvance",
+      "filePath": "src/hooks/useRoundTimers.ts",
+      "summary": "After a round ends, shows the loading spinner at 2 seconds and loads the next word at 4 seconds, stopping when the player has no lives left.",
+      "tags": ["hook", "timer", "game-flow"],
+      "complexity": "simple",
+      "lineRange": [7, 32]
+    },
+    {
+      "id": "function:src/hooks/useRoundTimers.ts:AUTO_CLOSE_MS",
+      "type": "function",
+      "name": "AUTO_CLOSE_MS",
+      "filePath": "src/hooks/useRoundTimers.ts",
+      "summary": "Exported 5-second delay for how long a brief notice, or the Friend's last line, stays on screen; shared with tests instead of hard-coded delays.",
+      "tags": ["constant", "timer", "configuration"],
+      "complexity": "simple",
+      "lineRange": [35, 35]
+    },
+    {
+      "id": "function:src/hooks/useRoundTimers.ts:useAutoClose",
+      "type": "function",
+      "name": "useAutoClose",
+      "filePath": "src/hooks/useRoundTimers.ts",
+      "summary": "Calls the close callback once AUTO_CLOSE_MS after a dialog opens, cancelling the timer if it closes first.",
+      "tags": ["hook", "timer", "dialog"],
+      "complexity": "simple",
+      "lineRange": [37, 47]
+    },
+    {
+      "id": "file:src/hooks/useRoundTimers.test.ts",
+      "type": "file",
+      "name": "useRoundTimers.test.ts",
+      "filePath": "src/hooks/useRoundTimers.test.ts",
+      "summary": "Tests the round timer hooks: auto-advance shows loading at 2 seconds and loads the next word at 4, stops with no lives left, and auto-close fires once after AUTO_CLOSE_MS.",
+      "tags": ["test", "timer", "hook"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/pages/GamePage.test.tsx",
+      "type": "file",
+      "name": "GamePage.test.tsx",
+      "filePath": "src/pages/GamePage.test.tsx",
+      "summary": "Integration tests for GamePage: winning scores and loads the next word, losing reveals the word and costs a life, the Clue and Shield Powers show their dialogs, and a Phone a Friend Call that can't connect shows No Answer without flashing the Call dialog.",
+      "tags": ["test", "integration", "page", "powers"],
       "complexity": "moderate"
     }
   ],
@@ -3163,153 +3184,6 @@
       "weight": 0.7
     },
     {
-      "source": "file:src/hooks/useCall.test.ts",
-      "target": "function:src/hooks/useCall.test.ts:fakeFriendApi",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.test.ts",
-      "target": "function:src/hooks/useCall.test.ts:startCall",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.test.ts",
-      "target": "function:src/hooks/useCall.test.ts:friendStatus",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.test.ts",
-      "target": "function:src/hooks/useCall.test.ts:spyOnVoice",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.test.ts",
-      "target": "file:src/hooks/useCall.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useCall.test.ts",
-      "target": "file:src/store/gameStore.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useCall.test.ts",
-      "target": "file:src/types/game-types.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:callFriend",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useFriendVoice",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useCall",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useCall",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useNoAnswer",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useCallMessage",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:checkFriend",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useFriendAvailable",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useFriendAvailable",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "function:src/hooks/useCall.ts:useIdleHangUp",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "file:src/hooks/useRoundTimers.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "file:src/lib/friendApi.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "file:src/store/gameStore.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "file:src/types/game-types.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
       "source": "file:src/hooks/usePowers.ts",
       "target": "function:src/hooks/usePowers.ts:usePowers",
       "type": "contains",
@@ -3367,20 +3241,6 @@
     },
     {
       "source": "file:src/hooks/usePowers.ts",
-      "target": "file:src/hooks/useCall.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/usePowers.ts",
-      "target": "file:src/hooks/useRoundTimers.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/usePowers.ts",
       "target": "file:src/lib/guess.ts",
       "type": "imports",
       "direction": "forward",
@@ -3413,41 +3273,6 @@
       "type": "imports",
       "direction": "forward",
       "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useRoundTimers.test.ts",
-      "target": "file:src/hooks/useRoundTimers.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/useRoundTimers.ts",
-      "target": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useRoundTimers.ts",
-      "target": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/hooks/useRoundTimers.ts",
-      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/hooks/useRoundTimers.ts",
-      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
     },
     {
       "source": "file:src/lib/feelingLucky.test.ts",
@@ -3689,13 +3514,6 @@
     },
     {
       "source": "file:src/pages/GamePage.tsx",
-      "target": "file:src/hooks/useRoundTimers.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/pages/GamePage.tsx",
       "target": "file:src/lib/guess.ts",
       "type": "imports",
       "direction": "forward",
@@ -3723,20 +3541,6 @@
       "weight": 0.7
     },
     {
-      "source": "file:src/hooks/useCall.ts",
-      "target": "file:src/hooks/useCall.test.ts",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/hooks/useRoundTimers.ts",
-      "target": "file:src/hooks/useRoundTimers.test.ts",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
       "source": "file:src/lib/feelingLucky.ts",
       "target": "file:src/lib/feelingLucky.test.ts",
       "type": "tested_by",
@@ -3760,13 +3564,6 @@
     {
       "source": "function:src/pages/GamePage.tsx:GamePage",
       "target": "function:src/hooks/usePowers.ts:usePowers",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/pages/GamePage.tsx:GamePage",
-      "target": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
       "type": "calls",
       "direction": "forward",
       "weight": 0.8
@@ -3815,20 +3612,6 @@
     },
     {
       "source": "function:src/hooks/usePowers.ts:usePowers",
-      "target": "function:src/hooks/useCall.ts:useCall",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/hooks/usePowers.ts:usePowers",
-      "target": "function:src/hooks/useCall.ts:useFriendAvailable",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/hooks/usePowers.ts:usePowers",
       "target": "function:src/lib/guess.ts:pickZapped",
       "type": "calls",
       "direction": "forward",
@@ -3849,29 +3632,8 @@
       "weight": 0.8
     },
     {
-      "source": "function:src/hooks/useCall.ts:useNoAnswer",
-      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
       "source": "function:src/components/gameBoard.tsx:Stats",
       "target": "function:src/lib/utils.ts:cn",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/hooks/useCall.test.ts:startCall",
-      "target": "function:src/hooks/useCall.ts:useCall",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/hooks/usePowers.ts:useShields",
-      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
       "type": "calls",
       "direction": "forward",
       "weight": 0.8
@@ -5270,20 +5032,6 @@
       "weight": 0.7
     },
     {
-      "source": "file:src/hooks/usePowers.test.ts",
-      "target": "file:src/hooks/usePowers.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/hooks/usePowers.test.ts",
-      "target": "file:src/store/gameStore.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
       "source": "file:src/store/gameStore.ts",
       "target": "file:src/lib/guess.ts",
       "type": "imports",
@@ -5662,27 +5410,6 @@
       "weight": 0.7
     },
     {
-      "source": "file:src/pages/GamePage.test.tsx",
-      "target": "file:src/components/ui/tooltip.tsx",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/pages/GamePage.test.tsx",
-      "target": "file:src/pages/GamePage.tsx",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/pages/GamePage.test.tsx",
-      "target": "file:src/store/gameStore.ts",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
       "source": "function:src/App.tsx:App",
       "target": "function:src/pages/GamePage.tsx:GamePage",
       "type": "calls",
@@ -5762,13 +5489,6 @@
     {
       "source": "file:src/components/gameBoard.tsx",
       "target": "file:src/components/gameBoard.test.tsx",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/pages/GamePage.tsx",
-      "target": "file:src/pages/GamePage.test.tsx",
       "type": "tested_by",
       "direction": "forward",
       "weight": 0.5
@@ -5992,13 +5712,6 @@
     },
     {
       "source": "document:GLOSSARY.md",
-      "target": "file:src/hooks/useCall.ts",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:GLOSSARY.md",
       "target": "file:src/lib/powerList.tsx",
       "type": "documents",
       "direction": "forward",
@@ -6215,6 +5928,360 @@
       "type": "depends_on",
       "direction": "forward",
       "weight": 0.6
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:callFriend",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useFriendVoice",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useCall",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useCall",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useCallShowing",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useNoAnswer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useCallMessage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:checkFriend",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useFriendAvailable",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useFriendAvailable",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "function:src/hooks/useCall.ts:useIdleHangUp",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/hooks/useCall.ts:useCall",
+      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/hooks/useCall.ts:useNoAnswer",
+      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/hooks/useCall.ts:useCall",
+      "target": "function:src/store/gameStore.ts:useGameStore",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/hooks/useCall.ts:useCall",
+      "target": "function:src/store/gameStore.ts:useUserStore",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "function:src/hooks/useCall.test.ts:fakeFriendApi",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "function:src/hooks/useCall.test.ts:startCall",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "function:src/hooks/useCall.test.ts:spyOnVoice",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "function:src/hooks/useCall.test.ts:friendStatus",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "function:src/hooks/useCall.test.ts:startCall",
+      "target": "function:src/hooks/useCall.ts:useCall",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "function:src/hooks/useRoundTimers.ts:AUTO_CLOSE_MS",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "function:src/hooks/useRoundTimers.ts:AUTO_CLOSE_MS",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "file:src/hooks/useCall.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "file:src/hooks/useRoundTimers.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.ts",
+      "target": "file:src/hooks/useCall.test.ts",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/pages/GamePage.tsx",
+      "target": "file:src/pages/GamePage.test.tsx",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/hooks/usePowers.ts",
+      "target": "file:src/hooks/useCall.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/usePowers.ts",
+      "target": "file:src/hooks/useRoundTimers.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/pages/GamePage.tsx",
+      "target": "file:src/hooks/useRoundTimers.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "file:src/hooks/useCall.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "file:src/hooks/useRoundTimers.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "file:src/store/gameStore.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.test.ts",
+      "target": "file:src/types/game-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "file:src/hooks/useRoundTimers.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "file:src/lib/friendApi.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "file:src/store/gameStore.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useCall.ts",
+      "target": "file:src/types/game-types.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/usePowers.test.ts",
+      "target": "file:src/hooks/usePowers.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/usePowers.test.ts",
+      "target": "file:src/store/gameStore.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/hooks/useRoundTimers.test.ts",
+      "target": "file:src/hooks/useRoundTimers.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/pages/GamePage.test.tsx",
+      "target": "file:src/components/ui/tooltip.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/pages/GamePage.test.tsx",
+      "target": "file:src/hooks/useRoundTimers.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/pages/GamePage.test.tsx",
+      "target": "file:src/pages/GamePage.tsx",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
+    },
+    {
+      "source": "file:src/pages/GamePage.test.tsx",
+      "target": "file:src/store/gameStore.ts",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7,
+      "recoveredFromImportMap": true
     }
   ],
   "layers": [
