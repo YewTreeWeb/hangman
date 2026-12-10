@@ -36,3 +36,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Claude Code local state
 .claude/worktrees/
 .claude/.headroom_wrap_marker.json
+
+# varlock generated env types (regenerated from .env.schema)
+env.d.ts
