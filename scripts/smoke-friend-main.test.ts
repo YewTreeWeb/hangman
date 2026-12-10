@@ -158,7 +158,7 @@ test("main exits 1 naming the missing env without touching anything", async () =
   expect(code).toBe(1);
   expect(touched).toEqual([]);
   expect(lines).toEqual([
-    "Missing env: KEV_API_KEY, OLLAMA_URL, FISH_API_KEY, REDIS_URL, CALL_TOKEN_SECRET. Set them in .env.local (see #4).",
+    "Missing env: KEV_API_KEY, OLLAMA_URL, FISH_API_KEY, REDIS_URL, CALL_TOKEN_SECRET. Set them in .env.local (see .env.schema).",
   ]);
 });
 
@@ -193,7 +193,7 @@ const failures: [string, number, (world: World) => void, string][] = [
         Response.json({ models: [{ name: "mistral:7b" }] }),
       );
     },
-    "llama3.2 not pulled (have mistral:7b)",
+    "llama3.2 is not pulled (have mistral:7b)",
   ],
   [
     "Redis reachable",

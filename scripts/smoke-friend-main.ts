@@ -1,11 +1,10 @@
-// The smoke test's steps, kept apart from the smoke-friend.ts entry so tests
-// can drive them with fakes without running that entry's varlock auto-load,
-// which would need the real secrets.
+// The smoke test's steps, apart from its entry so tests skip varlock's auto-load
 import { RedisClient } from "bun";
 
 import { accessHeaders } from "../src/api/cloudflareAccess";
 import { kevClient } from "../src/api/kevClient";
-import { defaultOllamaModel } from "../src/api/ollamaChat";
+import { defaultOllamaModel, ollamaChat } from "../src/api/ollamaChat";
+import { callKey } from "../src/api/redisCallStore";
 
 type Env = Partial<Record<string, string>>;
 
@@ -21,10 +20,12 @@ const required = [
 export const missingEnv = (env: Env) =>
   required.filter((name) => !env[name]?.trim());
 
+// missing is missingEnv(env), worked out once by the caller
 const hasRequired = (
   env: Env,
+  missing: string[],
 ): env is Env & Record<(typeof required)[number], string> =>
-  missingEnv(env).length === 0;
+  missing.length === 0;
 
 type SmokeRedis = Pick<RedisClient, "ping" | "exists" | "close">;
 
@@ -48,9 +49,11 @@ export const main = async (
     output = console,
   }: Deps = {},
 ) => {
-  if (!hasRequired(env)) {
+  const missing = missingEnv(env);
+
+  if (!hasRequired(env, missing)) {
     output.error(
-      `Missing env: ${missingEnv(env).join(", ")}. Set them in .env.local (see #4).`,
+      `Missing env: ${missing.join(", ")}. Set them in .env.local (see .env.schema).`,
     );
 
     return 1;
@@ -106,18 +109,7 @@ export const main = async (
     [
       "Ollama serves the chat model",
       async () => {
-        const res = await fetch(`${OLLAMA_URL}/api/tags`, { headers: access });
-
-        await expectOk(res, "Ollama");
-
-        const { models }: { models: { name: string }[] } = await res.json();
-
-        if (
-          !models.some(({ name }) => name.split(":")[0] === model.split(":")[0])
-        )
-          throw new Error(
-            `${model} not pulled (have ${models.map(({ name }) => name).join(", ")})`,
-          );
+        await ollamaChat(OLLAMA_URL, model, access, fetch).ping();
 
         return model;
       },
@@ -145,7 +137,7 @@ export const main = async (
     [
       "Call stored in Redis",
       async () => {
-        if (!(await redis.exists(`call:${callId}`)))
+        if (!(await redis.exists(callKey(callId))))
           throw new Error(
             "no call:<token> key; is the server running without REDIS_URL?",
           );
@@ -180,7 +172,7 @@ export const main = async (
       async () => {
         await post("hang-up", { callId });
 
-        if (await redis.exists(`call:${callId}`))
+        if (await redis.exists(callKey(callId)))
           throw new Error("Call still in Redis");
 
         return "Call deleted";

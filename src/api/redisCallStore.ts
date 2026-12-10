@@ -2,30 +2,52 @@ import { CALL_TTL_MS, type CallRecord, type CallStore } from "./friend";
 
 // The RedisClient methods used here, without its overloads, so tests can fake it
 type Redis = {
+  ping: () => Promise<string>;
   get: (key: string) => Promise<string | null>;
   set: (
     key: string,
     value: string,
     ...options: string[]
   ) => Promise<string | null>;
-  del: (key: string) => Promise<number>;
+  del: (...keys: string[]) => Promise<number>;
   incr: (key: string) => Promise<number>;
-  decr: (key: string) => Promise<number>;
-  pexpire: (key: string, ms: number) => Promise<number>;
+  eval: (
+    script: string,
+    keys: number,
+    ...keysAndArgs: string[]
+  ) => Promise<number>;
 };
+
+// Where a Call's record lives; the smoke test looks for it too
+export const callKey = (callId: string) => `call:${callId}`;
 
 // Call records and per-IP counters in Redis (Upstash in production), so the
 // Message Limit and rate limit hold across stateless server instances.
+// touch() writes lastActivity to its own active: key, so it never overwrites
+// an exchange saved at the same time; get() takes the later time.
 export const redisCallStore = (redis: Redis): CallStore => ({
+  ping: async () => {
+    await redis.ping();
+  },
   get: async (callId) => {
-    const json = await redis.get(`call:${callId}`);
+    const [json, active] = await Promise.all([
+      redis.get(callKey(callId)),
+      redis.get(`active:${callId}`),
+    ]);
+
+    if (!json) return undefined;
 
     // SAFETY: only set() and update() below write call: keys, always a JSON CallRecord
-    return json ? (JSON.parse(json) as CallRecord) : undefined;
+    const call = JSON.parse(json) as CallRecord;
+
+    return {
+      ...call,
+      lastActivity: Math.max(call.lastActivity, Number(active ?? 0)),
+    };
   },
   set: async (callId, call) => {
     await redis.set(
-      `call:${callId}`,
+      callKey(callId),
       JSON.stringify(call),
       "PX",
       String(CALL_TTL_MS),
@@ -33,21 +55,29 @@ export const redisCallStore = (redis: Redis): CallStore => ({
   },
   // XX: only if the Call is still there; KEEPTTL: it still dies with its token
   update: async (callId, call) => {
-    await redis.set(`call:${callId}`, JSON.stringify(call), "XX", "KEEPTTL");
+    await redis.set(callKey(callId), JSON.stringify(call), "XX", "KEEPTTL");
+  },
+  touch: async (callId, at) => {
+    await redis.set(`active:${callId}`, String(at), "PX", String(CALL_TTL_MS));
   },
   delete: async (callId) => {
-    await redis.del(`call:${callId}`);
+    await redis.del(callKey(callId), `active:${callId}`);
   },
-  // ponytail: fixed window; a crash between incr and pexpire leaves a counter
-  // with no TTL. Use a Lua script or SET NX PX first if that ever bites.
+  // Fixed window: the counter is created with its TTL, and INCR keeps it
   hit: async (key, windowMs) => {
-    const count = await redis.incr(key);
+    await redis.set(key, "0", "PX", String(windowMs), "NX");
 
-    if (count === 1) await redis.pexpire(key, windowMs);
-
-    return count;
+    return redis.incr(key);
   },
+  // A bare DECR on a counter whose window has ended would create one at -1
+  // with no TTL, so this only decrements a counter that still exists
   release: async (key) => {
-    await redis.decr(key);
+    await redis.eval(releaseScript, 1, key);
   },
 });
+
+const releaseScript = `
+if redis.call("EXISTS", KEYS[1]) == 1 then
+  return redis.call("DECR", KEYS[1])
+end
+return 0`;

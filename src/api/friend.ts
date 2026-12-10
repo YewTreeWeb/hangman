@@ -1,18 +1,22 @@
 import {
+  FRIEND_STATUS_PATH,
+  FRIEND_TIMEOUT_MS,
   type HangUpReason,
   IDLE_LINE,
   IDLE_MS,
   MAX_MESSAGE_CHARS,
+  MESSAGE_LIMIT,
   type MessageReply,
   type StartReply,
+  type StatusReply,
 } from "@/lib/friendApi";
 
 import { signCallToken, verifyCallToken } from "./callToken";
 
 /**
  * The Friend API behind Phone a Friend: start a Call, send the Friend a
- * message, hang up. Every outside service comes in through FriendDeps so
- * tests pass fakes and later tickets swap in Kev, Fish Audio and Redis.
+ * message, hang up. Every outside service comes in through FriendDeps, so
+ * tests pass fakes.
  */
 
 export type ChatMessage = {
@@ -21,6 +25,8 @@ export type ChatMessage = {
 };
 
 export type ChatClient = {
+  // Throws when the chat model can't be reached or isn't there to answer
+  ping: () => Promise<void>;
   chat: (messages: ChatMessage[]) => Promise<string>;
 };
 
@@ -48,14 +54,17 @@ export type KevClient = {
   judge: (text: string) => Promise<Judgement>;
 };
 
-const MESSAGE_LIMIT = 10;
-
 export type CallStore = {
+  // Throws when the store can't be reached
+  ping: () => Promise<void>;
   get: (callId: string) => Promise<CallRecord | undefined>;
   set: (callId: string, call: CallRecord) => Promise<void>;
   // Writes only while the Call still exists, so a reply that lands after a
   // Hang-up can't bring the Call back
   update: (callId: string, call: CallRecord) => Promise<void>;
+  // Moves lastActivity on without rewriting the rest of the Call, so it can't
+  // overwrite an exchange saved at the same time
+  touch: (callId: string, at: number) => Promise<void>;
   delete: (callId: string) => Promise<void>;
   // Counts one more hit on key and returns the count in this window
   hit: (key: string, windowMs: number) => Promise<number>;
@@ -81,8 +90,8 @@ export type FriendDeps = {
   thresholds: { rude: number; jailbreak: number };
   // Signs Call tokens; keep it out of the repo
   secret: string;
-  // Behind Cloudflare or Vercel the socket is the proxy, so read the client
-  // IP from its headers. Leave off when exposed directly: anyone can set them.
+  // Behind Cloudflare the socket is the proxy, so read the client IP from
+  // cf-connecting-ip. Leave off when exposed directly: anyone can set it.
   trustProxy?: boolean;
 };
 
@@ -94,7 +103,10 @@ const CALLS_PER_IP = 5;
 
 const RATE_WINDOW_MS = 60 * 60_000;
 
-// The Friend's voices: Fish Audio official English voices, chosen in #12
+// How long a status check is reused, so page loads don't each ping Rindr
+const STATUS_CACHE_MS = 30_000;
+
+// The Friend's voices: Fish Audio official English voices
 export const voices = [
   { id: "933563129e564b19a115bedd57b7406a", name: "Sarah" },
   { id: "bf322df2096a46f18c579d0baa36f41d", name: "Adrian" },
@@ -114,12 +126,18 @@ export const memoryCallStore = (now: () => number = Date.now): CallStore => {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
   return {
+    ping: async () => {},
     get: async (callId) => calls.get(callId),
     set: async (callId, call) => {
       calls.set(callId, call);
     },
     update: async (callId, call) => {
       if (calls.has(callId)) calls.set(callId, call);
+    },
+    touch: async (callId, at) => {
+      const call = calls.get(callId);
+
+      if (call) calls.set(callId, { ...call, lastActivity: at });
     },
     delete: async (callId) => {
       calls.delete(callId);
@@ -228,6 +246,9 @@ const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 // The models (or anything else) failed before the Friend picked up
 const noAnswer = () => Response.json({ error: "no-answer" }, { status: 503 });
 
+// Another message on this Call is still being answered
+const busyReply = () => Response.json({ error: "busy" }, { status: 409 });
+
 // The models (or anything else) failed or timed out mid-Call
 const connectionLost = () =>
   Response.json({ error: "connection-lost" }, { status: 503 });
@@ -248,27 +269,37 @@ export const friendHandler = ({
   const findCall = async (callId: string) =>
     verifyCallToken(secret, callId, now()) ? store.get(callId) : undefined;
 
-  // A Random game sends "Random", so fall back to the list holding the word
+  // The category's words, only if the word is one of them, so nothing but a
+  // game's own word reaches the Friend's prompt. A Random game sends
+  // "Random", so its list is whichever one holds the word.
   const categoryWords = ({
     word,
     category,
-  }: Record<"word" | "category", string>) =>
-    words[category] ??
-    Object.values(words).find((list) => list.includes(word)) ??
-    [];
+  }: Record<"word" | "category", string>) => {
+    const list =
+      category === "Random"
+        ? Object.values(words).find((list) => list.includes(word))
+        : Object.hasOwn(words, category)
+          ? words[category]
+          : undefined;
 
-  // What the Friend believes the word is: the real one, or a Decoy.
-  // Undefined when there is no Phone a Friend at this difficulty or no Decoy.
+    return list?.includes(word) ? list : undefined;
+  };
+
+  // What the Friend believes the word is: the real one, or a Decoy. Undefined
+  // when there is no Phone a Friend at this difficulty, the word isn't the
+  // category's, or there is no Decoy.
   const believedWord = (
     input: Record<"word" | "category" | "difficulty", string>,
   ) => {
     const odds = knowsOdds.get(input.difficulty);
+    const pool = categoryWords(input);
 
-    if (odds === undefined) return undefined;
+    if (odds === undefined || !pool) return undefined;
 
     if (random() < odds) return input.word;
 
-    return pickDecoy(input.word, categoryWords(input), random);
+    return pickDecoy(input.word, pool, random);
   };
 
   // The reply with its audio, or text only when TTS fails
@@ -356,11 +387,30 @@ export const friendHandler = ({
 
     if (!input || input.text.length > MAX_MESSAGE_CHARS) return badRequest();
 
-    const call = await findCall(input.callId);
+    // Checked first so a forged token can't write a busy: key
+    if (!verifyCallToken(secret, input.callId, now())) return notFound();
+
+    const busyKey = `busy:${input.callId}`;
+
+    // One message per Call at a time: two answers read side by side would
+    // each save over the other's exchange. The window outlasts the slowest
+    // answer (FRIEND_TIMEOUT_MS), so a crashed request can't hold it for long.
+    const busy = (await store.hit(busyKey, FRIEND_TIMEOUT_MS)) > 1;
+
+    try {
+      return busy ? busyReply() : await converse(input);
+    } finally {
+      await store.release(busyKey);
+    }
+  };
+
+  // The player's message, on a Call no other message is being answered on
+  const converse = async (input: Record<"callId" | "text", string>) => {
+    const call = await store.get(input.callId);
 
     if (!call) return notFound();
 
-    if (now() - call.lastActivity >= IDLE_MS) {
+    if (isIdle(call)) {
       await store.delete(input.callId);
 
       return Response.json({
@@ -368,6 +418,10 @@ export const friendHandler = ({
         hangUp: "idle",
       } satisfies MessageReply);
     }
+
+    // The player is here even if the answer fails, so sending it again
+    // straight after a lost connection isn't idle
+    await store.touch(input.callId, now());
 
     const countKey = `messages:${input.callId}`;
 
@@ -441,6 +495,44 @@ export const friendHandler = ({
     return messageCount >= MESSAGE_LIMIT ? "limit" : undefined;
   };
 
+  let checked: { at: number; available: Promise<boolean> } | undefined;
+
+  // Whether a Call could work: Kev, the chat model and the store all answer.
+  // The voice isn't checked, since a Call carries on as text only without it.
+  const status = async () => {
+    if (!checked || now() - checked.at >= STATUS_CACHE_MS)
+      checked = {
+        at: now(),
+        available: Promise.resolve()
+          .then(() => Promise.all([kev.ping(), chat.ping(), store.ping()]))
+          .then(
+            () => true,
+            () => false,
+          ),
+      };
+
+    return Response.json({
+      available: await checked.available,
+    } satisfies StatusReply);
+  };
+
+  const isIdle = (call: CallRecord) => now() - call.lastActivity >= IDLE_MS;
+
+  // The mic started or stopped listening: the player is still on the Call
+  const activity = async (req: Request) => {
+    const input = await readFields(req, ["callId"]);
+
+    if (!input) return badRequest();
+
+    const call = await findCall(input.callId);
+
+    if (!call || isIdle(call)) return notFound();
+
+    await store.touch(input.callId, now());
+
+    return new Response(null, { status: 204 });
+  };
+
   const hangUp = async (req: Request) => {
     const input = await readFields(req, ["callId"]);
 
@@ -453,14 +545,23 @@ export const friendHandler = ({
     return Response.json({ ended: true });
   };
 
-  // Bun.serve routes, one per operation
   return {
     "/api/friend/start": {
       POST: (req: Request, server?: ClientAddress) =>
         start(req, server).catch(noAnswer),
     },
-    "/api/friend/message": { POST: message },
-    "/api/friend/hang-up": { POST: hangUp },
+    [FRIEND_STATUS_PATH]: { GET: status },
+    // Anything else failing mid-Call (the store, say) is a lost connection,
+    // not a bare 500 the Call dialog can't read
+    "/api/friend/message": {
+      POST: (req: Request) => message(req).catch(connectionLost),
+    },
+    "/api/friend/activity": {
+      POST: (req: Request) => activity(req).catch(connectionLost),
+    },
+    "/api/friend/hang-up": {
+      POST: (req: Request) => hangUp(req).catch(connectionLost),
+    },
   };
 };
 
@@ -468,11 +569,27 @@ export const friendHandler = ({
 export const trustProxyFrom = (value = "") =>
   ["1", "true"].includes(value.trim().toLowerCase());
 
-// Missing server/IP shares one "unknown" bucket
+// Kev scores above this count as rude or a jailbreak, unless the env overrides it
+const defaultThreshold = 0.7;
+
+// Empty uses the default; 0 is a real setting, and anything that isn't a
+// probability stops the server rather than being guessed at
+export const thresholdFrom = (value = "") => {
+  if (!value.trim()) return defaultThreshold;
+
+  const threshold = Number(value);
+
+  if (!(threshold >= 0 && threshold <= 1))
+    throw new Error(`Kev threshold "${value}" must be between 0 and 1`);
+
+  return threshold;
+};
+
+// Missing server/IP shares one "unknown" bucket. Only Cloudflare's own header
+// counts: X-Forwarded-For's left-most entry is whatever the client sent.
 const clientIp = (req: Request, server?: ClientAddress, trustProxy = false) => {
   const forwarded = trustProxy
-    ? (req.headers.get("cf-connecting-ip") ??
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim())
+    ? req.headers.get("cf-connecting-ip")?.trim()
     : undefined;
 
   return forwarded || (server?.requestIP(req)?.address ?? "unknown");

@@ -5,8 +5,13 @@ import "varlock/auto-load";
 import { RedisClient, serve } from "bun";
 
 import { fishTts } from "./api/fishTts";
-import { friendHandler, memoryCallStore, trustProxyFrom } from "./api/friend";
-import { kevClient } from "./api/kevClient";
+import {
+  friendHandler,
+  memoryCallStore,
+  thresholdFrom,
+  trustProxyFrom,
+} from "./api/friend";
+import { kevClient, kevWithoutKey } from "./api/kevClient";
 import { ollamaChat } from "./api/ollamaChat";
 import { redisCallStore } from "./api/redisCallStore";
 import words from "./data/words.json";
@@ -23,21 +28,28 @@ const callTokenSecret =
 if (!callTokenSecret)
   throw new Error("CALL_TOKEN_SECRET must be set when REDIS_URL is");
 
-// Kev refuses every request without its own bearer key
+// .env.schema owns the model URLs (the tunnel hostnames); there's no fallback
+const kevUrl = Bun.env.KEV_URL;
+const ollamaUrl = Bun.env.OLLAMA_URL;
+
+if (!kevUrl || !ollamaUrl)
+  throw new Error("KEV_URL and OLLAMA_URL must be set (see .env.schema)");
+
 const kevApiKey = Bun.env.KEV_API_KEY;
 
-if (!kevApiKey) throw new Error("KEV_API_KEY must be set");
-
-// Kev scores above this count as rude or a jailbreak, unless the env overrides it
-const defaultThreshold = 0.7;
+// The rest of the game works without Kev, so this warns rather than stops
+if (!kevApiKey)
+  console.warn(
+    "KEV_API_KEY is not set: Phone a Friend is unavailable until it is.",
+  );
 
 const friendRoutes = friendHandler({
-  chat: ollamaChat(),
+  chat: ollamaChat(ollamaUrl),
   tts: fishTts(),
-  kev: kevClient(kevApiKey),
+  kev: kevApiKey ? kevClient(kevApiKey, kevUrl) : kevWithoutKey,
   thresholds: {
-    rude: Number(Bun.env.KEV_RUDE_THRESHOLD) || defaultThreshold,
-    jailbreak: Number(Bun.env.KEV_JAILBREAK_THRESHOLD) || defaultThreshold,
+    rude: thresholdFrom(Bun.env.KEV_RUDE_THRESHOLD),
+    jailbreak: thresholdFrom(Bun.env.KEV_JAILBREAK_THRESHOLD),
   },
   store: redisUrl
     ? redisCallStore(new RedisClient(redisUrl))

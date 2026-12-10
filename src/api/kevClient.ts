@@ -26,15 +26,29 @@ const kevQuestions = {
   },
 };
 
-// Kev answers in well under a second; any slower and it is treated as down
+// What judge() posts to /v1/systemone
+type SystemOneRequest = {
+  state: string;
+  model: string;
+  questions: typeof kevQuestions;
+};
+
+const noKey = async () => {
+  throw new Error("KEV_API_KEY is not set");
+};
+
+// Stands in for Kev when the server has no key for it: Kev refuses keyless
+// requests, so none is sent, and every Call gets No Answer
+export const kevWithoutKey: KevClient = { ping: noKey, judge: noKey };
+
+// Past this Kev counts as down: No Answer at Call start, judged as fine mid-Call
 const KEV_TIMEOUT_MS = 10_000;
 
-// Kev's System One API (https://github.com/jaredpalmer/kev). Behind the
-// tunnel Kev also wants its own bearer key on top of the Access token, so the
-// key has no default: every caller must hand one over.
+// Kev's System One API (https://github.com/jaredpalmer/kev); the key is required
+// because Kev refuses any request without it, even through the tunnel
 export const kevClient = (
   apiKey: string,
-  url = Bun.env.KEV_URL ?? "http://localhost:8009",
+  url: string,
   access = accessHeaders(),
   fetch: (
     url: string,
@@ -43,28 +57,31 @@ export const kevClient = (
 ): KevClient => {
   const headers = { ...access, Authorization: `Bearer ${apiKey}` };
 
+  // A GET, or a JSON POST when there's a body; throws unless Kev says OK
+  const request = async (path: string, body?: SystemOneRequest) => {
+    const res = await fetch(`${url}${path}`, {
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+      headers: body
+        ? { ...headers, "Content-Type": "application/json" }
+        : headers,
+      signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
+    });
+
+    if (!res.ok) throw new Error(`Kev replied ${res.status}`);
+
+    return res;
+  };
+
   return {
     ping: async () => {
-      const res = await fetch(`${url}/v1/models`, {
-        headers,
-        signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
-      });
-
-      if (!res.ok) throw new Error(`Kev replied ${res.status}`);
+      await request("/v1/models");
     },
     judge: async (text) => {
-      const res = await fetch(`${url}/v1/systemone`, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          state: text,
-          model: "kev-latest",
-          questions: kevQuestions,
-        }),
-        signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
+      const res = await request("/v1/systemone", {
+        state: text,
+        model: "kev-latest",
+        questions: kevQuestions,
       });
-
-      if (!res.ok) throw new Error(`Kev replied ${res.status}`);
 
       const {
         answers,

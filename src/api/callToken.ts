@@ -1,13 +1,12 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-
 /**
  * Signed Call tokens: `<id>.<expiresAt>.<signature>`. The server checks the
  * signature and expiry before touching the store, so a forged or stale token
  * never costs a lookup.
  */
 
+// HMAC-SHA256 through Bun's native hasher (the second argument makes it an HMAC)
 const signature = (secret: string, payload: string) =>
-  createHmac("sha256", secret).update(payload).digest("base64url");
+  new Bun.CryptoHasher("sha256", secret).update(payload).digest("base64url");
 
 export const signCallToken = (secret: string, expiresAt: number) => {
   const payload = `${crypto.randomUUID()}.${expiresAt}`;
@@ -23,7 +22,7 @@ export const verifyCallToken = (secret: string, token: string, now: number) => {
 
   return (
     actual.length === expected.length &&
-    timingSafeEqual(actual, expected) &&
+    crypto.timingSafeEqual(actual, expected) &&
     now < Number(expiresAt)
   );
 };
