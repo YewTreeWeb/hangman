@@ -2,6 +2,9 @@ import { afterEach, describe, expect, jest, mock, spyOn, test } from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import { useGuess } from "@/hooks/useGuess";
+import { useGameStore } from "@/store/gameStore";
+
 import {
   BombDialog,
   CallDialog,
@@ -344,5 +347,33 @@ describe("call dialog", () => {
 
     expect(screen.getByText("Ringing...")).toBeDefined();
     expect(messageBox().disabled).toBe(true);
+  });
+
+  test("typing a message doesn't guess letters in the game", () => {
+    useGameStore.setState({
+      round: {
+        ...useGameStore.getState().round,
+        word: "cat",
+        guessedLetters: [],
+        status: "in-progress",
+      },
+    });
+
+    const GameKeyboard = () => {
+      useGuess("easy", [], { shield: false, superShield: false });
+
+      return null;
+    };
+
+    render(<GameKeyboard />);
+    renderCall();
+
+    let typed = false;
+    act(() => {
+      typed = fireEvent.keyPress(messageBox(), { key: "c", charCode: 99 });
+    });
+
+    expect(typed).toBe(true);
+    expect(useGameStore.getState().round.guessedLetters).toEqual([]);
   });
 });
