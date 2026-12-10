@@ -82,7 +82,6 @@ export const useGameStore = create<GameState>()(
         word: "hello",
         hint: "",
         guessedLetters: [],
-        wrongGuesses: 0,
         status: "in-progress",
         timeLeft: null,
         timerSpeed: null,
