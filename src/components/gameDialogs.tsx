@@ -241,7 +241,7 @@ export function NoAnswerDialog({ open, onClose }: NoAnswerDialogProps) {
         className="flex flex-col items-center justify-center gap-6 border-2 border-sky-500 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-sky-500">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-sky-700 dark:text-sky-500">
           <FontAwesomeIcon icon={faPhoneSlash} size="5x" />
           <DialogTitle className="uppercase">No Answer</DialogTitle>
         </DialogHeader>
@@ -414,12 +414,12 @@ export function CallDialog({ call }: { call: Call }) {
       onOpenChange={(stillOpen) => stillOpen || call.hangUp()}
     >
       <DialogContent
-        className="flex flex-col gap-4 border-2 border-sky-500"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 border-2 border-sky-500"
         showCloseButton={false}
         // Only Escape or Hang up end the Call, not a stray tap outside it
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <DialogHeader className="flex flex-col items-center gap-2 text-sky-500">
+        <DialogHeader className="flex flex-col items-center gap-2 text-sky-700 dark:text-sky-500">
           <FontAwesomeIcon icon={faPhone} size="3x" shake={!friend} />
           <DialogTitle className="uppercase">
             {friend || "Ringing…"}
@@ -429,7 +429,7 @@ export function CallDialog({ call }: { call: Call }) {
           </DialogDescription>
         </DialogHeader>
         <ol
-          className="flex max-h-80 flex-col gap-2 overflow-y-auto text-sm"
+          className="flex max-h-80 min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm"
           aria-live="polite"
         >
           {transcript.map((line, i) => (
@@ -445,7 +445,10 @@ export function CallDialog({ call }: { call: Call }) {
             </li>
           ))}
         </ol>
-        <p role="status" className="min-h-5 text-sm text-gray-500 italic">
+        <p
+          role="status"
+          className="text-muted-foreground min-h-5 text-sm italic"
+        >
           {waiting && `${friend} is typing…`}
         </p>
         <form
@@ -479,7 +482,7 @@ export function CallDialog({ call }: { call: Call }) {
               disabled={waiting}
             />
           )}
-          <Button type="submit" disabled={!canSend}>
+          <Button type="submit" className="max-sm:h-11" disabled={!canSend}>
             Send
           </Button>
         </form>
@@ -491,7 +494,11 @@ export function CallDialog({ call }: { call: Call }) {
           </p>
         )}
         <DialogFooter className="flex flex-row justify-center">
-          <Button variant="destructive" onClick={call.hangUp}>
+          <Button
+            variant="destructive"
+            className="max-sm:h-11"
+            onClick={call.hangUp}
+          >
             <FontAwesomeIcon icon={faPhoneSlash} />
             Hang up
           </Button>

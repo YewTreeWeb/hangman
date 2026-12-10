@@ -145,7 +145,10 @@ export function MicButton({
       aria-pressed={mic.listening}
       disabled={disabled}
       title={mic.listening ? "Stop speaking" : "Speak"}
-      className={cn(mic.listening && "text-red-600 motion-safe:animate-pulse")}
+      className={cn(
+        "max-sm:size-11",
+        mic.listening && "text-red-600 motion-safe:animate-pulse",
+      )}
       onClick={mic.toggle}
     >
       <FontAwesomeIcon icon={mic.listening ? faStop : faMicrophone} />
