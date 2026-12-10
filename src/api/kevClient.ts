@@ -34,7 +34,7 @@ const KEV_TIMEOUT_MS = 10_000;
 // key has no default: every caller must hand one over.
 export const kevClient = (
   apiKey: string,
-  url = Bun.env.KEV_URL ?? "http://localhost:8009",
+  url: string,
   access = accessHeaders(),
   fetch: (
     url: string,

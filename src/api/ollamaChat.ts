@@ -10,7 +10,7 @@ export const defaultOllamaModel = "llama3.2";
 
 // Ollama's /api/chat, non-streaming
 export const ollamaChat = (
-  url = Bun.env.OLLAMA_URL ?? "http://localhost:11434",
+  url: string,
   model = Bun.env.OLLAMA_MODEL || defaultOllamaModel,
   headers = accessHeaders(),
 ): ChatClient => ({
