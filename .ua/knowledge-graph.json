@@ -3,18 +3,21 @@
   "project": {
     "name": "Hangman Powers Edition",
     "languages": [
+      "config",
       "css",
       "html",
+      "j2",
       "json",
       "markdown",
       "toml",
       "typescript",
+      "unknown",
       "yaml"
     ],
     "frameworks": ["Bun", "React", "Tailwind CSS", "Zustand", "GitHub Actions"],
     "description": "A hangman word game with one-off Powers, including Phone a Friend (a voiced Call with a Friend backed by Kev, Ollama and Fish Audio), built with Bun, React, Zustand and Tailwind CSS (shadcn/ui).",
-    "analyzedAt": "2026-12-10T21:06:46.991103+00:00",
-    "gitCommitHash": "d206f0f55eaee83c6228fd08606ee5897e73478e"
+    "analyzedAt": "2026-12-10T21:07:19.400Z",
+    "gitCommitHash": "3da8d8ecfe564cf0254789e7e87ae8c3aa36b1bf"
   },
   "nodes": [
     {
@@ -505,7 +508,7 @@
       "name": "Keyboard",
       "filePath": "src/components/gameBoard.tsx",
       "lineRange": [134, 166],
-      "summary": "On-screen A\u2013Z keyboard disabling guessed and zapped letters and reporting presses via onGuess.",
+      "summary": "On-screen A–Z keyboard disabling guessed and zapped letters and reporting presses via onGuess.",
       "tags": ["component", "game-logic", "core"],
       "complexity": "moderate"
     },
@@ -2408,14 +2411,14 @@
       "target": "function:scripts/smoke-friend-main.test.ts:fakeWorld",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:scripts/smoke-friend-main.ts",
       "target": "function:scripts/smoke-friend-main.ts:missingEnv",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:scripts/smoke-friend-main.ts",
@@ -2429,7 +2432,7 @@
       "target": "function:scripts/smoke-friend-main.ts:main",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:scripts/smoke-friend-main.ts",
@@ -2443,7 +2446,7 @@
       "target": "function:src/api/callToken.ts:signCallToken",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/callToken.ts",
@@ -2457,7 +2460,7 @@
       "target": "function:src/api/callToken.ts:verifyCallToken",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/callToken.ts",
@@ -2471,7 +2474,7 @@
       "target": "function:src/api/cloudflareAccess.ts:accessHeaders",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/cloudflareAccess.ts",
@@ -2485,21 +2488,21 @@
       "target": "function:src/api/fishTts.test.ts:fishAudio",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/fishTts.ts",
       "target": "function:src/api/fishTts.ts:refusal",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/fishTts.ts",
       "target": "function:src/api/fishTts.ts:fishTts",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/fishTts.ts",
@@ -2513,63 +2516,63 @@
       "target": "function:src/api/friend.test.ts:fakeChat",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.test.ts",
       "target": "function:src/api/friend.test.ts:fakeKev",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.test.ts",
       "target": "function:src/api/friend.test.ts:setup",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.test.ts",
       "target": "function:src/api/friend.test.ts:sendMessages",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.test.ts",
       "target": "function:src/api/friend.test.ts:fakeKevServer",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.test.ts",
       "target": "function:src/api/friend.test.ts:neverAnswers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.test.ts",
       "target": "function:src/api/friend.test.ts:after",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.test.ts",
       "target": "function:src/api/friend.test.ts:startVia",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.ts",
       "target": "function:src/api/friend.ts:memoryCallStore",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.ts",
@@ -2583,14 +2586,14 @@
       "target": "function:src/api/friend.ts:readFields",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.ts",
       "target": "function:src/api/friend.ts:friendHandler",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.ts",
@@ -2604,7 +2607,7 @@
       "target": "function:src/api/friend.ts:trustProxyFrom",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.ts",
@@ -2618,7 +2621,7 @@
       "target": "function:src/api/friend.ts:thresholdFrom",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/friend.ts",
@@ -2632,14 +2635,14 @@
       "target": "function:src/api/friend.ts:chatInput",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/kevClient.ts",
       "target": "function:src/api/kevClient.ts:kevClient",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/kevClient.ts",
@@ -2653,7 +2656,7 @@
       "target": "function:src/api/ollamaChat.ts:ollamaChat",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/ollamaChat.ts",
@@ -2667,14 +2670,14 @@
       "target": "function:src/api/redisCallStore.test.ts:fakeRedis",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/redisCallStore.ts",
       "target": "function:src/api/redisCallStore.ts:callKey",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/redisCallStore.ts",
@@ -2688,7 +2691,7 @@
       "target": "function:src/api/redisCallStore.ts:redisCallStore",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/api/redisCallStore.ts",
@@ -3052,7 +3055,7 @@
       "target": "function:src/components/HangmanDrawing.tsx:HangmanDrawing",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/HangmanDrawing.tsx",
@@ -3073,7 +3076,7 @@
       "target": "function:src/components/gameBoard.tsx:Stats",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameBoard.tsx",
@@ -3087,7 +3090,7 @@
       "target": "function:src/components/gameBoard.tsx:WordDisplay",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameBoard.tsx",
@@ -3101,7 +3104,7 @@
       "target": "function:src/components/gameBoard.tsx:Keyboard",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameBoard.tsx",
@@ -3115,7 +3118,7 @@
       "target": "function:src/components/gameBoard.tsx:PowerBar",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameBoard.tsx",
@@ -3164,28 +3167,28 @@
       "target": "function:src/hooks/useCall.test.ts:fakeFriendApi",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.test.ts",
       "target": "function:src/hooks/useCall.test.ts:startCall",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.test.ts",
       "target": "function:src/hooks/useCall.test.ts:friendStatus",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.test.ts",
       "target": "function:src/hooks/useCall.test.ts:spyOnVoice",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.test.ts",
@@ -3213,21 +3216,21 @@
       "target": "function:src/hooks/useCall.ts:callFriend",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
       "target": "function:src/hooks/useCall.ts:useFriendVoice",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
       "target": "function:src/hooks/useCall.ts:useCall",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
@@ -3241,28 +3244,28 @@
       "target": "function:src/hooks/useCall.ts:useNoAnswer",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
       "target": "function:src/hooks/useCall.ts:useCallMessage",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
       "target": "function:src/hooks/useCall.ts:checkFriend",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
       "target": "function:src/hooks/useCall.ts:useFriendAvailable",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
@@ -3276,7 +3279,7 @@
       "target": "function:src/hooks/useCall.ts:useIdleHangUp",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useCall.ts",
@@ -3311,7 +3314,7 @@
       "target": "function:src/hooks/usePowers.ts:usePowers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.ts",
@@ -3325,35 +3328,35 @@
       "target": "function:src/hooks/usePowers.ts:useClue",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.ts",
       "target": "function:src/hooks/usePowers.ts:useShields",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.ts",
       "target": "function:src/hooks/usePowers.ts:useWonPowers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.ts",
       "target": "function:src/hooks/usePowers.ts:useRiskyPowers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.ts",
       "target": "function:src/hooks/usePowers.ts:useBomb",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.ts",
@@ -3423,7 +3426,7 @@
       "target": "function:src/hooks/useRoundTimers.ts:useAutoAdvance",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useRoundTimers.ts",
@@ -3437,7 +3440,7 @@
       "target": "function:src/hooks/useRoundTimers.ts:useAutoClose",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useRoundTimers.ts",
@@ -3465,7 +3468,7 @@
       "target": "function:src/lib/feelingLucky.ts:rollCost",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/feelingLucky.ts",
@@ -3479,7 +3482,7 @@
       "target": "function:src/lib/feelingLucky.ts:rollSpecialPower",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/feelingLucky.ts",
@@ -3507,7 +3510,7 @@
       "target": "function:src/lib/guess.ts:maxWrongGuesses",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/guess.ts",
@@ -3521,7 +3524,7 @@
       "target": "function:src/lib/guess.ts:wrongGuesses",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/guess.ts",
@@ -3535,7 +3538,7 @@
       "target": "function:src/lib/guess.ts:roundStatus",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/guess.ts",
@@ -3549,7 +3552,7 @@
       "target": "function:src/lib/guess.ts:pickZapped",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/guess.ts",
@@ -3577,21 +3580,21 @@
       "target": "function:src/lib/powerList.tsx:power",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/powerList.tsx",
       "target": "function:src/lib/powerList.tsx:lockable",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/powerList.tsx",
       "target": "function:src/lib/powerList.tsx:getPowers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/powerList.tsx",
@@ -3605,7 +3608,7 @@
       "target": "function:src/lib/powerList.tsx:getSpecialPowers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/powerList.tsx",
@@ -3626,7 +3629,7 @@
       "target": "function:src/pages/GamePage.tsx:GamePage",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/pages/GamePage.tsx",
@@ -3878,14 +3881,14 @@
       "target": "function:src/components/gameDialogs.tsx:lostText",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
       "target": "function:src/components/gameDialogs.tsx:RoundLostDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -3899,7 +3902,7 @@
       "target": "function:src/components/gameDialogs.tsx:RoundWonDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -3913,14 +3916,14 @@
       "target": "function:src/components/gameDialogs.tsx:ordinal",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
       "target": "function:src/components/gameDialogs.tsx:RevealDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -3934,7 +3937,7 @@
       "target": "function:src/components/gameDialogs.tsx:ShieldDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -3948,7 +3951,7 @@
       "target": "function:src/components/gameDialogs.tsx:NoAnswerDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -3962,7 +3965,7 @@
       "target": "function:src/components/gameDialogs.tsx:RevivalDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -3976,7 +3979,7 @@
       "target": "function:src/components/gameDialogs.tsx:FailedPowerDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -3990,7 +3993,7 @@
       "target": "function:src/components/gameDialogs.tsx:CallDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -4004,7 +4007,7 @@
       "target": "function:src/components/gameDialogs.tsx:BombDialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -4018,21 +4021,21 @@
       "target": "function:src/components/gameDialogs.tsx:BombConfirm",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
       "target": "function:src/components/gameDialogs.tsx:BombCountdown",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
       "target": "function:src/components/gameDialogs.tsx:BombResult",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/gameDialogs.tsx",
@@ -4088,7 +4091,7 @@
       "target": "function:src/components/headerMenu.tsx:HeaderMenu",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/headerMenu.tsx",
@@ -4144,14 +4147,14 @@
       "target": "class:src/components/micButton.test.tsx:FakeRecognition",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/micButton.test.tsx",
       "target": "function:src/components/micButton.test.tsx:renderMic",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/micButton.test.tsx",
@@ -4165,14 +4168,14 @@
       "target": "function:src/components/micButton.tsx:useSpeechInput",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/micButton.tsx",
       "target": "function:src/components/micButton.tsx:MicButton",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/micButton.tsx",
@@ -4207,7 +4210,7 @@
       "target": "function:src/components/ui/button.tsx:Button",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/button.tsx",
@@ -4228,7 +4231,7 @@
       "target": "function:src/components/ui/card.tsx:Card",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/card.tsx",
@@ -4242,7 +4245,7 @@
       "target": "function:src/components/ui/card.tsx:CardHeader",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/card.tsx",
@@ -4256,7 +4259,7 @@
       "target": "function:src/components/ui/card.tsx:CardTitle",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/card.tsx",
@@ -4270,7 +4273,7 @@
       "target": "function:src/components/ui/card.tsx:CardContent",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/card.tsx",
@@ -4291,7 +4294,7 @@
       "target": "function:src/components/ui/dialog.tsx:Dialog",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4305,7 +4308,7 @@
       "target": "function:src/components/ui/dialog.tsx:DialogTrigger",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4319,14 +4322,14 @@
       "target": "function:src/components/ui/dialog.tsx:DialogPortal",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
       "target": "function:src/components/ui/dialog.tsx:DialogClose",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4340,14 +4343,14 @@
       "target": "function:src/components/ui/dialog.tsx:DialogOverlay",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
       "target": "function:src/components/ui/dialog.tsx:DialogContent",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4361,7 +4364,7 @@
       "target": "function:src/components/ui/dialog.tsx:DialogHeader",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4375,7 +4378,7 @@
       "target": "function:src/components/ui/dialog.tsx:DialogFooter",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4389,7 +4392,7 @@
       "target": "function:src/components/ui/dialog.tsx:DialogTitle",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4403,7 +4406,7 @@
       "target": "function:src/components/ui/dialog.tsx:DialogDescription",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/dialog.tsx",
@@ -4466,7 +4469,7 @@
       "target": "function:src/components/ui/menubar.tsx:Menubar",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4480,7 +4483,7 @@
       "target": "function:src/components/ui/menubar.tsx:MenubarMenu",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4494,7 +4497,7 @@
       "target": "function:src/components/ui/menubar.tsx:MenubarTrigger",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4508,7 +4511,7 @@
       "target": "function:src/components/ui/menubar.tsx:MenubarContent",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4522,7 +4525,7 @@
       "target": "function:src/components/ui/menubar.tsx:MenubarItem",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4536,7 +4539,7 @@
       "target": "function:src/components/ui/menubar.tsx:MenubarSub",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4550,7 +4553,7 @@
       "target": "function:src/components/ui/menubar.tsx:MenubarSubTrigger",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4564,7 +4567,7 @@
       "target": "function:src/components/ui/menubar.tsx:MenubarSubContent",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/menubar.tsx",
@@ -4578,7 +4581,7 @@
       "target": "function:src/components/ui/spinner.tsx:Spinner",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/spinner.tsx",
@@ -4592,7 +4595,7 @@
       "target": "function:src/lib/utils.test.ts:startRound",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.test.ts",
@@ -4613,7 +4616,7 @@
       "target": "function:src/lib/utils.ts:cn",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4627,7 +4630,7 @@
       "target": "function:src/lib/utils.ts:resetGame",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4641,7 +4644,7 @@
       "target": "function:src/lib/utils.ts:getWord",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4655,7 +4658,7 @@
       "target": "function:src/lib/utils.ts:wordPoints",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4669,7 +4672,7 @@
       "target": "function:src/lib/utils.ts:roundPoints",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4683,7 +4686,7 @@
       "target": "function:src/lib/utils.ts:endGame",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4697,7 +4700,7 @@
       "target": "function:src/lib/utils.ts:settleWin",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4711,7 +4714,7 @@
       "target": "function:src/lib/utils.ts:settleLoss",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4725,7 +4728,7 @@
       "target": "function:src/lib/utils.ts:revealWord",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/lib/utils.ts",
@@ -4753,7 +4756,7 @@
       "target": "function:src/pages/HomePage.tsx:HomePage",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/pages/HomePage.tsx",
@@ -4872,7 +4875,7 @@
       "target": "function:src/components/difficultyLevel.tsx:DifficultyLevel",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/difficultyLevel.tsx",
@@ -4886,7 +4889,7 @@
       "target": "function:src/components/feelingLucky.tsx:FeelingLucky",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/feelingLucky.tsx",
@@ -4900,21 +4903,21 @@
       "target": "function:src/components/feelingLucky.tsx:RollResult",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/feelingLucky.tsx",
       "target": "function:src/components/feelingLucky.tsx:RollCost",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/badge.tsx",
       "target": "function:src/components/ui/badge.tsx:Badge",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/badge.tsx",
@@ -4928,7 +4931,7 @@
       "target": "function:src/components/ui/item.tsx:ItemGroup",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/item.tsx",
@@ -4942,7 +4945,7 @@
       "target": "function:src/components/ui/item.tsx:Item",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/item.tsx",
@@ -4956,7 +4959,7 @@
       "target": "function:src/components/ui/item.tsx:ItemMedia",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/item.tsx",
@@ -4970,7 +4973,7 @@
       "target": "function:src/components/ui/item.tsx:ItemContent",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/item.tsx",
@@ -4984,7 +4987,7 @@
       "target": "function:src/components/ui/item.tsx:ItemTitle",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/item.tsx",
@@ -4998,7 +5001,7 @@
       "target": "function:src/components/ui/item.tsx:ItemDescription",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/item.tsx",
@@ -5012,7 +5015,7 @@
       "target": "function:src/components/ui/item.tsx:ItemActions",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/item.tsx",
@@ -5026,14 +5029,14 @@
       "target": "function:src/hooks/useGuess.test.ts:startRound",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useGuess.ts",
       "target": "function:src/hooks/useGuess.ts:useGuess",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/useGuess.ts",
@@ -5047,28 +5050,28 @@
       "target": "function:src/hooks/usePowers.test.ts:special",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.test.ts",
       "target": "function:src/hooks/usePowers.test.ts:startBombRound",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/hooks/usePowers.test.ts",
       "target": "function:src/hooks/usePowers.test.ts:friendAnswers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/store/gameStore.ts",
       "target": "function:src/store/gameStore.ts:useGameStore",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/store/gameStore.ts",
@@ -5082,7 +5085,7 @@
       "target": "function:src/store/gameStore.ts:useUserStore",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/store/gameStore.ts",
@@ -5432,7 +5435,7 @@
       "target": "function:src/App.tsx:App",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/App.tsx",
@@ -5446,7 +5449,7 @@
       "target": "function:src/components/powers.tsx:Powers",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/powers.tsx",
@@ -5460,14 +5463,14 @@
       "target": "function:src/components/powers.tsx:UnlockBadge",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/tooltip.tsx",
       "target": "function:src/components/ui/tooltip.tsx:TooltipProvider",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/tooltip.tsx",
@@ -5481,7 +5484,7 @@
       "target": "function:src/components/ui/tooltip.tsx:Tooltip",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/tooltip.tsx",
@@ -5495,7 +5498,7 @@
       "target": "function:src/components/ui/tooltip.tsx:TooltipTrigger",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/tooltip.tsx",
@@ -5509,7 +5512,7 @@
       "target": "function:src/components/ui/tooltip.tsx:TooltipContent",
       "type": "contains",
       "direction": "forward",
-      "weight": 1.0
+      "weight": 1
     },
     {
       "source": "file:src/components/ui/tooltip.tsx",
