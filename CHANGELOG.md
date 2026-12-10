@@ -8,6 +8,23 @@
   index.ts refuses to start without it, and the schema marks it @required so
   varlock run fails first.
 
+- **friend**: show when the Friend is thinking, and Connection lost when a reply fails ([`014c767`](https://github.com/YewTreeWeb/hangman/commit/014c7679fa430d64dd1643a934a9c35e030fbb14)) by Mathew Teague
+
+  While a message is out the Call shows "<Friend> is thinking…" in a polite
+  status region and disables Send and the mic; the player can still type ahead.
+  Requests to the Friend API time out after 45 s, longer than the server's
+  slowest path. A failed or timed-out message adds a Connection lost notice in
+  place of the Friend's "breaking up" line, and the Call stays open. A reply
+  that lands after a Hang-up is ignored, and the idle wait pauses while the
+  Friend thinks. Sending moves into useCallMessage and No Answer into
+  useNoAnswer, keeping useCall within the complexity limit.
+
+- **friend**: time out Kev, the chat model and Fish TTS, and report a lost connection mid-Call ([`d0d234e`](https://github.com/YewTreeWeb/hangman/commit/d0d234e6086bd223cd762ddd2ee0c9a8d0449871)) by Mathew Teague
+
+  Kev gets 10 s, the chat model 20 s and Fish TTS 8 s through AbortSignal.timeout.
+  A message whose models fail or time out answers 503 connection-lost and is not
+  counted towards the Message Limit, so the player can send it again.
+
 - **smoke**: load varlock/auto-load in the Phone a Friend smoke script ([`1bdbcdd`](https://github.com/YewTreeWeb/hangman/commit/1bdbcdd053e69e1b2c9bff8eaa4622ff6111172b)) by Mathew Teague
 
   Redacts secrets from its output even on an interactive terminal, where
@@ -405,6 +422,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- define Connection lost and record the Friend's timeouts ([`ed0bf1b`](https://github.com/YewTreeWeb/hangman/commit/ed0bf1b7386ae1c40c8a374dad74cc4079c96e56)) by Mathew Teague
 - **adr**: record loading env through varlock ([`34ac96c`](https://github.com/YewTreeWeb/hangman/commit/34ac96c46eeeb7a5962eff08bede4b294e15e365)) by Mathew Teague
 - **adr**: record Web Speech-only speech input and Fish's free TTS model ([`047ad0a`](https://github.com/YewTreeWeb/hangman/commit/047ad0aba25887ccb66a1c6f37c09ee50300c6af)) by Mathew Teague
 - **adr**: record Upstash free plan and Cloudflare rate limiting for Phone a Friend ([`bc83bc6`](https://github.com/YewTreeWeb/hangman/commit/bc83bc64856fe80346942e5e7d20fdbafac79dd2)) by Mathew Teague
