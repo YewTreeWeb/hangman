@@ -14,8 +14,8 @@ import { signCallToken, verifyCallToken } from "./callToken";
 
 /**
  * The Friend API behind Phone a Friend: start a Call, send the Friend a
- * message, hang up. Every outside service comes in through FriendDeps so
- * tests pass fakes and later tickets swap in Kev, Fish Audio and Redis.
+ * message, hang up. Every outside service comes in through FriendDeps, so
+ * tests pass fakes.
  */
 
 export type ChatMessage = {
@@ -107,7 +107,7 @@ const RATE_WINDOW_MS = 60 * 60_000;
 // How long a status check is reused, so page loads don't each ping Rindr
 const STATUS_CACHE_MS = 30_000;
 
-// The Friend's voices: Fish Audio official English voices, chosen in #12
+// The Friend's voices: Fish Audio official English voices
 export const voices = [
   { id: "933563129e564b19a115bedd57b7406a", name: "Sarah" },
   { id: "bf322df2096a46f18c579d0baa36f41d", name: "Adrian" },
@@ -546,7 +546,6 @@ export const friendHandler = ({
     return Response.json({ ended: true });
   };
 
-  // Bun.serve routes, one per operation
   return {
     "/api/friend/start": {
       POST: (req: Request, server?: ClientAddress) =>

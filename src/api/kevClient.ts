@@ -41,12 +41,11 @@ const noKey = async () => {
 // requests, so none is sent, and every Call gets No Answer
 export const kevWithoutKey: KevClient = { ping: noKey, judge: noKey };
 
-// Kev answers in well under a second; any slower and it is treated as down
+// Past this Kev counts as down: No Answer at Call start, judged as fine mid-Call
 const KEV_TIMEOUT_MS = 10_000;
 
-// Kev's System One API (https://github.com/jaredpalmer/kev). Behind the
-// tunnel Kev also wants its own bearer key on top of the Access token, so the
-// key has no default: every caller must hand one over.
+// Kev's System One API (https://github.com/jaredpalmer/kev); the key is required
+// because Kev refuses any request without it, even through the tunnel
 export const kevClient = (
   apiKey: string,
   url: string,

@@ -7,13 +7,9 @@
  *   bun run dev          # in one terminal
  *   bun run smoke:friend # in another, from the same directory
  *
- * Both scripts load env through varlock (.env.schema plus .env.local).
- * Required: KEV_URL, KEV_API_KEY, OLLAMA_URL, FISH_API_KEY, REDIS_URL,
- * CALL_TOKEN_SECRET. Optional: OLLAMA_MODEL
- * (default llama3.2), CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (the
- * Cloudflare Access service token, needed for the tunnel hostnames), and
- * SMOKE_URL for the running server (default http://localhost:3000).
- * Each step prints PASS or FAIL; the first FAIL exits 1.
+ * Both scripts load env through varlock (.env.schema plus .env.local); the
+ * variables it needs are `required` in smoke-friend-main.ts. Each step prints
+ * PASS or FAIL; the first FAIL exits 1.
  */
 // First import, as in src/index.ts: redacts secrets from what this prints
 import "varlock/auto-load";

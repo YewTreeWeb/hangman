@@ -1,6 +1,4 @@
-// The smoke test's steps, kept apart from the smoke-friend.ts entry so tests
-// can drive them with fakes without running that entry's varlock auto-load,
-// which would need the real secrets.
+// The smoke test's steps, apart from its entry so tests skip varlock's auto-load
 import { RedisClient } from "bun";
 
 import { accessHeaders } from "../src/api/cloudflareAccess";
@@ -55,7 +53,7 @@ export const main = async (
 
   if (!hasRequired(env, missing)) {
     output.error(
-      `Missing env: ${missing.join(", ")}. Set them in .env.local (see #4).`,
+      `Missing env: ${missing.join(", ")}. Set them in .env.local (see .env.schema).`,
     );
 
     return 1;
