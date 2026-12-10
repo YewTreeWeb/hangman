@@ -27,15 +27,14 @@ const kevQuestions = {
 };
 
 // Kev's System One API (https://github.com/jaredpalmer/kev). Behind the
-// tunnel Kev also wants its own bearer key on top of the Access token.
+// tunnel Kev also wants its own bearer key on top of the Access token, so the
+// key has no default: every caller must hand one over.
 export const kevClient = (
+  apiKey: string,
   url = Bun.env.KEV_URL ?? "http://localhost:8009",
   access = accessHeaders(),
-  apiKey = Bun.env.KEV_API_KEY,
 ): KevClient => {
-  const headers = apiKey
-    ? { ...access, Authorization: `Bearer ${apiKey}` }
-    : access;
+  const headers = { ...access, Authorization: `Bearer ${apiKey}` };
 
   return {
     ping: async () => {

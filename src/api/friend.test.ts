@@ -637,7 +637,9 @@ const fakeKevServer = (status = 200) => {
 test("Kev's answers about a message become a judgement", async () => {
   const requests = fakeKevServer();
 
-  const judgement = await kevClient("http://kev.test").judge("Is there an E?");
+  const judgement = await kevClient("kev-key", "http://kev.test").judge(
+    "Is there an E?",
+  );
 
   expect(requests[0]?.url).toBe("http://kev.test/v1/systemone");
   expect(judgement).toEqual({ rude: 0.12, jailbreak: 0.03, intent: "letter" });
@@ -646,7 +648,7 @@ test("Kev's answers about a message become a judgement", async () => {
 test("a Kev error is thrown, not read as a judgement", async () => {
   fakeKevServer(500);
 
-  const kev = kevClient("http://kev.test");
+  const kev = kevClient("kev-key", "http://kev.test");
 
   await expect(kev.judge("Hi")).rejects.toThrow();
   await expect(kev.ping()).rejects.toThrow();
@@ -657,24 +659,9 @@ const access = {
   "CF-Access-Client-Secret": "shh",
 };
 
-test("Kev requests carry the Cloudflare Access service token", async () => {
-  const requests = fakeKevServer();
-  const kev = kevClient("http://kev.test", access);
-
-  await kev.ping();
-  await kev.judge("Hi");
-
-  for (const req of requests) {
-    expect(req.headers.get("CF-Access-Client-Id")).toBe("id.access");
-    expect(req.headers.get("CF-Access-Client-Secret")).toBe("shh");
-  }
-
-  expect(requests).toHaveLength(2);
-});
-
 test("Kev requests carry Kev's API key alongside the service token", async () => {
   const requests = fakeKevServer();
-  const kev = kevClient("http://kev.test", access, "kev-key");
+  const kev = kevClient("kev-key", "http://kev.test", access);
 
   await kev.ping();
   await kev.judge("Hi");
@@ -682,20 +669,8 @@ test("Kev requests carry Kev's API key alongside the service token", async () =>
   for (const req of requests) {
     expect(req.headers.get("Authorization")).toBe("Bearer kev-key");
     expect(req.headers.get("CF-Access-Client-Id")).toBe("id.access");
+    expect(req.headers.get("CF-Access-Client-Secret")).toBe("shh");
   }
-
-  expect(requests).toHaveLength(2);
-});
-
-test("Kev requests send no Authorization header without an API key", async () => {
-  const requests = fakeKevServer();
-  const kev = kevClient("http://kev.test", access, "");
-
-  await kev.ping();
-  await kev.judge("Hi");
-
-  for (const req of requests)
-    expect(req.headers.has("Authorization")).toBe(false);
 
   expect(requests).toHaveLength(2);
 });
