@@ -26,6 +26,9 @@ const kevQuestions = {
   },
 };
 
+// Kev answers in well under a second; any slower and it is treated as down
+const KEV_TIMEOUT_MS = 10_000;
+
 // Kev's System One API (https://github.com/jaredpalmer/kev). Behind the
 // tunnel Kev also wants its own bearer key on top of the Access token.
 export const kevClient = (
@@ -39,7 +42,10 @@ export const kevClient = (
 
   return {
     ping: async () => {
-      const res = await fetch(`${url}/v1/models`, { headers });
+      const res = await fetch(`${url}/v1/models`, {
+        headers,
+        signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
+      });
 
       if (!res.ok) throw new Error(`Kev replied ${res.status}`);
     },
@@ -52,6 +58,7 @@ export const kevClient = (
           model: "kev-latest",
           questions: kevQuestions,
         }),
+        signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
       });
 
       if (!res.ok) throw new Error(`Kev replied ${res.status}`);

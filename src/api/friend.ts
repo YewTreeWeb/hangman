@@ -228,6 +228,10 @@ const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 // The models (or anything else) failed before the Friend picked up
 const noAnswer = () => Response.json({ error: "no-answer" }, { status: 503 });
 
+// The models (or anything else) failed or timed out mid-Call
+const connectionLost = () =>
+  Response.json({ error: "connection-lost" }, { status: 503 });
+
 export const friendHandler = ({
   chat,
   tts,
@@ -365,32 +369,44 @@ export const friendHandler = ({
       } satisfies MessageReply);
     }
 
-    const messages: ChatMessage[] = [
-      ...call.messages,
-      { role: "user", content: input.text },
-    ];
+    const countKey = `messages:${input.callId}`;
 
     // Counted atomically in the store before any model is asked, so messages
     // sent at once can't all read the same count and slip past the limit
-    const messageCount = await store.hit(
-      `messages:${input.callId}`,
-      CALL_TTL_MS,
-    );
+    const messageCount = await store.hit(countKey, CALL_TTL_MS);
 
     if (messageCount > MESSAGE_LIMIT) return notFound();
 
+    // A model that fails or times out loses the connection. The Call stays
+    // open, and the message is given back so the player can send it again.
+    return answer(input.callId, call, input.text, messageCount).catch(
+      async () => {
+        await store.release(countKey);
+
+        return connectionLost();
+      },
+    );
+  };
+
+  // The Friend's reply to the player's message, and the Call saved or ended
+  const answer = async (
+    callId: string,
+    call: CallRecord,
+    text: string,
+    messageCount: number,
+  ) => {
     // ponytail: Kev down mid-Call fails open (no Hang-up, no steering), so an
     // outage doesn't end a Call the player has already spent a Power on
-    const judgement = await kev.judge(input.text).catch(() => undefined);
+    const judgement = await kev.judge(text).catch(() => undefined);
 
     const hangUp = hangUpReason(messageCount, judgement);
 
     const reply = await chat.chat(
-      chatInput(call.messages, input.text, messageCount, hangUp, judgement),
+      chatInput(call.messages, text, messageCount, hangUp, judgement),
     );
 
     if (hangUp) {
-      await store.delete(input.callId);
+      await store.delete(callId);
 
       return Response.json({
         ...(await speak(reply, call.voice)),
@@ -398,9 +414,13 @@ export const friendHandler = ({
       } satisfies MessageReply);
     }
 
-    await store.update(input.callId, {
+    await store.update(callId, {
       ...call,
-      messages: [...messages, { role: "assistant", content: reply }],
+      messages: [
+        ...call.messages,
+        { role: "user", content: text },
+        { role: "assistant", content: reply },
+      ],
       lastActivity: now(),
     });
 

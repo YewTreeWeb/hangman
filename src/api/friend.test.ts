@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, expect, jest, mock, spyOn, test } from "bun:test";
 
 import { fishTts } from "./fishTts";
 import {
@@ -14,7 +14,10 @@ import {
 import { kevClient } from "./kevClient";
 import { ollamaChat } from "./ollamaChat";
 
-afterEach(() => mock.restore());
+afterEach(() => {
+  mock.restore();
+  jest.useRealTimers();
+});
 
 // Replies with a numbered line so each test can tell replies apart
 const fakeChat = () => {
@@ -607,6 +610,67 @@ test("if Kev fails mid-Call, the Friend still replies", async () => {
   expect(await res.json()).toMatchObject({ reply: "Friend line 2" });
 });
 
+// What a model client throws when its AbortSignal.timeout runs out
+const timedOut = async (): Promise<never> => {
+  throw new DOMException("The operation timed out.", "TimeoutError");
+};
+
+test("No Answer when Kev is too slow to answer at Call start", async () => {
+  const { kev, startCall } = setup();
+
+  kev.ping = timedOut;
+
+  const { res, body } = await startCall();
+
+  expect(res.status).toBe(503);
+  expect(body).toEqual({ error: "no-answer" });
+});
+
+test("a slow voice falls back to text only", async () => {
+  spyOn(console, "error").mockImplementation(() => {});
+
+  const { post, startCall } = setup(0, { synthesise: timedOut });
+  const { body } = await startCall();
+
+  const reply = await post("message", { callId: body.callId, text: "Hint?" });
+
+  expect(body).toMatchObject({ reply: "Friend line 1" });
+  expect(body.audio).toBeUndefined();
+  expect(await reply.json()).toEqual({ reply: "Friend line 2" });
+});
+
+test("a message the chat model is too slow to answer is a lost connection, and the Call carries on", async () => {
+  const { chat, post, startCall } = setup();
+  const { body } = await startCall();
+  const answer = chat.chat;
+
+  chat.chat = timedOut;
+  const lost = await post("message", { callId: body.callId, text: "Hint?" });
+
+  chat.chat = answer;
+  const again = await post("message", { callId: body.callId, text: "Hint?" });
+
+  expect(lost.status).toBe(503);
+  expect(await lost.json()).toEqual({ error: "connection-lost" });
+  expect(again.status).toBe(200);
+});
+
+test("a message lost to a slow model doesn't count towards the Message Limit", async () => {
+  const { chat, post, startCall } = setup();
+  const { body } = await startCall();
+  const answer = chat.chat;
+
+  chat.chat = timedOut;
+  await post("message", { callId: body.callId, text: "Hint?" });
+  chat.chat = answer;
+
+  const ninth = await sendMessages(post, body.callId, 9);
+  const tenth = await post("message", { callId: body.callId, text: "Bye?" });
+
+  expect((await ninth.json()).hangUp).toBeUndefined();
+  expect((await tenth.json()).hangUp).toBe("limit");
+});
+
 // Answers like a Kev server and records the requests it gets
 const fakeKevServer = (status = 200) => {
   const requests: Request[] = [];
@@ -698,6 +762,49 @@ test("Kev requests send no Authorization header without an API key", async () =>
     expect(req.headers.has("Authorization")).toBe(false);
 
   expect(requests).toHaveLength(2);
+});
+
+// A server that never answers; the request ends only when its signal aborts
+const neverAnswers = () => {
+  const silent = (_input: RequestInfo | URL, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) =>
+      init?.signal?.addEventListener("abort", () =>
+        reject(init.signal?.reason),
+      ),
+    );
+
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(silent, { preconnect: fetch.preconnect }),
+  );
+
+  jest.useFakeTimers();
+};
+
+// Settles the request once the clock has moved on by ms
+const after = async <T>(ms: number, request: Promise<T>) => {
+  const settled = request.then(
+    () => "answered",
+    (error: Error) => error.name,
+  );
+
+  jest.advanceTimersByTime(ms);
+
+  return settled;
+};
+
+test.each([
+  ["Kev's ping", 10_000, () => kevClient("http://kev.test").ping()],
+  ["Kev's judgement", 10_000, () => kevClient("http://kev.test").judge("Hi")],
+  [
+    "the chat model",
+    20_000,
+    () => ollamaChat("http://llm.test", "llama3.2", access).chat([]),
+  ],
+  ["Fish Audio", 8_000, () => fishTts("key").synthesise("Hi", "voice-1")],
+])("%s is given up on after %i ms", async (_name, limit, request) => {
+  neverAnswers();
+
+  expect(await after(limit, request())).toBe("TimeoutError");
 });
 
 test("Ollama requests carry the Cloudflare Access service token", async () => {

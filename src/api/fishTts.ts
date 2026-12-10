@@ -13,6 +13,10 @@ const refusal = async (res: Response) => {
   }
 };
 
+// The voice is optional, so it gets the shortest timeout: a slow voice
+// falls back to text only rather than holding up the reply
+const TTS_TIMEOUT_MS = 8_000;
+
 /**
  * Fish Audio cloud TTS. The key is only ever sent to Fish Audio, never to the
  * client. The model goes in a header; s3-pro-free costs no API credit, which
@@ -33,6 +37,7 @@ export const fishTts = (
         model,
       },
       body: JSON.stringify({ text, reference_id: voice, format: "mp3" }),
+      signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
     });
 
     if (!res.ok)
