@@ -1,10 +1,13 @@
 import { accessHeaders } from "./cloudflareAccess";
 import type { ChatClient } from "./friend";
 
+// The chat model the Friend runs on unless OLLAMA_MODEL names another
+export const defaultOllamaModel = "llama3.2";
+
 // Ollama's /api/chat, non-streaming
 export const ollamaChat = (
   url = Bun.env.OLLAMA_URL ?? "http://localhost:11434",
-  model = Bun.env.OLLAMA_MODEL ?? "llama3.2",
+  model = Bun.env.OLLAMA_MODEL || defaultOllamaModel,
   headers = accessHeaders(),
 ): ChatClient => ({
   chat: async (messages) => {

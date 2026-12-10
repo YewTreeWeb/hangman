@@ -4,6 +4,7 @@
 import { RedisClient } from "bun";
 
 import { accessHeaders } from "../src/api/cloudflareAccess";
+import { defaultOllamaModel } from "../src/api/ollamaChat";
 
 type Env = Partial<Record<string, string>>;
 
@@ -56,8 +57,8 @@ export const main = async (
 
   const { KEV_URL, KEV_API_KEY, OLLAMA_URL, REDIS_URL } = env;
 
-  const server = env.SMOKE_URL ?? "http://localhost:3000";
-  const model = env.OLLAMA_MODEL ?? "llama3.2";
+  const server = env.SMOKE_URL || "http://localhost:3000";
+  const model = env.OLLAMA_MODEL || defaultOllamaModel;
   const access = accessHeaders(env);
   const redis = connectRedis(REDIS_URL);
 
