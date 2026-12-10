@@ -4,11 +4,12 @@
  * Not part of `bun test`, and it spends Fish Audio credits and one of the
  * five Calls per IP per hour.
  *
- *   bun run dev          # in one terminal, with the real .env
+ *   bun run dev          # in one terminal
  *   bun run smoke:friend # in another, from the same directory
  *
- * Reads the same .env as the server. Required: KEV_URL, OLLAMA_URL,
- * FISH_API_KEY, REDIS_URL, CALL_TOKEN_SECRET. Optional: OLLAMA_MODEL
+ * Both scripts load env through varlock (.env.schema plus .env.local).
+ * Required: KEV_URL, KEV_API_KEY, OLLAMA_URL, FISH_API_KEY, REDIS_URL,
+ * CALL_TOKEN_SECRET. Optional: OLLAMA_MODEL
  * (default llama3.2), CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET (the
  * Cloudflare Access service token, needed for the tunnel hostnames), and
  * SMOKE_URL for the running server (default http://localhost:3000).
@@ -22,6 +23,7 @@ type Env = Partial<Record<string, string>>;
 
 const required = [
   "KEV_URL",
+  "KEV_API_KEY",
   "OLLAMA_URL",
   "FISH_API_KEY",
   "REDIS_URL",
@@ -41,13 +43,16 @@ const main = async (env: Env) => {
 
   if (missing.length > 0) {
     console.error(
-      `Missing env: ${missing.join(", ")}. Set them in .env (see #4).`,
+      `Missing env: ${missing.join(", ")}. Set them in .env.local (see #4).`,
     );
     process.exit(1);
   }
 
   // SAFETY: missingEnv just checked every required name is set
-  const { KEV_URL, OLLAMA_URL, REDIS_URL } = env as Record<string, string>;
+  const { KEV_URL, KEV_API_KEY, OLLAMA_URL, REDIS_URL } = env as Record<
+    string,
+    string
+  >;
 
   const server = env.SMOKE_URL ?? "http://localhost:3000";
   const model = env.OLLAMA_MODEL ?? "llama3.2";
@@ -79,11 +84,24 @@ const main = async (env: Env) => {
       "Kev reachable",
       async () => {
         await expectOk(
-          await fetch(`${KEV_URL}/v1/models`, { headers: access }),
+          await fetch(`${KEV_URL}/v1/models`, {
+            headers: { ...access, Authorization: `Bearer ${KEV_API_KEY}` },
+          }),
           "Kev",
         );
 
         return KEV_URL;
+      },
+    ],
+    [
+      "Kev refuses a request without its API key",
+      async () => {
+        const res = await fetch(`${KEV_URL}/v1/models`, { headers: access });
+
+        if (res.status !== 401)
+          throw new Error(`Kev replied ${res.status}, expected 401`);
+
+        return "401";
       },
     ],
     [
