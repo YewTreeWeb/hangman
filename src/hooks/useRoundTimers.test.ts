@@ -38,7 +38,7 @@ test("auto-close fires once after the delay while open", () => {
   jest.useFakeTimers();
   let closed = 0;
 
-  renderHook(() => useAutoClose(true, () => closed++, 3000));
+  renderHook(() => useAutoClose(true, () => closed++));
   act(() => jest.advanceTimersByTime(2999));
   expect(closed).toBe(0);
 

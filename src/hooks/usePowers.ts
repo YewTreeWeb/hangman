@@ -158,7 +158,7 @@ function useShields() {
   const [superShield, setSuperShield] = useState(false);
   const [showShield, setShowShield] = useState(false);
 
-  useAutoClose(showShield, () => setShowShield(false), 3000);
+  useAutoClose(showShield, () => setShowShield(false));
 
   const raise = (activate: (on: boolean) => void) => {
     activate(true);

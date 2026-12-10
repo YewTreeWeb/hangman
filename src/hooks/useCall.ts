@@ -85,7 +85,7 @@ export function useCall(difficulty: LevelKey) {
 
   const voice = useFriendVoice();
 
-  useAutoClose(friendHungUp, () => close(true), HANG_UP_LINGER_MS);
+  useAutoClose(friendHungUp, () => close(true));
 
   const say = (line: CallLine) => setTranscript((prev) => [...prev, line]);
 
@@ -172,13 +172,11 @@ export function useCall(difficulty: LevelKey) {
   };
 }
 
-const HANG_UP_LINGER_MS = 3000;
-
 // The No Answer notice, which closes on its own after a moment
 function useNoAnswer() {
   const [showing, setShowing] = useState(false);
 
-  useAutoClose(showing, () => setShowing(false), 3000);
+  useAutoClose(showing, () => setShowing(false));
 
   return { showing, show: () => setShowing(true) };
 }
