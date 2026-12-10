@@ -23,6 +23,7 @@ const fakeRedis = () => {
       values.delete(key);
       ttls.delete(key);
     },
+    ping: async () => "PONG",
     get: async (key: string) => values.get(key) ?? null,
     // Understands the options the store uses: PX <ms>, NX, XX and KEEPTTL
     set: async (key: string, value: string, ...options: string[]) => {

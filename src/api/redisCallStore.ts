@@ -2,6 +2,7 @@ import { CALL_TTL_MS, type CallRecord, type CallStore } from "./friend";
 
 // The RedisClient methods used here, without its overloads, so tests can fake it
 type Redis = {
+  ping: () => Promise<string>;
   get: (key: string) => Promise<string | null>;
   set: (
     key: string,
@@ -22,6 +23,9 @@ type Redis = {
 // touch() writes lastActivity to its own active: key, so it never overwrites
 // an exchange saved at the same time; get() takes the later time.
 export const redisCallStore = (redis: Redis): CallStore => ({
+  ping: async () => {
+    await redis.ping();
+  },
   get: async (callId) => {
     const [json, active] = await Promise.all([
       redis.get(`call:${callId}`),

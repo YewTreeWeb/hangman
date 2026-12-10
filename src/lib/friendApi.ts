@@ -17,6 +17,12 @@ export const MAX_MESSAGE_CHARS = 200;
 // The Friend has already gone, so no model call (and no credits) is spent
 export const IDLE_LINE = "Hello? Are you still there? I'll let you go. Bye!";
 
+// Whether Phone a Friend can work right now; the game hides it when not
+export const FRIEND_STATUS_PATH = "/api/friend/status";
+
+// 200 from GET FRIEND_STATUS_PATH
+export type StatusReply = { available: boolean };
+
 export type HangUpReason = "limit" | "idle" | "rude" | "jailbreak";
 
 // 200 from POST /api/friend/start; no audio when TTS fails

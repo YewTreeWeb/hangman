@@ -5,7 +5,7 @@ import { RedisClient } from "bun";
 
 import { accessHeaders } from "../src/api/cloudflareAccess";
 import { kevClient } from "../src/api/kevClient";
-import { defaultOllamaModel } from "../src/api/ollamaChat";
+import { defaultOllamaModel, ollamaChat } from "../src/api/ollamaChat";
 
 type Env = Partial<Record<string, string>>;
 
@@ -106,18 +106,7 @@ export const main = async (
     [
       "Ollama serves the chat model",
       async () => {
-        const res = await fetch(`${OLLAMA_URL}/api/tags`, { headers: access });
-
-        await expectOk(res, "Ollama");
-
-        const { models }: { models: { name: string }[] } = await res.json();
-
-        if (
-          !models.some(({ name }) => name.split(":")[0] === model.split(":")[0])
-        )
-          throw new Error(
-            `${model} not pulled (have ${models.map(({ name }) => name).join(", ")})`,
-          );
+        await ollamaChat(OLLAMA_URL, model, access, fetch).ping();
 
         return model;
       },

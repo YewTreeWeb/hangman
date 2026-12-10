@@ -1,4 +1,5 @@
 import {
+  FRIEND_STATUS_PATH,
   FRIEND_TIMEOUT_MS,
   type HangUpReason,
   IDLE_LINE,
@@ -6,6 +7,7 @@ import {
   MAX_MESSAGE_CHARS,
   type MessageReply,
   type StartReply,
+  type StatusReply,
 } from "@/lib/friendApi";
 
 import { signCallToken, verifyCallToken } from "./callToken";
@@ -22,6 +24,8 @@ export type ChatMessage = {
 };
 
 export type ChatClient = {
+  // Throws when the chat model can't be reached or isn't there to answer
+  ping: () => Promise<void>;
   chat: (messages: ChatMessage[]) => Promise<string>;
 };
 
@@ -52,6 +56,8 @@ export type KevClient = {
 const MESSAGE_LIMIT = 10;
 
 export type CallStore = {
+  // Throws when the store can't be reached
+  ping: () => Promise<void>;
   get: (callId: string) => Promise<CallRecord | undefined>;
   set: (callId: string, call: CallRecord) => Promise<void>;
   // Writes only while the Call still exists, so a reply that lands after a
@@ -98,6 +104,9 @@ const CALLS_PER_IP = 5;
 
 const RATE_WINDOW_MS = 60 * 60_000;
 
+// How long a status check is reused, so page loads don't each ping Rindr
+const STATUS_CACHE_MS = 30_000;
+
 // The Friend's voices: Fish Audio official English voices, chosen in #12
 export const voices = [
   { id: "933563129e564b19a115bedd57b7406a", name: "Sarah" },
@@ -118,6 +127,7 @@ export const memoryCallStore = (now: () => number = Date.now): CallStore => {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
   return {
+    ping: async () => {},
     get: async (callId) => calls.get(callId),
     set: async (callId, call) => {
       calls.set(callId, call);
@@ -486,6 +496,27 @@ export const friendHandler = ({
     return messageCount >= MESSAGE_LIMIT ? "limit" : undefined;
   };
 
+  let checked: { at: number; available: Promise<boolean> } | undefined;
+
+  // Whether a Call could work: Kev, the chat model and the store all answer.
+  // The voice isn't checked, since a Call carries on as text only without it.
+  const status = async () => {
+    if (!checked || now() - checked.at >= STATUS_CACHE_MS)
+      checked = {
+        at: now(),
+        available: Promise.resolve()
+          .then(() => Promise.all([kev.ping(), chat.ping(), store.ping()]))
+          .then(
+            () => true,
+            () => false,
+          ),
+      };
+
+    return Response.json({
+      available: await checked.available,
+    } satisfies StatusReply);
+  };
+
   const isIdle = (call: CallRecord) => now() - call.lastActivity >= IDLE_MS;
 
   // The mic started or stopped listening: the player is still on the Call
@@ -521,6 +552,7 @@ export const friendHandler = ({
       POST: (req: Request, server?: ClientAddress) =>
         start(req, server).catch(noAnswer),
     },
+    [FRIEND_STATUS_PATH]: { GET: status },
     // Anything else failing mid-Call (the store, say) is a lost connection,
     // not a bare 500 the Call dialog can't read
     "/api/friend/message": {

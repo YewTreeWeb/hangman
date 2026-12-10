@@ -193,7 +193,7 @@ const failures: [string, number, (world: World) => void, string][] = [
         Response.json({ models: [{ name: "mistral:7b" }] }),
       );
     },
-    "llama3.2 not pulled (have mistral:7b)",
+    "llama3.2 is not pulled (have mistral:7b)",
   ],
   [
     "Redis reachable",

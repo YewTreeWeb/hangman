@@ -1,5 +1,7 @@
 import { afterEach, expect, jest, mock, spyOn, test } from "bun:test";
 
+import { FRIEND_STATUS_PATH } from "@/lib/friendApi";
+
 import { fishTts } from "./fishTts";
 import {
   type ChatMessage,
@@ -24,14 +26,20 @@ afterEach(() => {
 const fakeChat = () => {
   const seen: ChatMessage[][] = [];
 
-  return {
+  const chat = {
     seen,
+    pings: 0,
+    ping: async () => {
+      chat.pings++;
+    },
     chat: async (messages: ChatMessage[]) => {
       seen.push(messages);
 
       return `Friend line ${seen.length}`;
     },
   };
+
+  return chat;
 };
 
 // A polite player asking for a hint, unless a test swaps the judgement
@@ -105,9 +113,16 @@ const setup = (
     const path = new URL(req.url).pathname;
     const route = Object.entries(routes).find(([key]) => key === path)?.[1];
 
-    if (!route) throw new Error(`No route for ${path}`);
+    if (!route || !("POST" in route)) throw new Error(`No route for ${path}`);
 
     return route.POST(req, { requestIP: () => ({ address: ip }) });
+  };
+
+  // Whether Phone a Friend can work right now, as GET /api/friend/status says
+  const available = async () => {
+    const res = await routes[FRIEND_STATUS_PATH].GET();
+
+    return (await res.json()).available;
   };
 
   const post = (
@@ -139,7 +154,7 @@ const setup = (
     time += ms;
   };
 
-  return { chat, handle, kev, post, startCall, wait };
+  return { available, chat, handle, kev, post, startCall, wait };
 };
 
 test("starting a Call returns a Friend from the voice list and their opening line", async () => {
@@ -717,6 +732,43 @@ test("without Kev's key, Phone a Friend is No Answer", async () => {
   expect(body).toEqual({ error: "no-answer" });
 });
 
+test("Phone a Friend is available when Kev, the chat model and the Call store all answer", async () => {
+  const { available } = setup(0, brokenTts);
+
+  // The voice isn't checked: a Call without it carries on as text only
+  expect(await available()).toBe(true);
+});
+
+const down = async () => {
+  throw new Error("connection refused");
+};
+
+test.each<[string, Partial<FriendDeps>]>([
+  ["Kev has no key", { kev: kevWithoutKey }],
+  ["Kev is down", { kev: { ping: down, judge: down } }],
+  ["the chat model is down", { chat: { ping: down, chat: down } }],
+  ["the Call store is down", { store: { ...memoryCallStore(), ping: down } }],
+])("Phone a Friend is unavailable when %s", async (_, deps) => {
+  const { available } = setup(0, fakeTts, deps);
+
+  expect(await available()).toBe(false);
+});
+
+test("the status is checked at most every 30 seconds", async () => {
+  const { available, chat, wait } = setup();
+
+  await available();
+  wait(29_999);
+  await available();
+
+  expect(chat.pings).toBe(1);
+
+  chat.ping = down;
+  wait(1);
+
+  expect(await available()).toBe(false);
+});
+
 test("if Kev fails mid-Call, the Friend still replies", async () => {
   const { kev, post, startCall } = setup();
   const { body } = await startCall();
@@ -903,6 +955,11 @@ test.each<[string, number, ModelRequest]>([
     20_000,
     () => ollamaChat("http://llm.test", "llama3.2", access).chat([]),
   ],
+  [
+    "the chat model's ping",
+    20_000,
+    () => ollamaChat("http://llm.test", "llama3.2", access).ping(),
+  ],
   ["Fish Audio", 8_000, () => fishTts("key").synthesise("Hi", "voice-1")],
 ])("%s is given up on after %i ms", async (_name, limit, request) => {
   neverAnswers();
@@ -927,6 +984,20 @@ test("Ollama requests carry the Cloudflare Access service token", async () => {
 
   expect(requests[0]?.headers.get("CF-Access-Client-Id")).toBe("id.access");
   expect(requests[0]?.headers.get("CF-Access-Client-Secret")).toBe("shh");
+});
+
+// Ollama with these models pulled, answering /api/tags
+const pulled = (...names: string[]) =>
+  ollamaChat("http://llm.test", "llama3.2", access, async () =>
+    Response.json({ models: names.map((name) => ({ name })) }),
+  );
+
+test("the chat model counts as reachable only once it is pulled", async () => {
+  await pulled("llama3.2:latest").ping();
+
+  await expect(pulled("qwen3:4b").ping()).rejects.toThrow(
+    "llama3.2 is not pulled (have qwen3:4b)",
+  );
 });
 
 test("a forged Call token is refused", async () => {
@@ -1105,10 +1176,6 @@ test("when the Call store is down, every operation answers with the error the Ca
   const store = memoryCallStore();
   const { post, startCall } = setup(0, fakeTts, { store });
   const { body } = await startCall();
-
-  const down = async () => {
-    throw new Error("Redis is down");
-  };
 
   store.get = down;
   store.hit = down;
