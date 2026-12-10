@@ -780,8 +780,11 @@ const neverAnswers = () => {
   jest.useFakeTimers();
 };
 
+// A request to Kev, the chat model or Fish Audio
+type ModelRequest = () => Promise<void | string | Judgement | Uint8Array>;
+
 // Settles the request once the clock has moved on by ms
-const after = async <T>(ms: number, request: Promise<T>) => {
+const after = async (ms: number, request: ReturnType<ModelRequest>) => {
   const settled = request.then(
     () => "answered",
     (error: Error) => error.name,
@@ -792,7 +795,7 @@ const after = async <T>(ms: number, request: Promise<T>) => {
   return settled;
 };
 
-test.each([
+test.each<[string, number, ModelRequest]>([
   ["Kev's ping", 10_000, () => kevClient("http://kev.test").ping()],
   ["Kev's judgement", 10_000, () => kevClient("http://kev.test").judge("Hi")],
   [

@@ -11,6 +11,7 @@ import {
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { useGameStore, useUserStore } from "@/store/gameStore";
+import type { CallLine } from "@/types/game-types";
 
 import { usePowers } from "./usePowers";
 
@@ -216,18 +217,19 @@ const phoneAFriend = (result: { current: ReturnType<typeof usePowers> }) => {
 // Answers each Friend API request the way the server would
 const fakeFriendApi = (
   start: () => Promise<Response>,
-  message = async () => Response.json({ reply: "It purrs." }),
+  message = async (_init?: RequestInit) =>
+    Response.json({ reply: "It purrs." }),
 ) => {
   const paths: string[] = [];
 
-  const respond = async (input: RequestInfo | URL) => {
+  const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
 
     paths.push(path);
 
     if (path.endsWith("/start")) return start();
 
-    if (path.endsWith("/message")) return message();
+    if (path.endsWith("/message")) return message(init);
 
     return Response.json({ ended: true });
   };
@@ -293,9 +295,14 @@ test("the player's message and the Friend's reply join the transcript", async ()
   ]);
 });
 
-test("a reply that doesn't arrive is explained in the transcript and the Call stays open", async () => {
+const connectionLost: CallLine = {
+  from: "notice",
+  text: "Connection lost. Try sending that again.",
+};
+
+test("a reply that doesn't arrive shows Connection lost and the Call stays open", async () => {
   fakeFriendApi(answered, async () =>
-    Response.json({ error: "oops" }, { status: 500 }),
+    Response.json({ error: "connection-lost" }, { status: 503 }),
   );
 
   const { result } = startCall();
@@ -303,10 +310,100 @@ test("a reply that doesn't arrive is explained in the transcript and the Call st
   await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
   await act(() => result.current.sendCallMessage("Does it bark?"));
 
-  expect(result.current.call.transcript).toHaveLength(3);
-  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
-  expect(result.current.call.transcript.at(-1)?.text).not.toBe("");
+  expect(result.current.call.transcript).toEqual([
+    { from: "friend", text: "Hiya!" },
+    { from: "player", text: "Does it bark?" },
+    connectionLost,
+  ]);
   expect(result.current.call.open).toBe(true);
+  expect(result.current.call.waiting).toBe(false);
+});
+
+test("the Call is waiting from the player's message until the Friend replies", async () => {
+  let reply = (_res: Response) => {};
+
+  fakeFriendApi(
+    answered,
+    () =>
+      new Promise((resolve) => {
+        reply = resolve;
+      }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  expect(result.current.call.waiting).toBe(false);
+
+  let sent = Promise.resolve();
+  act(() => {
+    sent = result.current.sendCallMessage("Does it bark?");
+  });
+
+  expect(result.current.call.waiting).toBe(true);
+
+  await act(async () => {
+    reply(Response.json({ reply: "It purrs." }));
+    await sent;
+  });
+
+  expect(result.current.call.waiting).toBe(false);
+});
+
+// Answers the start, then never answers a message until its signal aborts
+const messagesNeverAnswered = () =>
+  fakeFriendApi(answered, (init?: RequestInit) => {
+    const signal = init?.signal;
+
+    return new Promise((_resolve, reject) =>
+      signal?.addEventListener("abort", () => reject(signal.reason)),
+    );
+  });
+
+test("a reply that takes 45 seconds is given up on as Connection lost, not an idle Hang-up", async () => {
+  messagesNeverAnswered();
+
+  const { result } = await startCallOnFakeTimers();
+
+  act(() => {
+    void result.current.sendCallMessage("Does it bark?");
+  });
+  await act(async () => jest.advanceTimersByTime(45_000));
+
+  expect(result.current.call.transcript.at(-1)).toEqual(connectionLost);
+  expect(result.current.call.open).toBe(true);
+  // The idle wait is paused while the Friend thinks, so this is no Hang-up
+  expect(result.current.call.ended).toBe(false);
+});
+
+test("a reply that lands after the player hangs up is ignored", async () => {
+  let reply = (_res: Response) => {};
+
+  fakeFriendApi(
+    answered,
+    () =>
+      new Promise((resolve) => {
+        reply = resolve;
+      }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+
+  let sent = Promise.resolve();
+  act(() => {
+    sent = result.current.sendCallMessage("Does it bark?");
+  });
+  act(() => result.current.hangUp());
+
+  await act(async () => {
+    reply(Response.json({ reply: "It purrs." }));
+    await sent;
+  });
+
+  expect(result.current.call.transcript.at(-1)?.text).toBe("Does it bark?");
+  expect(result.current.call.waiting).toBe(false);
 });
 
 test("hanging up closes the Call, resumes the timer and keeps the Power used", async () => {

@@ -1,8 +1,15 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 
 import type { ShieldKind } from "@/components/gameBoard";
 import { useAutoClose } from "@/hooks/useRoundTimers";
 import {
+  FRIEND_TIMEOUT_MS,
   IDLE_LINE,
   IDLE_MS,
   type MessageReply,
@@ -220,6 +227,7 @@ const postFriend = async <Reply>(
   const res = await fetch(`/api/friend/${operation}`, {
     method: "POST",
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(FRIEND_TIMEOUT_MS),
   });
 
   if (!res.ok) throw new Error(`Friend API ${operation} failed: ${res.status}`);
@@ -268,11 +276,9 @@ function useCall(difficulty: LevelKey) {
   const [friend, setFriend] = useState("");
   const [callId, setCallId] = useState("");
   const [transcript, setTranscript] = useState<CallLine[]>([]);
-  const [noAnswer, setNoAnswer] = useState(false);
+  const noAnswer = useNoAnswer();
   // The mic is recording; the player is talking, so the Call isn't idle
   const [recording, setRecording] = useState(false);
-
-  useAutoClose(noAnswer, () => setNoAnswer(false), 3000);
 
   // Bumped on every start and Hang-up so a late answer can tell it is stale
   const attempt = useRef(0);
@@ -284,8 +290,16 @@ function useCall(difficulty: LevelKey) {
 
   useAutoClose(friendHungUp, () => close(true), HANG_UP_LINGER_MS);
 
+  const say = (line: CallLine) => setTranscript((prev) => [...prev, line]);
+
+  const message = useCallMessage(attempt, {
+    say,
+    play: voice.play,
+    hangUp: () => setFriendHungUp(true),
+  });
+
   useIdleHangUp(
-    open && callId !== "" && !friendHungUp && !recording,
+    open && callId !== "" && !friendHungUp && !recording && !message.waiting,
     transcript.length,
     () => {
       hangUpOn(callId);
@@ -294,14 +308,13 @@ function useCall(difficulty: LevelKey) {
     },
   );
 
-  const say = (line: CallLine) => setTranscript((prev) => [...prev, line]);
-
   const close = (answered: boolean) => {
     attempt.current += 1;
     voice.stop();
     setOpen(false);
     setFriendHungUp(false);
     setRecording(false);
+    message.stopWaiting();
     setRound({ timerPaused: false });
 
     if (!answered) cancelPower("Phone a Friend");
@@ -337,23 +350,8 @@ function useCall(difficulty: LevelKey) {
       if (attempt.current !== thisAttempt) return;
 
       close(false);
-      setNoAnswer(true);
+      noAnswer.show();
     }
-  };
-
-  const sendCallMessage = async (text: string) => {
-    say({ from: "player", text });
-
-    const { reply, audio, hangUp }: MessageReply =
-      await postFriend<MessageReply>("message", { callId, text }).catch(() => ({
-        reply: LOST_REPLY_LINE,
-      }));
-
-    say({ from: "friend", text: reply });
-
-    voice.play(audio);
-
-    if (hangUp) setFriendHungUp(true);
   };
 
   const hangUp = () => {
@@ -363,9 +361,17 @@ function useCall(difficulty: LevelKey) {
   };
 
   return {
-    call: { open, friend, callId, transcript, noAnswer, ended: friendHungUp },
+    call: {
+      open,
+      friend,
+      callId,
+      transcript,
+      noAnswer: noAnswer.showing,
+      ended: friendHungUp,
+      waiting: message.waiting,
+    },
     startCall,
-    sendCallMessage,
+    sendCallMessage: (text: string) => message.send(callId, text),
     hangUp,
     setRecording,
   };
@@ -373,8 +379,63 @@ function useCall(difficulty: LevelKey) {
 
 const HANG_UP_LINGER_MS = 3000;
 
-// Shown when a reply fails to arrive; the Call stays open so they can retry
-const LOST_REPLY_LINE = "Sorry, you're breaking up. Can you say that again?";
+// The No Answer notice, which closes on its own after a moment
+function useNoAnswer() {
+  const [showing, setShowing] = useState(false);
+
+  useAutoClose(showing, () => setShowing(false), 3000);
+
+  return { showing, show: () => setShowing(true) };
+}
+
+// Shown when a reply fails or times out; the Call stays open so they can retry
+const CONNECTION_LOST: CallLine = {
+  from: "notice",
+  text: "Connection lost. Try sending that again.",
+};
+
+type CallSide = {
+  say: (line: CallLine) => void;
+  play: (audio?: string) => void;
+  hangUp: () => void;
+};
+
+/**
+ * One message to the Friend and their reply, and whether the player is still
+ * waiting on it. A reply that fails or times out is a lost connection.
+ */
+function useCallMessage(
+  attempt: RefObject<number>,
+  { say, play, hangUp }: CallSide,
+) {
+  const [waiting, setWaiting] = useState(false);
+
+  const send = async (callId: string, text: string) => {
+    const thisAttempt = attempt.current;
+
+    say({ from: "player", text });
+    setWaiting(true);
+
+    const answer = await postFriend<MessageReply>("message", {
+      callId,
+      text,
+    }).catch(() => undefined);
+
+    // The player hung up while the Friend was thinking
+    if (attempt.current !== thisAttempt) return;
+
+    setWaiting(false);
+
+    if (!answer) return say(CONNECTION_LOST);
+
+    say({ from: "friend", text: answer.reply });
+    play(answer.audio);
+
+    if (answer.hangUp) hangUp();
+  };
+
+  return { waiting, send, stopWaiting: () => setWaiting(false) };
+}
 
 // Fires after IDLE_MS with no new activity while watching
 function useIdleHangUp(

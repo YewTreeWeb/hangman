@@ -21,6 +21,7 @@ export type PowerTypes = {
 };
 
 // One line of a Phone a Friend Call transcript
-export type CallLine = { from: "friend" | "player"; text: string };
+// A notice comes from the game, not either side of the Call
+export type CallLine = { from: "friend" | "player" | "notice"; text: string };
 
 export type Shields = { shield: boolean; superShield: boolean };

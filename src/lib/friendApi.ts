@@ -6,6 +6,11 @@
 // A Call with no player message for this long gets an idle Hang-up
 export const IDLE_MS = 45_000;
 
+// How long the browser waits on the Friend API. Longer than the server's
+// slowest path (Kev 10 s, chat model 20 s, then Fish TTS 8 s), so the server
+// gives up and answers first whenever it can.
+export const FRIEND_TIMEOUT_MS = 45_000;
+
 // Keeps prompts small and cheap; the Call input has the same maxLength
 export const MAX_MESSAGE_CHARS = 200;
 

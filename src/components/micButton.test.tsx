@@ -97,3 +97,24 @@ test("ending the Call mid-sentence turns the mic off and sends nothing", async (
   expect(FakeRecognition.aborted).toBe(1);
   expect(sent).toEqual([]);
 });
+
+test("a disabled mic can't be pressed", () => {
+  canRecognise();
+  render(<MicButton onText={() => {}} disabled />);
+
+  expect(mic()?.hasAttribute("disabled")).toBe(true);
+});
+
+test("disabling the mic mid-sentence turns it off and sends nothing", async () => {
+  canRecognise();
+  const sent: string[] = [];
+  const onText = (text: string) => sent.push(text);
+  const view = render(<MicButton onText={onText} />);
+
+  await click();
+  view.rerender(<MicButton onText={onText} disabled />);
+
+  expect(FakeRecognition.aborted).toBe(1);
+  expect(mic()?.getAttribute("aria-pressed")).toBe("false");
+  expect(sent).toEqual([]);
+});

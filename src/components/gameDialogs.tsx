@@ -381,6 +381,13 @@ export function FailedPowerDialog({
   );
 }
 
+// Friend left, player right, and the game's own notices centred between them
+const lineStyle: Record<CallLine["from"], string> = {
+  friend: "self-start bg-sky-100 dark:bg-sky-900",
+  player: "self-end bg-gray-100 dark:bg-gray-800",
+  notice: "self-center text-red-600 italic dark:text-red-400",
+};
+
 type CallDialogProps = {
   open: boolean;
   // Empty until the Friend answers
@@ -393,6 +400,8 @@ type CallDialogProps = {
   onRecording?: (on: boolean) => void;
   // The Friend has hung up; their last line shows briefly before the Call closes
   ended: boolean;
+  // The player's message is on its way and the Friend hasn't replied yet
+  waiting: boolean;
 };
 
 export function CallDialog({
@@ -404,9 +413,12 @@ export function CallDialog({
   onHangUp,
   onRecording,
   ended,
+  waiting,
 }: CallDialogProps) {
   const [draft, setDraft] = useState("");
-  const canSend = friend !== "" && !ended;
+  const canType = friend !== "" && !ended;
+  // The player can type ahead while the Friend thinks, but not send
+  const canSend = canType && !waiting;
 
   return (
     <Dialog open={open}>
@@ -432,15 +444,16 @@ export function CallDialog({
               key={i}
               className={cn(
                 "max-w-4/5 rounded-md px-3 py-2",
-                line.from === "friend"
-                  ? "self-start bg-sky-100 dark:bg-sky-900"
-                  : "self-end bg-gray-100 dark:bg-gray-800",
+                lineStyle[line.from],
               )}
             >
               {line.text}
             </li>
           ))}
         </ol>
+        <p role="status" className="min-h-5 text-sm text-gray-500 italic">
+          {waiting && `${friend} is thinking…`}
+        </p>
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -448,7 +461,7 @@ export function CallDialog({
 
             const text = draft.trim();
 
-            if (!text) return;
+            if (!text || !canSend) return;
 
             onSend(text);
             setDraft("");
@@ -458,12 +471,17 @@ export function CallDialog({
             aria-label="Message"
             className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
             maxLength={MAX_MESSAGE_CHARS}
-            disabled={!canSend}
+            disabled={!canType}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
           {callId && !ended && (
-            <MicButton key={callId} onText={onSend} onListening={onRecording} />
+            <MicButton
+              key={callId}
+              onText={onSend}
+              onListening={onRecording}
+              disabled={waiting}
+            />
           )}
           <Button type="submit" disabled={!canSend}>
             Send

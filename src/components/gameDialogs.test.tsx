@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { useGuess } from "@/hooks/useGuess";
 import { useGameStore } from "@/store/gameStore";
+import type { CallLine } from "@/types/game-types";
 
 import {
   BombDialog,
@@ -236,7 +237,12 @@ describe("bomb dialog", () => {
 });
 
 describe("call dialog", () => {
-  const renderCall = (friend = "Ellie", ended = false) => {
+  const renderCall = (
+    friend = "Ellie",
+    ended = false,
+    waiting = false,
+    more: CallLine[] = [],
+  ) => {
     const sent: string[] = [];
     const hungUp: boolean[] = [];
 
@@ -250,12 +256,14 @@ describe("call dialog", () => {
             ? [
                 { from: "friend", text: "Hiya!" },
                 { from: "player", text: "Does it bark?" },
+                ...more,
               ]
             : []
         }
         onSend={(text) => sent.push(text)}
         onHangUp={() => hungUp.push(true)}
         ended={ended}
+        waiting={waiting}
       />,
     );
 
@@ -340,6 +348,41 @@ describe("call dialog", () => {
       screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled,
     ).toBe(true);
     expect(screen.queryByRole("button", { name: "Speak" })).toBeNull();
+  });
+
+  test("while the Friend thinks, says so and won't take another message", () => {
+    Object.defineProperty(window, "SpeechRecognition", {
+      value: class {},
+      configurable: true,
+    });
+
+    renderCall("Ellie", false, true);
+    Reflect.deleteProperty(window, "SpeechRecognition");
+
+    expect(screen.getByRole("status").textContent).toBe("Ellie is thinking…");
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled,
+    ).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Speak" }).disabled,
+    ).toBe(true);
+    expect(messageBox().disabled).toBe(false);
+  });
+
+  test("the thinking notice is gone once the Friend replies", () => {
+    renderCall();
+
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  test("shows a Connection lost notice in the transcript", () => {
+    renderCall("Ellie", false, false, [
+      { from: "notice", text: "Connection lost. Try sending that again." },
+    ]);
+
+    expect(
+      screen.getByText("Connection lost. Try sending that again."),
+    ).toBeDefined();
   });
 
   test("shows ringing until the Friend answers", () => {
