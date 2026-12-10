@@ -24,47 +24,11 @@ declare global {
   }
 }
 
-type Engine = "fish" | "web-speech" | "none";
-
 const speechRecognition = () =>
   window.SpeechRecognition ?? window.webkitSpeechRecognition;
 
-const fallbackEngine = (): Engine =>
-  speechRecognition() ? "web-speech" : "none";
-
-const firstEngine = (): Engine =>
-  "MediaRecorder" in window && "mediaDevices" in navigator
-    ? "fish"
-    : fallbackEngine();
-
-const transcribe = async (callId: string, audio: Blob) => {
-  const form = new FormData();
-
-  form.append("callId", callId);
-  form.append("audio", audio);
-
-  const res = await fetch("/api/friend/transcribe", {
-    method: "POST",
-    body: form,
-  });
-
-  if (!res.ok) throw new Error(`Transcribe failed: ${res.status}`);
-
-  const body: { text: string } = await res.json();
-
-  return body.text;
-};
-
-/**
- * Speech input for one Call. Records for Fish ASR on the server; after any
- * ASR failure it uses the browser's Web Speech for the rest of the Call, and
- * with neither it reports itself unavailable.
- */
-function useSpeechInput(
-  callId: string,
-  { onText, onListening, onMissed }: Required<Omit<MicButtonProps, "callId">>,
-) {
-  const [engine, setEngine] = useState(firstEngine);
+/** Speech input for one Call through the browser's Web Speech. */
+function useSpeechInput({ onText, onListening }: Required<MicButtonProps>) {
   const [listening, setListening] = useState(false);
 
   const reportListening = useEffectEvent(onListening);
@@ -83,41 +47,6 @@ function useSpeechInput(
     const words = text.trim();
 
     if (words) onText(words);
-  };
-
-  const fallBack = () => {
-    setListening(false);
-    setEngine(fallbackEngine());
-  };
-
-  const record = async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const recorder = new MediaRecorder(stream);
-    const chunks: Blob[] = [];
-
-    const micOff = () => stream.getTracks().forEach((track) => track.stop());
-
-    recorder.ondataavailable = (event) => chunks.push(event.data);
-    recorder.onstop = () => {
-      micOff();
-      setListening(false);
-      transcribe(callId, new Blob(chunks, { type: recorder.mimeType }))
-        .then(heard)
-        .catch(() => {
-          fallBack();
-          onMissed();
-        });
-    };
-
-    stop.current = () => recorder.stop();
-    release.current = () => {
-      recorder.onstop = micOff;
-
-      if (recorder.state !== "inactive") recorder.stop();
-    };
-
-    recorder.start();
-    setListening(true);
   };
 
   const recognise = (Recognition: RecognitionConstructor) => {
@@ -143,30 +72,21 @@ function useSpeechInput(
 
     const Recognition = speechRecognition();
 
-    if (engine === "fish") record().catch(fallBack);
-    else if (Recognition) recognise(Recognition);
+    if (Recognition) recognise(Recognition);
   };
 
-  return { available: engine !== "none", listening, toggle };
+  return { available: speechRecognition() !== undefined, listening, toggle };
 }
 
 type MicButtonProps = {
-  callId: string;
   onText: (text: string) => void;
-  // Told when recording starts and stops, so the Call doesn't go idle meanwhile
+  // Told when listening starts and stops, so the Call doesn't go idle meanwhile
   onListening?: (on: boolean) => void;
-  // A recording was lost to an ASR failure, so the player must say it again
-  onMissed?: () => void;
 };
 
-/** Hidden when the browser can neither record nor recognise speech. */
-export function MicButton({
-  callId,
-  onText,
-  onListening = () => {},
-  onMissed = () => {},
-}: MicButtonProps) {
-  const mic = useSpeechInput(callId, { onText, onListening, onMissed });
+/** Hidden when the browser cannot recognise speech. */
+export function MicButton({ onText, onListening = () => {} }: MicButtonProps) {
+  const mic = useSpeechInput({ onText, onListening });
 
   if (!mic.available) return null;
 

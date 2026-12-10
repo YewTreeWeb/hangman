@@ -30,15 +30,6 @@ const fakeChat = () => {
   };
 };
 
-// Hears "Is there an E?" unless told to fail like a Fish ASR outage
-const fakeAsr = (fails = false) => ({
-  transcribe: async (audio: Blob) => {
-    if (fails || audio.size === 0) throw new Error("ASR down");
-
-    return "Is there an E?";
-  },
-});
-
 // A polite player asking for a hint, unless a test swaps the judgement
 const calm: Judgement = { rude: 0.1, jailbreak: 0.1, intent: "hint" };
 
@@ -84,7 +75,6 @@ const audioOf = (voice: string, text: string) =>
 const setup = (
   random: number | number[] = 0,
   tts: TtsClient = fakeTts,
-  asr = fakeAsr(),
   deps: Partial<FriendDeps> = {},
 ) => {
   const chat = fakeChat();
@@ -96,7 +86,6 @@ const setup = (
   const routes = friendHandler({
     chat,
     tts,
-    asr,
     store: memoryCallStore(() => time),
     now: () => time,
     random: () => rolls[next++ % rolls.length] ?? 0,
@@ -146,21 +135,7 @@ const setup = (
     time += ms;
   };
 
-  const transcribe = (callId: string, audio = new Blob(["speech"])) => {
-    const form = new FormData();
-
-    form.append("callId", callId);
-    form.append("audio", audio);
-
-    return handle(
-      new Request("http://localhost/api/friend/transcribe", {
-        method: "POST",
-        body: form,
-      }),
-    );
-  };
-
-  return { chat, handle, kev, post, startCall, transcribe, wait };
+  return { chat, handle, kev, post, startCall, wait };
 };
 
 test("starting a Call returns a Friend from the voice list and their opening line", async () => {
@@ -508,107 +483,6 @@ test("a TTS failure is logged with its reason so it can be diagnosed", async () 
   );
 });
 
-test("a recording is transcribed into the player's words", async () => {
-  const { startCall, transcribe } = setup();
-  const { body } = await startCall();
-
-  const res = await transcribe(body.callId);
-
-  expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ text: "Is there an E?" });
-});
-
-test("speaking into the mic keeps the Call from going idle", async () => {
-  const { post, startCall, transcribe, wait } = setup();
-  const { body } = await startCall();
-
-  wait(30_000);
-  await transcribe(body.callId);
-  wait(30_000);
-
-  const res = await post("message", { callId: body.callId, text: "E?" });
-
-  expect((await res.json()).hangUp).toBeUndefined();
-});
-
-test("a recording sent while a message is answered doesn't wipe that exchange", async () => {
-  const store = memoryCallStore();
-  const read = store.get;
-  const held = Promise.withResolvers<void>();
-  const release = Promise.withResolvers<void>();
-  let holding = false;
-
-  // Once armed, the next read is answered but held back until released
-  store.get = async (callId) => {
-    const call = await read(callId);
-
-    if (!holding) return call;
-
-    holding = false;
-    held.resolve();
-    await release.promise;
-
-    return call;
-  };
-
-  const { chat, post, startCall, transcribe } = setup(0, fakeTts, fakeAsr(), {
-    store,
-  });
-
-  const { body } = await startCall();
-
-  holding = true;
-
-  const recording = transcribe(body.callId);
-
-  await held.promise;
-  await post("message", { callId: body.callId, text: "Hint?" });
-  release.resolve();
-  await recording;
-  await post("message", { callId: body.callId, text: "Another?" });
-
-  expect(chat.seen[2]?.map((m) => m.content)).toContain("Friend line 2");
-});
-
-test("a transcription failure tells the client to use Web Speech", async () => {
-  const { startCall, transcribe } = setup(0, fakeTts, fakeAsr(true));
-  const { body } = await startCall();
-
-  const res = await transcribe(body.callId);
-
-  expect(res.status).toBe(503);
-  expect(await res.json()).toEqual({ error: "asr-failed" });
-});
-
-test("a recording for an unknown Call is refused", async () => {
-  const { transcribe } = setup();
-
-  const res = await transcribe("nope");
-
-  expect(res.status).toBe(404);
-});
-
-test("a transcription request without audio is rejected", async () => {
-  const { post, startCall } = setup();
-  const { body } = await startCall();
-
-  const res = await post("transcribe", { callId: body.callId });
-
-  expect(res.status).toBe(400);
-});
-
-test("a recording over 1 MB is rejected before it reaches Fish Audio", async () => {
-  const { startCall, transcribe } = setup();
-  const { body } = await startCall();
-
-  const res = await transcribe(
-    body.callId,
-    new Blob([new Uint8Array(1_048_577)]),
-  );
-
-  expect(res.status).toBe(413);
-});
-
 test("a rude message gets an in-character Hang-up and ends the Call", async () => {
   const { chat, kev, post, startCall } = setup();
   const { body } = await startCall();
@@ -674,7 +548,7 @@ test("a message under the thresholds carries on", async () => {
 });
 
 test("the thresholds can be configured", async () => {
-  const { kev, post, startCall } = setup(0, fakeTts, fakeAsr(), {
+  const { kev, post, startCall } = setup(0, fakeTts, {
     thresholds: { rude: 0.95, jailbreak: 0.5 },
   });
 
@@ -911,7 +785,7 @@ const startVia = (
   );
 
 test("behind a trusted proxy, Calls are counted per forwarded client IP", async () => {
-  const { handle } = setup(0, fakeTts, fakeAsr(), { trustProxy: true });
+  const { handle } = setup(0, fakeTts, { trustProxy: true });
 
   for (let i = 0; i < 5; i++)
     await startVia(
@@ -995,7 +869,7 @@ test("a Call that can't be saved doesn't use up one of the IP's Calls", async ()
     throw new Error("Redis is down");
   };
 
-  const { post } = setup(0, fakeTts, fakeAsr(), { store });
+  const { post } = setup(0, fakeTts, { store });
 
   for (let i = 0; i < 5; i++)
     expect((await startFrom(post, "203.0.113.1")).status).toBe(503);
@@ -1017,7 +891,7 @@ test("the per-IP Call limit resets after an hour", async () => {
 });
 
 test("a Call token expires after 10 minutes", async () => {
-  const { post, startCall, transcribe, wait } = setup();
+  const { post, startCall, wait } = setup();
   const { body } = await startCall();
 
   wait(10 * 60_000);
@@ -1025,7 +899,6 @@ test("a Call token expires after 10 minutes", async () => {
   const res = await post("message", { callId: body.callId, text: "Hi" });
 
   expect(res.status).toBe(404);
-  expect((await transcribe(body.callId)).status).toBe(404);
 });
 
 test.each([

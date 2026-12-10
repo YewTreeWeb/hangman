@@ -1,6 +1,5 @@
 import { RedisClient, serve } from "bun";
 
-import { fishAsr } from "./api/fishAsr";
 import { fishTts } from "./api/fishTts";
 import { friendHandler, memoryCallStore, trustProxyFrom } from "./api/friend";
 import { kevClient } from "./api/kevClient";
@@ -23,7 +22,6 @@ if (!callTokenSecret)
 const friendRoutes = friendHandler({
   chat: ollamaChat(),
   tts: fishTts(),
-  asr: fishAsr(),
   kev: kevClient(),
   thresholds: {
     rude: Number(Bun.env.KEV_RUDE_THRESHOLD) || 0.7,

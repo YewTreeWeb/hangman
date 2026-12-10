@@ -52,14 +52,12 @@ test("a refusal carries Fish Audio's status and message, but not the key", async
     ),
   );
 
-  const failure: Error = await fishTts("secret-key")
-    .synthesise("Hello", "voice-1")
-    .catch((error: Error) => error);
-
-  expect(failure.message).toBe(
-    "Fish Audio replied 402: Insufficient API credit for this model",
+  // Anchored, so nothing else (the key included) rides along in the message
+  await expect(
+    fishTts("secret-key").synthesise("Hello", "voice-1"),
+  ).rejects.toThrow(
+    /^Fish Audio replied 402: Insufficient API credit for this model$/,
   );
-  expect(failure.message).not.toContain("secret-key");
 });
 
 test("a refusal without a JSON body still reports its status", async () => {

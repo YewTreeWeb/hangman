@@ -385,7 +385,7 @@ type CallDialogProps = {
   open: boolean;
   // Empty until the Friend answers
   friend: string;
-  // Empty until the Friend answers; the mic needs it to transcribe
+  // Empty until the Friend answers; a new one gives the mic a fresh start
   callId: string;
   transcript: CallLine[];
   onSend: (text: string) => void;
@@ -406,14 +406,7 @@ export function CallDialog({
   ended,
 }: CallDialogProps) {
   const [draft, setDraft] = useState("");
-  // A recording didn't make it to the Friend
-  const [missed, setMissed] = useState(false);
   const canSend = friend !== "" && !ended;
-
-  const send = (text: string) => {
-    setMissed(false);
-    onSend(text);
-  };
 
   return (
     <Dialog open={open}>
@@ -448,11 +441,6 @@ export function CallDialog({
             </li>
           ))}
         </ol>
-        {missed && (
-          <p role="status" className="text-sm text-red-600 dark:text-red-400">
-            Sorry, that didn't come through. Please say it again, or type it.
-          </p>
-        )}
         <form
           className="flex gap-2"
           onSubmit={(event) => {
@@ -462,7 +450,7 @@ export function CallDialog({
 
             if (!text) return;
 
-            send(text);
+            onSend(text);
             setDraft("");
           }}
         >
@@ -475,13 +463,7 @@ export function CallDialog({
             onChange={(event) => setDraft(event.target.value)}
           />
           {callId && !ended && (
-            <MicButton
-              key={callId}
-              callId={callId}
-              onText={send}
-              onListening={onRecording}
-              onMissed={() => setMissed(true)}
-            />
+            <MicButton key={callId} onText={onSend} onListening={onRecording} />
           )}
           <Button type="submit" disabled={!canSend}>
             Send

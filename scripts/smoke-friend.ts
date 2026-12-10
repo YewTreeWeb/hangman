@@ -1,8 +1,8 @@
 /**
  * Phone a Friend smoke test: one real Call against the real services
- * (Kev and Ollama on Rindr through the tunnel, Fish Audio TTS and ASR, Redis).
- * Not part of `bun test`, and it spends Fish Audio credits and one of the
- * five Calls per IP per hour.
+ * (Kev and Ollama on Rindr through the tunnel, Fish Audio TTS, Redis).
+ * Not part of `bun test`, and it uses some of Fish Audio's fair-use TTS
+ * allowance and one of the five Calls per IP per hour.
  *
  *   bun run dev          # in one terminal
  *   bun run smoke:friend # in another, from the same directory
@@ -77,7 +77,6 @@ const main = async (env: Env) => {
   };
 
   let callId = "";
-  let audio = "";
 
   const steps: [string, () => Promise<string>][] = [
     [
@@ -134,9 +133,11 @@ const main = async (env: Env) => {
         });
 
         if (!start.audio)
-          throw new Error(`no audio, TTS failed: "${start.reply}"`);
+          throw new Error(
+            `no audio, TTS failed (reason in the server log): "${start.reply}"`,
+          );
 
-        ({ callId, audio } = start);
+        ({ callId } = start);
 
         return `${start.friend}: ${start.reply}`;
       },
@@ -166,32 +167,12 @@ const main = async (env: Env) => {
 
         if (hangUp) throw new Error(`Friend hung up (${hangUp}): "${reply}"`);
 
-        if (!replyAudio) throw new Error(`no audio, TTS failed: "${reply}"`);
+        if (!replyAudio)
+          throw new Error(
+            `no audio, TTS failed (reason in the server log): "${reply}"`,
+          );
 
         return reply;
-      },
-    ],
-    [
-      "Transcribe a sample clip",
-      async () => {
-        // The opening line's mp3 doubles as the sample clip
-        const form = new FormData();
-
-        form.append("callId", callId);
-        form.append("audio", await (await fetch(audio)).blob(), "sample.mp3");
-
-        const res = await fetch(`${server}/api/friend/transcribe`, {
-          method: "POST",
-          body: form,
-        });
-
-        await expectOk(res, "transcribe");
-
-        const { text }: { text: string } = await res.json();
-
-        if (!text.trim()) throw new Error("empty transcript");
-
-        return text;
       },
     ],
     [
