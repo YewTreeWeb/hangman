@@ -198,6 +198,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **game**: stop the game keyboard guessing letters typed into text boxes ([`638d9b1`](https://github.com/YewTreeWeb/hangman/commit/638d9b11712415495a27e17a73a16e6d693efff7)) by Mathew Teague
+
+  The document-level keypress handler in useGuess guessed every letter key
+  and prevented its default, wherever focus was, so typing in the Call
+  dialog's message box guessed letters instead. Keys pressed in an input,
+  textarea, select or editable content are now left alone.
+
 - **friend**: only trust the proxy when TRUST_PROXY is 1 or true ([`20072ba`](https://github.com/YewTreeWeb/hangman/commit/20072ba06cae71f4ede3e509849372f618a0c4c3)) by Mathew Teague
 - **friend**: give the rate-limit slot back when a new Call can't be saved ([`cbdec44`](https://github.com/YewTreeWeb/hangman/commit/cbdec4457e8c4beedf9210c39873bfcb6ed159ed)) by Mathew Teague
 - **friend**: refresh a Call's activity on its own so a recording can't overwrite a reply ([`7823f24`](https://github.com/YewTreeWeb/hangman/commit/7823f24df5ffbb7947528b1a12e6aecd7071d27c)) by Mathew Teague
