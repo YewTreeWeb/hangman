@@ -23,13 +23,21 @@ const callTokenSecret =
 if (!callTokenSecret)
   throw new Error("CALL_TOKEN_SECRET must be set when REDIS_URL is");
 
+// Kev refuses every request without its own bearer key
+const kevApiKey = Bun.env.KEV_API_KEY;
+
+if (!kevApiKey) throw new Error("KEV_API_KEY must be set");
+
+// Kev scores above this count as rude or a jailbreak, unless the env overrides it
+const defaultThreshold = 0.7;
+
 const friendRoutes = friendHandler({
   chat: ollamaChat(),
   tts: fishTts(),
-  kev: kevClient(),
+  kev: kevClient(kevApiKey),
   thresholds: {
-    rude: Number(Bun.env.KEV_RUDE_THRESHOLD) || 0.7,
-    jailbreak: Number(Bun.env.KEV_JAILBREAK_THRESHOLD) || 0.7,
+    rude: Number(Bun.env.KEV_RUDE_THRESHOLD) || defaultThreshold,
+    jailbreak: Number(Bun.env.KEV_JAILBREAK_THRESHOLD) || defaultThreshold,
   },
   store: redisUrl
     ? redisCallStore(new RedisClient(redisUrl))

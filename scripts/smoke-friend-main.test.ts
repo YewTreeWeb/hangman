@@ -66,7 +66,7 @@ const fakeWorld = () => {
     [
       "https://kev.example/v1/models",
       (init) =>
-        new Headers(init?.headers).has("Authorization")
+        new Headers(init?.headers).get("Authorization") === "Bearer kev-key"
           ? Response.json({ data: [] })
           : new Response("no key", { status: 401 }),
     ],
@@ -175,7 +175,7 @@ const failures: [string, number, (world: World) => void, string][] = [
         () => new Response("down", { status: 502 }),
       );
     },
-    "Kev replied 502: down",
+    "Kev replied 502",
   ],
   [
     "Kev refuses a request without its API key",

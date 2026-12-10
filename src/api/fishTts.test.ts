@@ -24,20 +24,12 @@ const fishAudio = (response: () => Response) => {
   return requests;
 };
 
-test("speech is asked of the free S3 Pro model by default", async () => {
+test("speech is always asked of the free S3 Pro model", async () => {
   const requests = fishAudio(() => new Response("mp3"));
 
   await fishTts("secret-key").synthesise("Hello", "voice-1");
 
   expect(requests[0]?.headers.get("model")).toBe("s3-pro-free");
-});
-
-test("the model can be chosen", async () => {
-  const requests = fishAudio(() => new Response("mp3"));
-
-  await fishTts("secret-key", "s3-pro").synthesise("Hello", "voice-1");
-
-  expect(requests[0]?.headers.get("model")).toBe("s3-pro");
 });
 
 test("a refusal carries Fish Audio's status and message, but not the key", async () => {

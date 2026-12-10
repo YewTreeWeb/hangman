@@ -5,10 +5,13 @@ import type { ChatClient } from "./friend";
 // model, so the chat model gets the longest timeout of the three
 const CHAT_TIMEOUT_MS = 20_000;
 
+// The chat model the Friend runs on unless OLLAMA_MODEL names another
+export const defaultOllamaModel = "llama3.2";
+
 // Ollama's /api/chat, non-streaming
 export const ollamaChat = (
   url = Bun.env.OLLAMA_URL ?? "http://localhost:11434",
-  model = Bun.env.OLLAMA_MODEL ?? "llama3.2",
+  model = Bun.env.OLLAMA_MODEL || defaultOllamaModel,
   headers = accessHeaders(),
 ): ChatClient => ({
   chat: async (messages) => {

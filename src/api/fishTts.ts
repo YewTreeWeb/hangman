@@ -17,15 +17,15 @@ const refusal = async (res: Response) => {
 // falls back to text only rather than holding up the reply
 const TTS_TIMEOUT_MS = 8_000;
 
+// Fish's free developer-tier model. Fish must cost nothing (ADR 0001), and an
+// omitted model header falls back to the paid s3-pro, so this is never optional.
+const freeModel = "s3-pro-free";
+
 /**
  * Fish Audio cloud TTS. The key is only ever sent to Fish Audio, never to the
- * client. The model goes in a header; s3-pro-free costs no API credit, which
- * is billed separately from the Pro app subscription.
+ * client.
  */
-export const fishTts = (
-  key = Bun.env.FISH_API_KEY,
-  model = Bun.env.FISH_TTS_MODEL || "s3-pro-free",
-): TtsClient => ({
+export const fishTts = (key = Bun.env.FISH_API_KEY): TtsClient => ({
   synthesise: async (text, voice) => {
     if (!key) throw new Error("FISH_API_KEY is not set");
 
@@ -34,7 +34,7 @@ export const fishTts = (
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
-        model,
+        model: freeModel,
       },
       body: JSON.stringify({ text, reference_id: voice, format: "mp3" }),
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
