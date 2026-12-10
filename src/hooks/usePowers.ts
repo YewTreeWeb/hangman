@@ -197,7 +197,7 @@ function useRiskyPowers(hardMode: boolean) {
     redPotion: () => {
       if (sideEffect(0.1)) return poison();
 
-      if (canHeal) setLives(lives + 2);
+      if (canHeal) setLives(Math.min(lives + 2, MAX_LIVES));
 
       setExtraLife(true);
     },
