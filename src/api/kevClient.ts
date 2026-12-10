@@ -26,6 +26,13 @@ const kevQuestions = {
   },
 };
 
+// What judge() posts to /v1/systemone
+type SystemOneRequest = {
+  state: string;
+  model: string;
+  questions: typeof kevQuestions;
+};
+
 const noKey = async () => {
   throw new Error("KEV_API_KEY is not set");
 };
@@ -51,28 +58,31 @@ export const kevClient = (
 ): KevClient => {
   const headers = { ...access, Authorization: `Bearer ${apiKey}` };
 
+  // A GET, or a JSON POST when there's a body; throws unless Kev says OK
+  const request = async (path: string, body?: SystemOneRequest) => {
+    const res = await fetch(`${url}${path}`, {
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+      headers: body
+        ? { ...headers, "Content-Type": "application/json" }
+        : headers,
+      signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
+    });
+
+    if (!res.ok) throw new Error(`Kev replied ${res.status}`);
+
+    return res;
+  };
+
   return {
     ping: async () => {
-      const res = await fetch(`${url}/v1/models`, {
-        headers,
-        signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
-      });
-
-      if (!res.ok) throw new Error(`Kev replied ${res.status}`);
+      await request("/v1/models");
     },
     judge: async (text) => {
-      const res = await fetch(`${url}/v1/systemone`, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          state: text,
-          model: "kev-latest",
-          questions: kevQuestions,
-        }),
-        signal: AbortSignal.timeout(KEV_TIMEOUT_MS),
+      const res = await request("/v1/systemone", {
+        state: text,
+        model: "kev-latest",
+        questions: kevQuestions,
       });
-
-      if (!res.ok) throw new Error(`Kev replied ${res.status}`);
 
       const {
         answers,

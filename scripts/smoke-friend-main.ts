@@ -6,6 +6,7 @@ import { RedisClient } from "bun";
 import { accessHeaders } from "../src/api/cloudflareAccess";
 import { kevClient } from "../src/api/kevClient";
 import { defaultOllamaModel, ollamaChat } from "../src/api/ollamaChat";
+import { callKey } from "../src/api/redisCallStore";
 
 type Env = Partial<Record<string, string>>;
 
@@ -21,10 +22,12 @@ const required = [
 export const missingEnv = (env: Env) =>
   required.filter((name) => !env[name]?.trim());
 
+// missing is missingEnv(env), worked out once by the caller
 const hasRequired = (
   env: Env,
+  missing: string[],
 ): env is Env & Record<(typeof required)[number], string> =>
-  missingEnv(env).length === 0;
+  missing.length === 0;
 
 type SmokeRedis = Pick<RedisClient, "ping" | "exists" | "close">;
 
@@ -48,9 +51,11 @@ export const main = async (
     output = console,
   }: Deps = {},
 ) => {
-  if (!hasRequired(env)) {
+  const missing = missingEnv(env);
+
+  if (!hasRequired(env, missing)) {
     output.error(
-      `Missing env: ${missingEnv(env).join(", ")}. Set them in .env.local (see #4).`,
+      `Missing env: ${missing.join(", ")}. Set them in .env.local (see #4).`,
     );
 
     return 1;
@@ -134,7 +139,7 @@ export const main = async (
     [
       "Call stored in Redis",
       async () => {
-        if (!(await redis.exists(`call:${callId}`)))
+        if (!(await redis.exists(callKey(callId))))
           throw new Error(
             "no call:<token> key; is the server running without REDIS_URL?",
           );
@@ -169,7 +174,7 @@ export const main = async (
       async () => {
         await post("hang-up", { callId });
 
-        if (await redis.exists(`call:${callId}`))
+        if (await redis.exists(callKey(callId)))
           throw new Error("Call still in Redis");
 
         return "Call deleted";
