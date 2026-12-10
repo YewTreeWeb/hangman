@@ -32,7 +32,7 @@ export function useAutoAdvance(
 }
 
 // How long a brief notice, or the Friend's last line, stays on screen
-const AUTO_CLOSE_MS = 5000;
+export const AUTO_CLOSE_MS = 5000;
 
 export function useAutoClose(open: boolean, close: () => void) {
   const onTimeout = useEffectEvent(close);

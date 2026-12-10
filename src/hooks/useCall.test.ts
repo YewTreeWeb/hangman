@@ -14,6 +14,7 @@ import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { CallLine } from "@/types/game-types";
 
 import { useCall, useFriendAvailable } from "./useCall";
+import { AUTO_CLOSE_MS } from "./useRoundTimers";
 
 beforeEach(() => {
   useUserStore.setState({ lives: 2, streak: 0, activePowers: [] });
@@ -290,7 +291,7 @@ test("the Friend's Hang-up line shows, then the Call closes and the timer resume
   expect(result.current.open).toBe(true);
   expect(result.current.ended).toBe(true);
 
-  act(() => jest.advanceTimersByTime(3000));
+  act(() => jest.advanceTimersByTime(AUTO_CLOSE_MS));
 
   expect(result.current.open).toBe(false);
   expect(useGameStore.getState().round.timerPaused).toBe(false);
@@ -376,7 +377,7 @@ test("the Friend hangs up after 45 seconds without a message", async () => {
   expect(result.current.transcript.at(-1)?.from).toBe("friend");
   expect(requests.at(-1)?.path).toEndWith("/api/friend/hang-up");
 
-  act(() => jest.advanceTimersByTime(3000));
+  act(() => jest.advanceTimersByTime(AUTO_CLOSE_MS));
   expect(result.current.open).toBe(false);
   expect(useGameStore.getState().round.timerPaused).toBe(false);
 });
@@ -480,7 +481,7 @@ test("the Friend's voice stops once their own Hang-up closes the Call", async ()
   await waitFor(() => expect(result.current.friend).toBe("Ellie"));
   jest.useFakeTimers();
   await act(() => result.current.send("One more hint?"));
-  act(() => jest.advanceTimersByTime(3000));
+  act(() => jest.advanceTimersByTime(AUTO_CLOSE_MS));
 
   expect(voice.paused).toEqual(["data:audio/mpeg;base64,Ynll"]);
 });

@@ -11,6 +11,7 @@ import {
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AUTO_CLOSE_MS } from "@/hooks/useRoundTimers";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 
 import { GamePage } from "./GamePage";
@@ -85,7 +86,7 @@ test("the shield power shows its dialog and saves a life", () => {
     screen.getByText("You have activated your shield. Protection awaits you."),
   ).toBeDefined();
 
-  act(() => jest.advanceTimersByTime(3000));
+  act(() => jest.advanceTimersByTime(AUTO_CLOSE_MS));
 
   for (const letter of "bdefghijklm") press(letter);
 

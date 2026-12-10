@@ -2,7 +2,7 @@ import { expect, jest, test } from "bun:test";
 
 import { act, renderHook } from "@testing-library/react";
 
-import { useAutoAdvance, useAutoClose } from "./useRoundTimers";
+import { AUTO_CLOSE_MS, useAutoAdvance, useAutoClose } from "./useRoundTimers";
 
 test("auto-advance shows loading at 2s and loads the next word at 4s", () => {
   jest.useFakeTimers();
@@ -39,7 +39,7 @@ test("auto-close fires once after the delay while open", () => {
   let closed = 0;
 
   renderHook(() => useAutoClose(true, () => closed++));
-  act(() => jest.advanceTimersByTime(2999));
+  act(() => jest.advanceTimersByTime(AUTO_CLOSE_MS - 1));
   expect(closed).toBe(0);
 
   act(() => jest.advanceTimersByTime(1));
