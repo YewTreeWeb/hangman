@@ -491,6 +491,23 @@ test("without a Fish Audio key the Call is text only", async () => {
   expect(body.audio).toBeUndefined();
 });
 
+test("a TTS failure is logged with its reason so it can be diagnosed", async () => {
+  const logged = spyOn(console, "error").mockImplementation(() => {});
+
+  const refusing: TtsClient = {
+    synthesise: async () => {
+      throw new Error("Fish Audio replied 402: Insufficient API credit");
+    },
+  };
+
+  await setup(0, refusing).startCall();
+
+  expect(logged).toHaveBeenCalledWith(
+    "TTS failed, replying in text:",
+    "Fish Audio replied 402: Insufficient API credit",
+  );
+});
+
 test("a recording is transcribed into the player's words", async () => {
   const { startCall, transcribe } = setup();
   const { body } = await startCall();

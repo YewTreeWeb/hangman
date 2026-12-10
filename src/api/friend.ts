@@ -291,7 +291,11 @@ export const friendHandler = ({
         (mp3) =>
           `data:audio/mpeg;base64,${Buffer.from(mp3).toString("base64")}`,
       )
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        console.error("TTS failed, replying in text:", error.message);
+
+        return undefined;
+      });
 
     return { reply, audio };
   };
