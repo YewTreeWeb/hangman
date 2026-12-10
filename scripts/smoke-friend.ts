@@ -15,23 +15,13 @@
  * SMOKE_URL for the running server (default http://localhost:3000).
  * Each step prints PASS or FAIL; the first FAIL exits 1.
  */
+// First import, as in src/index.ts: redacts secrets from what this prints
+import "varlock/auto-load";
+
 import { RedisClient } from "bun";
 
 import { accessHeaders } from "../src/api/cloudflareAccess";
-
-type Env = Partial<Record<string, string>>;
-
-const required = [
-  "KEV_URL",
-  "KEV_API_KEY",
-  "OLLAMA_URL",
-  "FISH_API_KEY",
-  "REDIS_URL",
-  "CALL_TOKEN_SECRET",
-];
-
-export const missingEnv = (env: Env) =>
-  required.filter((name) => !env[name]?.trim());
+import { type Env, missingEnv } from "./smoke-friend-env";
 
 const expectOk = async (res: Response, what: string) => {
   if (!res.ok)

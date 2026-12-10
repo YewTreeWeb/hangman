@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { missingEnv } from "./smoke-friend";
+import { missingEnv } from "./smoke-friend-env";
 
 test("missingEnv lists every required variable that is unset or blank", () => {
   expect(
