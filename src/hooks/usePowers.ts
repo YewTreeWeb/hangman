@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { ShieldKind } from "@/components/gameBoard";
+import { useCall, useFriendAvailable } from "@/hooks/useCall";
 import { useAutoClose } from "@/hooks/useRoundTimers";
 import { pickZapped } from "@/lib/guess";
 import { getPowers, getSpecialPowers } from "@/lib/powerList";
@@ -22,21 +23,16 @@ const shieldKindOf = (shield: boolean, superShield: boolean): ShieldKind => {
  * powers open.
  */
 export function usePowers(difficulty: LevelKey) {
-  const { category, round, setRound, unlockPowers, setUnlockPowers } =
-    useGameStore();
+  const { category, round, setRound, unlockPowers } = useGameStore();
 
   const { lives, activePowers, cancelPower } = useUserStore();
 
-  const [showClue, setShowClue] = useState(false);
-  const [alwaysShowClue, setAlwaysShowClue] = useState(false);
-  const [shield, setShield] = useState(false);
-  const [superShield, setSuperShield] = useState(false);
-  const [showShield, setShowShield] = useState(false);
   const [zapped, setZapped] = useState<string[]>([]);
   const [revealing, setRevealing] = useState(false);
-  const [wonPowers, setWonPowers] = useState<Record<string, number>>({});
 
-  useAutoClose(showShield, () => setShowShield(false), 3000);
+  const clue = useClue();
+  const shields = useShields();
+  const won = useWonPowers(difficulty);
 
   const risky = useRiskyPowers(
     difficulty === "hard" || difficulty === "executioner",
@@ -45,16 +41,10 @@ export function usePowers(difficulty: LevelKey) {
   const zappedLetters = (amount: number) =>
     setZapped(pickZapped(round.word, round.guessedLetters, amount));
 
-  const raiseShield = (activate: (on: boolean) => void) => {
-    activate(true);
-    setShowShield(true);
-  };
-
   // Clears per-round effects; a super shield survives a won round
   const resetPowers = (lost: boolean) => {
-    setShowClue(alwaysShowClue);
-    setSuperShield(superShield && !lost);
-    setShield(false);
+    clue.reset();
+    shields.reset(lost);
     risky.reset();
     setZapped([]);
   };
@@ -69,33 +59,29 @@ export function usePowers(difficulty: LevelKey) {
       resetPowers(false);
     }, 1000);
 
-  // The first star unlocks powers; later stars keep the hint on screen
-  const magicStar = () => {
-    setUnlockPowers(true);
-    setAlwaysShowClue(alwaysShowClue || !!unlockPowers);
-    setShowClue(showClue || !!unlockPowers);
-    revealWord(0, 50);
-  };
+  const call = useCall(difficulty);
 
   const state = {
     lives,
     usedPowers: activePowers,
     unlockPowers: !!unlockPowers,
+    friendAvailable: useFriendAvailable(round.word),
   };
 
   const powers = getPowers(
     {
-      clue: () => setShowClue(true),
+      clue: clue.show,
       reveal: () => setRevealing(true),
-      shield: () => raiseShield(setShield),
+      shield: shields.raiseShield,
       skip,
       zap: () => zappedLetters(5),
+      phoneAFriend: call.startCall,
     },
     difficulty,
     state,
   );
 
-  const bomb = useBomb({ shield, superShield }, () => addWonPower("Bomb", 1));
+  const bomb = useBomb(shields.shields, () => won.addWonPower("Bomb", 1));
 
   const specialPowers = getSpecialPowers(
     {
@@ -103,37 +89,25 @@ export function usePowers(difficulty: LevelKey) {
       redPotion: risky.redPotion,
       revival: risky.revival,
       superZap: () => zappedLetters(10),
-      superShield: () => raiseShield(setSuperShield),
+      superShield: shields.raiseSuperShield,
       bernardsWatch: () => {},
-      magicStar,
+      magicStar: clue.magicStar,
       bomb: bomb.armBomb,
     },
     difficulty,
     state,
   );
 
-  const addWonPower = (name: string, change: number) =>
-    setWonPowers((prev) => ({ ...prev, [name]: (prev[name] ?? 0) + change }));
-
   return {
     powers,
     specialPowers,
-    wonPowers,
-    addWonPower,
-    useSpecialPower: (power: PowerTypes) => {
-      addWonPower(power.name, -1);
-      power.onUse();
-    },
-    // executioner can only hold one special power at a time
-    rollBlocked:
-      difficulty === "executioner" &&
-      Object.values(wonPowers).some((count) => count > 0),
-    shields: { shield, superShield },
-    shieldKind: shieldKindOf(shield, superShield),
+    ...won,
+    shields: shields.shields,
+    shieldKind: shields.shieldKind,
     zapped,
-    showClue,
-    alwaysShowClue,
-    showShield,
+    showClue: clue.showClue,
+    alwaysShowClue: clue.alwaysShowClue,
+    showShield: shields.showShield,
     extraLife: risky.extraLife,
     poisoned: risky.poisoned,
     failedPower: risky.failedPower,
@@ -150,7 +124,80 @@ export function usePowers(difficulty: LevelKey) {
       cancelPower(power);
     },
     ...bomb,
+    call,
     resetPowers,
+  };
+}
+
+/**
+ * The word's clue. The first magic star unlocks powers; later stars keep the
+ * clue on screen for every round.
+ */
+function useClue() {
+  const { unlockPowers, setUnlockPowers } = useGameStore();
+
+  const [showClue, setShowClue] = useState(false);
+  const [alwaysShowClue, setAlwaysShowClue] = useState(false);
+
+  return {
+    showClue,
+    alwaysShowClue,
+    show: () => setShowClue(true),
+    reset: () => setShowClue(alwaysShowClue),
+    magicStar: () => {
+      setUnlockPowers(true);
+      setAlwaysShowClue(alwaysShowClue || !!unlockPowers);
+      setShowClue(showClue || !!unlockPowers);
+      revealWord(0, 50);
+    },
+  };
+}
+
+// The shield and super shield, and the brief dialog when one goes up
+function useShields() {
+  const [shield, setShield] = useState(false);
+  const [superShield, setSuperShield] = useState(false);
+  const [showShield, setShowShield] = useState(false);
+
+  useAutoClose(showShield, () => setShowShield(false));
+
+  const raise = (activate: (on: boolean) => void) => {
+    activate(true);
+    setShowShield(true);
+  };
+
+  return {
+    shields: { shield, superShield },
+    shieldKind: shieldKindOf(shield, superShield),
+    showShield,
+    raiseShield: () => raise(setShield),
+    raiseSuperShield: () => raise(setSuperShield),
+    // A super shield survives a won round
+    reset: (lost: boolean) => {
+      setSuperShield(superShield && !lost);
+      setShield(false);
+    },
+  };
+}
+
+// Special powers won during the game and how many of each are held
+function useWonPowers(difficulty: LevelKey) {
+  const [wonPowers, setWonPowers] = useState<Record<string, number>>({});
+
+  const addWonPower = (name: string, change: number) =>
+    setWonPowers((prev) => ({ ...prev, [name]: (prev[name] ?? 0) + change }));
+
+  return {
+    wonPowers,
+    addWonPower,
+    useSpecialPower: (power: PowerTypes) => {
+      addWonPower(power.name, -1);
+      power.onUse();
+    },
+    // executioner can only hold one special power at a time
+    rollBlocked:
+      difficulty === "executioner" &&
+      Object.values(wonPowers).some((count) => count > 0),
   };
 }
 

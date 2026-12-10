@@ -1,0 +1,3524 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "1fa594879d5e661bfcbddc94ed77492e8a18614c",
+  "generatedAt": "2026-12-10T21:26:19.460Z",
+  "files": {
+    ".cz.toml": {
+      "filePath": ".cz.toml",
+      "contentHash": "9d30ae2556eacc2d9b529ae24ca52900886f0724b2a1a2c657d4a74f73819e2b",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 32,
+      "hasStructuralAnalysis": false
+    },
+    ".cz/CHANGELOG.md.j2": {
+      "filePath": ".cz/CHANGELOG.md.j2",
+      "contentHash": "605cb8080a10848fdb9835220e1e2305df6d97b57c391547ab0340f4bf1a733b",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 27,
+      "hasStructuralAnalysis": false
+    },
+    ".env.schema": {
+      "filePath": ".env.schema",
+      "contentHash": "ff548c5c0465cb2e8e3f9a3a5321054fed8c52d331e359314242e1b6a67dd119",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 54,
+      "hasStructuralAnalysis": false
+    },
+    ".fallowrc.json": {
+      "filePath": ".fallowrc.json",
+      "contentHash": "2d5c21532827d11555c00ad311f33cc5b0199fc074ab4535d066a6fd91972376",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 12,
+      "hasStructuralAnalysis": false
+    },
+    ".gitattributes": {
+      "filePath": ".gitattributes",
+      "contentHash": "9e7b59d19447eb697631e0bc4498d18d4e3212562fec642986349c284599117a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 3,
+      "hasStructuralAnalysis": false
+    },
+    ".github/workflows/changelog.yml": {
+      "filePath": ".github/workflows/changelog.yml",
+      "contentHash": "bf6234ed812955955ea27d3020e1658802f83f73bd4ac9e1f012a3f3c54068a9",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 36,
+      "hasStructuralAnalysis": false
+    },
+    ".github/workflows/ci.yml": {
+      "filePath": ".github/workflows/ci.yml",
+      "contentHash": "c6113447f225629262b3670953c1f4059bf1f7848bf06ba2432891ca7415ef40",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 58,
+      "hasStructuralAnalysis": false
+    },
+    ".husky/commit-msg": {
+      "filePath": ".husky/commit-msg",
+      "contentHash": "e868c974d4dc913fef40b669b83a33a9fe5ffda98b13fbdd12b5384887218c64",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    ".husky/pre-commit": {
+      "filePath": ".husky/pre-commit",
+      "contentHash": "a7e3ee0be7554bb60837cd7a414e61aa6a51db987390e325a3799cbdc254ddd8",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    ".mcp.json": {
+      "filePath": ".mcp.json",
+      "contentHash": "7e308d9e5de8845c24b521f62e61c53a645c42490f6e79db2ad9411a97564dd4",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 10,
+      "hasStructuralAnalysis": false
+    },
+    ".oxlintrc.json": {
+      "filePath": ".oxlintrc.json",
+      "contentHash": "fbbc715bc42595e0e3a5c1cf8974677c3261f1c6bcad6188c1b6e4a356be5701",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 45,
+      "hasStructuralAnalysis": false
+    },
+    "AGENTS.md": {
+      "filePath": "AGENTS.md",
+      "contentHash": "a4116014e35ef548857820115177ab60617359ef3362abf78c5be2a85fd45408",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 101,
+      "hasStructuralAnalysis": false
+    },
+    "CLAUDE.md": {
+      "filePath": "CLAUDE.md",
+      "contentHash": "fe4bc85ea890a3ab593484f556559ad5245c35b695c2d29d9f6cf7a35835cfe1",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 133,
+      "hasStructuralAnalysis": false
+    },
+    "GLOSSARY.md": {
+      "filePath": "GLOSSARY.md",
+      "contentHash": "e26a8b470c0e511e3e0355bd27c40f5127ef88aac0b0412d8fd5a67683bee444",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 41,
+      "hasStructuralAnalysis": false
+    },
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "c39e18e43e0581c11ab26c062c830def85ef0ab5f60eb92e8c24acaf3e9b4437",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 30,
+      "hasStructuralAnalysis": false
+    },
+    "build.ts": {
+      "filePath": "build.ts",
+      "contentHash": "0a9202d3d06f3ecdb219f67cf4c7cb705191ca45d16aed7c15eeca8f0cd71d4e",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:fs/promises",
+          "specifiers": ["rm"]
+        },
+        {
+          "source": "node:path",
+          "specifiers": ["path"]
+        },
+        {
+          "source": "bun-plugin-tailwind",
+          "specifiers": ["tailwind"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 29,
+      "hasStructuralAnalysis": true
+    },
+    "bun-env.d.ts": {
+      "filePath": "bun-env.d.ts",
+      "contentHash": "3768daee1dab2665db8559d8f6da54126b7905dbcb10ddcdedbde66ec46f0c5f",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 20,
+      "hasStructuralAnalysis": true
+    },
+    "bunfig.toml": {
+      "filePath": "bunfig.toml",
+      "contentHash": "0bf045ab224c0a9ae4867e54e216bd0840486b402a174432a9c7116c6c43ef0d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 22,
+      "hasStructuralAnalysis": false
+    },
+    "components.json": {
+      "filePath": "components.json",
+      "contentHash": "893b173c7bcf78eabbed75926cbccc02611580388ea642fb2c080170fb0c443d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 22,
+      "hasStructuralAnalysis": false
+    },
+    "docs/adr/0001-phone-a-friend-kev-plus-chat-model-on-rindr.md": {
+      "filePath": "docs/adr/0001-phone-a-friend-kev-plus-chat-model-on-rindr.md",
+      "contentHash": "5e079b0959a04ee32b61244b0e95b11d47607d5aa6bb8b9a3152d36d816743d7",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 21,
+      "hasStructuralAnalysis": false
+    },
+    "docs/adr/0002-load-env-through-varlock.md": {
+      "filePath": "docs/adr/0002-load-env-through-varlock.md",
+      "contentHash": "98290ba9edf942ee61d4d46a273daf66661c37be0dfa125166cc617c2dd1b722",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 17,
+      "hasStructuralAnalysis": false
+    },
+    "docs/agents/domain.md": {
+      "filePath": "docs/agents/domain.md",
+      "contentHash": "593a7042218689f1d24df89df14eaf0a20e19e0d0a7d479a01947ac78f0784b9",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 52,
+      "hasStructuralAnalysis": false
+    },
+    "docs/agents/issue-tracker.md": {
+      "filePath": "docs/agents/issue-tracker.md",
+      "contentHash": "f0653fe106dd8ee7b33be27bd7fe3104b40555896cb45f61997aed20467020c3",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 47,
+      "hasStructuralAnalysis": false
+    },
+    "docs/agents/triage-labels.md": {
+      "filePath": "docs/agents/triage-labels.md",
+      "contentHash": "ae512af838c78b8750471c42cd2b20fa32319553e61d84c9a23d171b40ce14aa",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 16,
+      "hasStructuralAnalysis": false
+    },
+    "happydom.ts": {
+      "filePath": "happydom.ts",
+      "contentHash": "ca9819221c8cc4515d7ce0dc38aa47c0360145a863354a1bce62cd8cdf74ea20",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@happy-dom/global-registrator",
+          "specifiers": ["GlobalRegistrator"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 10,
+      "hasStructuralAnalysis": true
+    },
+    "package.json": {
+      "filePath": "package.json",
+      "contentHash": "322193a313aaf2129536761c476be0a1916b0b25a66badd0b70e7904ceef3317",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 72,
+      "hasStructuralAnalysis": false
+    },
+    "scripts/smoke-friend-main.test.ts": {
+      "filePath": "scripts/smoke-friend-main.test.ts",
+      "contentHash": "8f3b89a5088590abc3cf8f1f8558e13f1ae55e195b32b47b0122622f18ab0d58",
+      "functions": [
+        {
+          "name": "outputSink",
+          "params": [],
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "fakeWorld",
+          "params": [],
+          "exported": false,
+          "lineCount": 62
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "./smoke-friend-main",
+          "specifiers": ["main", "missingEnv"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 301,
+      "hasStructuralAnalysis": true
+    },
+    "scripts/smoke-friend-main.ts": {
+      "filePath": "scripts/smoke-friend-main.ts",
+      "contentHash": "cae03ac1a87263663a3e22a097c5e847481f373e8838168fbfad1438a4a062d0",
+      "functions": [
+        {
+          "name": "missingEnv",
+          "params": ["env"],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "hasRequired",
+          "params": ["env", "missing"],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "main",
+          "params": [
+            "env",
+            "{\n    fetch = globalThis.fetch,\n    connectRedis = (url) => new RedisClient(url),\n    output = console,\n  }"
+          ],
+          "exported": true,
+          "lineCount": 160
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun",
+          "specifiers": ["RedisClient"]
+        },
+        {
+          "source": "../src/api/cloudflareAccess",
+          "specifiers": ["accessHeaders"]
+        },
+        {
+          "source": "../src/api/kevClient",
+          "specifiers": ["kevClient"]
+        },
+        {
+          "source": "../src/api/ollamaChat",
+          "specifiers": ["defaultOllamaModel", "ollamaChat"]
+        },
+        {
+          "source": "../src/api/redisCallStore",
+          "specifiers": ["callKey"]
+        }
+      ],
+      "exports": ["missingEnv", "main"],
+      "totalLines": 199,
+      "hasStructuralAnalysis": true
+    },
+    "scripts/smoke-friend.ts": {
+      "filePath": "scripts/smoke-friend.ts",
+      "contentHash": "b44f2bd08f312f9f08c366be826adeca2efd8942bcdafc1f34bc944b00b896bc",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "varlock/auto-load",
+          "specifiers": []
+        },
+        {
+          "source": "./smoke-friend-main",
+          "specifiers": ["main"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 20,
+      "hasStructuralAnalysis": true
+    },
+    "src/App.tsx": {
+      "filePath": "src/App.tsx",
+      "contentHash": "2ff017cf91a121c962a821d185ab59b53c1a33d21009aa1f3bc3f32d9e4b6a80",
+      "functions": [
+        {
+          "name": "App",
+          "params": [],
+          "exported": true,
+          "lineCount": 13
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./components/ui/tooltip",
+          "specifiers": ["TooltipProvider"]
+        },
+        {
+          "source": "./index.css",
+          "specifiers": []
+        },
+        {
+          "source": "./pages/GamePage",
+          "specifiers": ["GamePage"]
+        },
+        {
+          "source": "./pages/HomePage",
+          "specifiers": ["HomePage"]
+        },
+        {
+          "source": "./store/gameStore",
+          "specifiers": ["useGameStore"]
+        }
+      ],
+      "exports": ["App"],
+      "totalLines": 20,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/callToken.ts": {
+      "filePath": "src/api/callToken.ts",
+      "contentHash": "75649e0927f308db8417def81215d736b31a14d70c55bd81dd177073254dc09e",
+      "functions": [
+        {
+          "name": "signature",
+          "params": ["secret", "payload"],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "signCallToken",
+          "params": ["secret", "expiresAt"],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "verifyCallToken",
+          "params": ["secret", "token", "now"],
+          "exported": true,
+          "lineCount": 11
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": ["signCallToken", "verifyCallToken"],
+      "totalLines": 29,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/cloudflareAccess.test.ts": {
+      "filePath": "src/api/cloudflareAccess.test.ts",
+      "contentHash": "623c1fe4fb453d6c656608aef4693525b7686c6bfcd57f685ac783923efd44a4",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "./cloudflareAccess",
+          "specifiers": ["accessHeaders"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 21,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/cloudflareAccess.ts": {
+      "filePath": "src/api/cloudflareAccess.ts",
+      "contentHash": "de893a7be290280f5ccf4ae80e1539dec351bab8f3117cd3f4787742130c7e67",
+      "functions": [
+        {
+          "name": "accessHeaders",
+          "params": ["env"],
+          "returnType": "Record<string, string>",
+          "exported": true,
+          "lineCount": 10
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": ["accessHeaders"],
+      "totalLines": 13,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/fishTts.test.ts": {
+      "filePath": "src/api/fishTts.test.ts",
+      "contentHash": "84dc32e3157c29163fd2a36b253163a891a54294dc60e6d8f3e2e8cca44456b4",
+      "functions": [
+        {
+          "name": "fishAudio",
+          "params": ["response"],
+          "exported": false,
+          "lineCount": 16
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["afterEach", "expect", "mock", "spyOn", "test"]
+        },
+        {
+          "source": "./fishTts",
+          "specifiers": ["fishTts"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 62,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/fishTts.ts": {
+      "filePath": "src/api/fishTts.ts",
+      "contentHash": "af0f346862006738a48b5e6bc183e777880bb9517f075d7775dd5b6aac82029a",
+      "functions": [
+        {
+          "name": "refusal",
+          "params": ["res"],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "fishTts",
+          "params": ["key"],
+          "returnType": "TtsClient",
+          "exported": true,
+          "lineCount": 23
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./friend",
+          "specifiers": ["TtsClient"]
+        }
+      ],
+      "exports": ["fishTts"],
+      "totalLines": 48,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/friend.test.ts": {
+      "filePath": "src/api/friend.test.ts",
+      "contentHash": "b396eee33202d5f57adaa33794658f5ffdaaed613909aff1a2a1eadd3df14400",
+      "functions": [
+        {
+          "name": "fakeChat",
+          "params": [],
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "fakeKev",
+          "params": [],
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "audioOf",
+          "params": ["voice", "text"],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "setup",
+          "params": ["random", "tts", "deps"],
+          "exported": false,
+          "lineCount": 72
+        },
+        {
+          "name": "sendMessages",
+          "params": ["post", "callId", "count"],
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "chatInputs",
+          "params": ["chat"],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "mentions",
+          "params": ["text", "word"],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "down",
+          "params": [],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "timedOut",
+          "params": [],
+          "returnType": "Promise<never>",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "fakeKevServer",
+          "params": ["status"],
+          "exported": false,
+          "lineCount": 25
+        },
+        {
+          "name": "neverAnswers",
+          "params": [],
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "after",
+          "params": ["ms", "request"],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "pulled",
+          "params": ["...names"],
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "startFrom",
+          "params": ["post", "ip"],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "startVia",
+          "params": ["handle", "headers", "socketIp"],
+          "exported": false,
+          "lineCount": 17
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["afterEach", "expect", "jest", "mock", "spyOn", "test"]
+        },
+        {
+          "source": "@/lib/friendApi",
+          "specifiers": ["FRIEND_STATUS_PATH"]
+        },
+        {
+          "source": "./fishTts",
+          "specifiers": ["fishTts"]
+        },
+        {
+          "source": "./friend",
+          "specifiers": [
+            "ChatMessage",
+            "FriendDeps",
+            "friendHandler",
+            "Judgement",
+            "memoryCallStore",
+            "thresholdFrom",
+            "trustProxyFrom",
+            "TtsClient",
+            "voices"
+          ]
+        },
+        {
+          "source": "./kevClient",
+          "specifiers": ["kevClient", "kevWithoutKey"]
+        },
+        {
+          "source": "./ollamaChat",
+          "specifiers": ["ollamaChat"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 1249,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/friend.ts": {
+      "filePath": "src/api/friend.ts",
+      "contentHash": "9b2447737823fc632799caf955f7129491454287d2793a17ae1d90713ce0a214",
+      "functions": [
+        {
+          "name": "memoryCallStore",
+          "params": ["now"],
+          "returnType": "CallStore",
+          "exported": true,
+          "lineCount": 41
+        },
+        {
+          "name": "persona",
+          "params": ["friend", "word", "category"],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "pickDecoy",
+          "params": ["word", "pool", "random"],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "readFields",
+          "params": ["req", "keys"],
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "badRequest",
+          "params": [],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "notFound",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "noAnswer",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "busyReply",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "connectionLost",
+          "params": [],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "friendHandler",
+          "params": [
+            "{\n  chat,\n  tts,\n  store,\n  now,\n  random,\n  words,\n  kev,\n  thresholds,\n  secret,\n  trustProxy = false,\n}"
+          ],
+          "exported": true,
+          "lineCount": 311
+        },
+        {
+          "name": "trustProxyFrom",
+          "params": ["value"],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "thresholdFrom",
+          "params": ["value"],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "clientIp",
+          "params": ["req", "server", "trustProxy"],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "system",
+          "params": ["content"],
+          "returnType": "ChatMessage[]",
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "chatInput",
+          "params": ["history", "text", "messageCount", "hangUp", "judgement"],
+          "returnType": "ChatMessage[]",
+          "exported": false,
+          "lineCount": 18
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/lib/friendApi",
+          "specifiers": [
+            "FRIEND_STATUS_PATH",
+            "FRIEND_TIMEOUT_MS",
+            "HangUpReason",
+            "IDLE_LINE",
+            "IDLE_MS",
+            "MAX_MESSAGE_CHARS",
+            "MESSAGE_LIMIT",
+            "MessageReply",
+            "StartReply",
+            "StatusReply"
+          ]
+        },
+        {
+          "source": "./callToken",
+          "specifiers": ["signCallToken", "verifyCallToken"]
+        }
+      ],
+      "exports": [
+        "CALL_TTL_MS",
+        "voices",
+        "memoryCallStore",
+        "friendHandler",
+        "trustProxyFrom",
+        "thresholdFrom"
+      ],
+      "totalLines": 621,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/kevClient.ts": {
+      "filePath": "src/api/kevClient.ts",
+      "contentHash": "c3f2a9186535d8742518723f89be0c197d3c7bb8aa80891b85a1dfc81314e8cf",
+      "functions": [
+        {
+          "name": "noKey",
+          "params": [],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "kevClient",
+          "params": ["apiKey", "url", "access", "fetch"],
+          "returnType": "KevClient",
+          "exported": true,
+          "lineCount": 55
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./cloudflareAccess",
+          "specifiers": ["accessHeaders"]
+        },
+        {
+          "source": "./friend",
+          "specifiers": ["Judgement", "KevClient"]
+        }
+      ],
+      "exports": ["kevWithoutKey", "kevClient"],
+      "totalLines": 104,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/ollamaChat.ts": {
+      "filePath": "src/api/ollamaChat.ts",
+      "contentHash": "24c76624e4dbbc574d16c8f8b516266d424218784a4af654bcad8b0a1d7e2ec0",
+      "functions": [
+        {
+          "name": "ollamaChat",
+          "params": ["url", "model", "headers", "fetch"],
+          "returnType": "ChatClient",
+          "exported": true,
+          "lineCount": 48
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./cloudflareAccess",
+          "specifiers": ["accessHeaders"]
+        },
+        {
+          "source": "./friend",
+          "specifiers": ["ChatClient"]
+        }
+      ],
+      "exports": ["defaultOllamaModel", "ollamaChat"],
+      "totalLines": 60,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/redisCallStore.test.ts": {
+      "filePath": "src/api/redisCallStore.test.ts",
+      "contentHash": "70f286925a0359fd25df263b231b85f19d8c1f520faad909b705b4c6c9be0bcc",
+      "functions": [
+        {
+          "name": "fakeRedis",
+          "params": [],
+          "exported": false,
+          "lineCount": 49
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "./redisCallStore",
+          "specifiers": ["redisCallStore"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 144,
+      "hasStructuralAnalysis": true
+    },
+    "src/api/redisCallStore.ts": {
+      "filePath": "src/api/redisCallStore.ts",
+      "contentHash": "fa2fb28ad8b4c04b620b03a16e81658d50220635169ef27c805eee08a5a33eb7",
+      "functions": [
+        {
+          "name": "callKey",
+          "params": ["callId"],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "activeKey",
+          "params": ["callId"],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "redisCallStore",
+          "params": ["redis"],
+          "returnType": "CallStore",
+          "exported": true,
+          "lineCount": 50
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./friend",
+          "specifiers": ["CALL_TTL_MS", "CallRecord", "CallStore"]
+        }
+      ],
+      "exports": ["callKey", "redisCallStore"],
+      "totalLines": 86,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/HangmanDrawing.tsx": {
+      "filePath": "src/components/HangmanDrawing.tsx",
+      "contentHash": "fee2447ebc5a7006c2266e705df273a9bbfbab1320088657bc3e9a6be67fdfe6",
+      "functions": [
+        {
+          "name": "HangmanDrawing",
+          "params": ["{ wrongGuesses, difficulty }"],
+          "exported": true,
+          "lineCount": 94
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey"]
+        }
+      ],
+      "exports": ["HangmanDrawing"],
+      "totalLines": 102,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/difficultyLevel.test.tsx": {
+      "filePath": "src/components/difficultyLevel.test.tsx",
+      "contentHash": "ce7459a69ba3c7e186c8a219abf01f172486ebc7f19da9b33b18383367d2db1c",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["fireEvent", "render", "screen"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
+        },
+        {
+          "source": "./difficultyLevel",
+          "specifiers": ["DifficultyLevel"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 41,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/difficultyLevel.tsx": {
+      "filePath": "src/components/difficultyLevel.tsx",
+      "contentHash": "f91d2d50821405662e38e1fa20d053822906ba936fd53224427985a043a05c81",
+      "functions": [
+        {
+          "name": "powersLabel",
+          "params": ["powers"],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "DifficultyLevel",
+          "params": [
+            "{\n  level,\n  tries,\n  timer,\n  powers,\n  active = false,\n}"
+          ],
+          "exported": true,
+          "lineCount": 37
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey"]
+        },
+        {
+          "source": "./ui/button",
+          "specifiers": ["Button"]
+        },
+        {
+          "source": "./ui/item",
+          "specifiers": [
+            "Item",
+            "ItemActions",
+            "ItemContent",
+            "ItemDescription",
+            "ItemGroup",
+            "ItemTitle"
+          ]
+        }
+      ],
+      "exports": ["DifficultyLevel"],
+      "totalLines": 65,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/feelingLucky.test.tsx": {
+      "filePath": "src/components/feelingLucky.test.tsx",
+      "contentHash": "9510778df1f0003d7762b7a4ff7243f45414a1ea99610f3ca189201a64d57df6",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["beforeEach", "expect", "jest", "test"]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "fireEvent", "render", "screen"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["PowerTypes"]
+        },
+        {
+          "source": "./feelingLucky",
+          "specifiers": ["FeelingLucky"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 105,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/feelingLucky.tsx": {
+      "filePath": "src/components/feelingLucky.tsx",
+      "contentHash": "ea056f5f278db795a6abd48e4820ce0aa12ca8e2bdf3f0575c8dbe4422fe7a88",
+      "functions": [
+        {
+          "name": "FeelingLucky",
+          "params": [
+            "{\n  difficulty,\n  specialPowers,\n  rollBlocked,\n  onWin,\n}"
+          ],
+          "exported": true,
+          "lineCount": 89
+        },
+        {
+          "name": "RollResult",
+          "params": ["{ name }"],
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "RollCost",
+          "params": ["{ cost, score, rollBlocked }"],
+          "exported": false,
+          "lineCount": 20
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fortawesome/free-solid-svg-icons",
+          "specifiers": ["faDice"]
+        },
+        {
+          "source": "@fortawesome/react-fontawesome",
+          "specifiers": ["FontAwesomeIcon"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["useState"]
+        },
+        {
+          "source": "@/components/ui/badge",
+          "specifiers": ["Badge"]
+        },
+        {
+          "source": "@/components/ui/button",
+          "specifiers": ["Button"]
+        },
+        {
+          "source": "@/components/ui/dialog",
+          "specifiers": [
+            "Dialog",
+            "DialogContent",
+            "DialogDescription",
+            "DialogFooter",
+            "DialogHeader",
+            "DialogTitle",
+            "DialogTrigger"
+          ]
+        },
+        {
+          "source": "@/lib/feelingLucky",
+          "specifiers": ["rollCost", "rollSpecialPower"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey", "PowerTypes"]
+        }
+      ],
+      "exports": ["FeelingLucky"],
+      "totalLines": 152,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/gameBoard.test.tsx": {
+      "filePath": "src/components/gameBoard.test.tsx",
+      "contentHash": "247cfb29bf510d0d3aeaf90f29257e773ea04c9817b893c7af3290addaabf6f1",
+      "functions": [
+        {
+          "name": "power",
+          "params": ["name"],
+          "returnType": "PowerTypes",
+          "exported": false,
+          "lineCount": 7
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["fireEvent", "render", "screen"]
+        },
+        {
+          "source": "@/components/ui/tooltip",
+          "specifiers": ["TooltipProvider"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["PowerTypes"]
+        },
+        {
+          "source": "./gameBoard",
+          "specifiers": ["Keyboard", "PowerBar", "Stats", "WordDisplay"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 113,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/gameBoard.tsx": {
+      "filePath": "src/components/gameBoard.tsx",
+      "contentHash": "37b61bc5506b11f89c19884215030669f8b041797d603d2c613d28cede0bc179",
+      "functions": [
+        {
+          "name": "heartColour",
+          "params": ["extraLife", "poisoned"],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "Stats",
+          "params": [
+            "{\n  score,\n  streak,\n  lives,\n  shield,\n  extraLife,\n  poisoned,\n}"
+          ],
+          "exported": true,
+          "lineCount": 49
+        },
+        {
+          "name": "WordDisplay",
+          "params": ["{\n  word,\n  guessedLetters,\n  status,\n}"],
+          "exported": true,
+          "lineCount": 34
+        },
+        {
+          "name": "Keyboard",
+          "params": [
+            "{\n  guessedLetters,\n  zapped,\n  disabled,\n  onGuess,\n}"
+          ],
+          "exported": true,
+          "lineCount": 33
+        },
+        {
+          "name": "PowerBar",
+          "params": [
+            "{\n  powers,\n  specialPowers,\n  wonPowers,\n  hideClue,\n  onUseSpecial,\n}"
+          ],
+          "exported": true,
+          "lineCount": 37
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fortawesome/free-solid-svg-icons",
+          "specifiers": ["faHeart"]
+        },
+        {
+          "source": "@fortawesome/react-fontawesome",
+          "specifiers": ["FontAwesomeIcon"]
+        },
+        {
+          "source": "@/components/powers",
+          "specifiers": ["Powers"]
+        },
+        {
+          "source": "@/components/ui/button",
+          "specifiers": ["Button"]
+        },
+        {
+          "source": "@/lib/guess",
+          "specifiers": ["kbdKeys", "RoundStatus"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["PowerTypes"]
+        }
+      ],
+      "exports": ["Stats", "WordDisplay", "Keyboard", "PowerBar"],
+      "totalLines": 214,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/gameDialogs.test.tsx": {
+      "filePath": "src/components/gameDialogs.test.tsx",
+      "contentHash": "d615b3efbbe90c1e0bd879c1c12f59d7aab1043a942c54af65f962ee1d0a0b53",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": [
+            "afterEach",
+            "describe",
+            "expect",
+            "jest",
+            "mock",
+            "spyOn",
+            "test"
+          ]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "fireEvent", "render", "screen"]
+        },
+        {
+          "source": "@/hooks/useGuess",
+          "specifiers": ["useGuess"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["Call", "CallLine"]
+        },
+        {
+          "source": "./gameDialogs",
+          "specifiers": [
+            "BombDialog",
+            "CallDialog",
+            "FailedPowerDialog",
+            "NoAnswerDialog",
+            "RevealDialog",
+            "RevivalDialog",
+            "RoundLostDialog",
+            "RoundWonDialog",
+            "ShieldDialog"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 506,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/gameDialogs.tsx": {
+      "filePath": "src/components/gameDialogs.tsx",
+      "contentHash": "a9d617292be75f02448c5bbc0e27be42d00e24d54b2459be4168391b3ad1abe7",
+      "functions": [
+        {
+          "name": "LoadingNextWord",
+          "params": [],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "lostText",
+          "params": ["dead", "bombed", "shielded"],
+          "exported": false,
+          "lineCount": 27
+        },
+        {
+          "name": "RoundLostDialog",
+          "params": [
+            "{\n  open,\n  word,\n  dead,\n  bombed = false,\n  shielded,\n  loading,\n}"
+          ],
+          "exported": true,
+          "lineCount": 45
+        },
+        {
+          "name": "RoundWonDialog",
+          "params": ["{ open, earned, loading }"],
+          "exported": true,
+          "lineCount": 21
+        },
+        {
+          "name": "ordinal",
+          "params": ["n"],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "RevealDialog",
+          "params": [
+            "{\n  open,\n  word,\n  guessedLetters,\n  onReveal,\n  onCancel,\n}"
+          ],
+          "exported": true,
+          "lineCount": 48
+        },
+        {
+          "name": "ShieldDialog",
+          "params": ["{ open }"],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "NoAnswerDialog",
+          "params": ["{ open, onClose }"],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "RevivalDialog",
+          "params": ["{\n  open,\n  usedPowers,\n  onRestore,\n}"],
+          "exported": true,
+          "lineCount": 66
+        },
+        {
+          "name": "FailedPowerDialog",
+          "params": ["{\n  open,\n  poisoned,\n  onClose,\n}"],
+          "exported": true,
+          "lineCount": 52
+        },
+        {
+          "name": "scrollIntoView",
+          "params": ["line"],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "CallDialog",
+          "params": ["{ call }"],
+          "exported": true,
+          "lineCount": 113
+        },
+        {
+          "name": "BombDialog",
+          "params": [
+            "{\n  open,\n  superShield,\n  onCancel,\n  onDetonate,\n}"
+          ],
+          "exported": true,
+          "lineCount": 58
+        },
+        {
+          "name": "BombConfirm",
+          "params": ["{ onCancel, onAccept }"],
+          "exported": false,
+          "lineCount": 40
+        },
+        {
+          "name": "BombCountdown",
+          "params": ["{ count }"],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "BombResult",
+          "params": ["{ won, superShield, onContinue }"],
+          "exported": false,
+          "lineCount": 31
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fortawesome/free-solid-svg-icons",
+          "specifiers": [
+            "faBomb",
+            "faCircleXmark",
+            "faFaceGrinStars",
+            "faPhone",
+            "faPhoneSlash",
+            "faRepeat",
+            "faShield",
+            "faShieldHeart",
+            "faSkull",
+            "faSkullCrossbones"
+          ]
+        },
+        {
+          "source": "@fortawesome/react-fontawesome",
+          "specifiers": ["FontAwesomeIcon"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["useEffect", "useState"]
+        },
+        {
+          "source": "@/components/micButton",
+          "specifiers": ["MicButton"]
+        },
+        {
+          "source": "@/components/ui/button",
+          "specifiers": ["Button"]
+        },
+        {
+          "source": "@/components/ui/dialog",
+          "specifiers": [
+            "Dialog",
+            "DialogContent",
+            "DialogDescription",
+            "DialogFooter",
+            "DialogHeader",
+            "DialogTitle"
+          ]
+        },
+        {
+          "source": "@/components/ui/spinner",
+          "specifiers": ["Spinner"]
+        },
+        {
+          "source": "@/lib/friendApi",
+          "specifiers": ["MAX_MESSAGE_CHARS"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["cn", "endGame"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["Call", "CallLine"]
+        }
+      ],
+      "exports": [
+        "RoundLostDialog",
+        "RoundWonDialog",
+        "RevealDialog",
+        "ShieldDialog",
+        "NoAnswerDialog",
+        "RevivalDialog",
+        "FailedPowerDialog",
+        "CallDialog",
+        "BombDialog"
+      ],
+      "totalLines": 681,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/headerMenu.tsx": {
+      "filePath": "src/components/headerMenu.tsx",
+      "contentHash": "2bcca2b1cf1259cd5b060fb0dea1498ca1ea034997a0cb0f37979aee26d461e2",
+      "functions": [
+        {
+          "name": "HeaderMenu",
+          "params": [],
+          "exported": true,
+          "lineCount": 62
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["endGame", "levelOptions", "resetGame"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey"]
+        },
+        {
+          "source": "./ui/button",
+          "specifiers": ["Button"]
+        },
+        {
+          "source": "./ui/dialog",
+          "specifiers": [
+            "Dialog",
+            "DialogClose",
+            "DialogContent",
+            "DialogDescription",
+            "DialogFooter",
+            "DialogHeader",
+            "DialogTitle",
+            "DialogTrigger"
+          ]
+        },
+        {
+          "source": "./ui/menubar",
+          "specifiers": [
+            "Menubar",
+            "MenubarContent",
+            "MenubarItem",
+            "MenubarMenu",
+            "MenubarSub",
+            "MenubarSubContent",
+            "MenubarSubTrigger",
+            "MenubarTrigger"
+          ]
+        }
+      ],
+      "exports": ["HeaderMenu"],
+      "totalLines": 89,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/micButton.test.tsx": {
+      "filePath": "src/components/micButton.test.tsx",
+      "contentHash": "29ce686700b971645aaece8630ad5bf71b2f18aedd59e94126938c644034483e",
+      "functions": [
+        {
+          "name": "canRecognise",
+          "params": [],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "renderMic",
+          "params": [],
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "mic",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "click",
+          "params": [],
+          "exported": false,
+          "lineCount": 4
+        }
+      ],
+      "classes": [
+        {
+          "name": "FakeRecognition",
+          "methods": ["start", "stop", "abort"],
+          "properties": [
+            "aborted",
+            "heard",
+            "error",
+            "startFails",
+            "lang",
+            "onresult",
+            "onerror",
+            "onend"
+          ],
+          "exported": false,
+          "lineCount": 26
+        }
+      ],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["afterEach", "expect", "test"]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "fireEvent", "render", "screen"]
+        },
+        {
+          "source": "./micButton",
+          "specifiers": ["MicButton"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 201,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/micButton.tsx": {
+      "filePath": "src/components/micButton.tsx",
+      "contentHash": "1f4307f8099645e3e3db461509ebd941633ba678be00650d71af6cd7e5e2af76",
+      "functions": [
+        {
+          "name": "speechRecognition",
+          "params": [],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "useSpeechInput",
+          "params": [
+            "{\n  onText,\n  onListening,\n  onNotice,\n  disabled,\n}"
+          ],
+          "exported": false,
+          "lineCount": 72
+        },
+        {
+          "name": "MicButton",
+          "params": [
+            "{\n  onText,\n  onListening = () => {},\n  onNotice = () => {},\n  disabled = false,\n}"
+          ],
+          "exported": true,
+          "lineCount": 29
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fortawesome/free-solid-svg-icons",
+          "specifiers": ["faMicrophone", "faStop"]
+        },
+        {
+          "source": "@fortawesome/react-fontawesome",
+          "specifiers": ["FontAwesomeIcon"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["useEffect", "useEffectEvent", "useRef", "useState"]
+        },
+        {
+          "source": "@/components/ui/button",
+          "specifiers": ["Button"]
+        },
+        {
+          "source": "@/lib/friendApi",
+          "specifiers": ["MAX_MESSAGE_CHARS"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["cn"]
+        }
+      ],
+      "exports": ["MicButton"],
+      "totalLines": 158,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/powers.test.tsx": {
+      "filePath": "src/components/powers.test.tsx",
+      "contentHash": "792afc1ffbd1de63a9dd5ebec879ddf7cfc66c47b422cda08c527f8ff11610e5",
+      "functions": [
+        {
+          "name": "clue",
+          "params": ["overrides"],
+          "returnType": "PowerTypes",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "renderPower",
+          "params": ["power"],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "button",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["beforeEach", "expect", "test"]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["fireEvent", "render", "screen"]
+        },
+        {
+          "source": "@/components/ui/tooltip",
+          "specifiers": ["TooltipProvider"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["PowerTypes"]
+        },
+        {
+          "source": "./powers",
+          "specifiers": ["Powers"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 82,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/powers.tsx": {
+      "filePath": "src/components/powers.tsx",
+      "contentHash": "9595be3d2d4a02d2e9cb249c19e6084cd533db1d12def758c665c952f83f53ed",
+      "functions": [
+        {
+          "name": "Powers",
+          "params": ["props"],
+          "exported": true,
+          "lineCount": 71
+        },
+        {
+          "name": "UnlockBadge",
+          "params": ["{ name, cost, onUnlock }"],
+          "exported": false,
+          "lineCount": 28
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fortawesome/free-solid-svg-icons",
+          "specifiers": ["faLock"]
+        },
+        {
+          "source": "@fortawesome/react-fontawesome",
+          "specifiers": ["FontAwesomeIcon"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["useState"]
+        },
+        {
+          "source": "@/components/ui/item",
+          "specifiers": ["Item", "ItemContent", "ItemMedia", "ItemTitle"]
+        },
+        {
+          "source": "@/components/ui/tooltip",
+          "specifiers": ["Tooltip", "TooltipContent", "TooltipTrigger"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["PowerTypes"]
+        },
+        {
+          "source": "./ui/badge",
+          "specifiers": ["Badge"]
+        },
+        {
+          "source": "./ui/button",
+          "specifiers": ["Button"]
+        }
+      ],
+      "exports": ["Powers"],
+      "totalLines": 121,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/badge.tsx": {
+      "filePath": "src/components/ui/badge.tsx",
+      "contentHash": "97d383c5ac7d42aca2ed42b97b3c37fc9f41daba161af8d3850a58ea47760377",
+      "functions": [
+        {
+          "name": "Badge",
+          "params": [
+            "{\n  className,\n  variant = \"default\",\n  asChild = false,\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 18
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "class-variance-authority",
+          "specifiers": ["cva", "VariantProps"]
+        },
+        {
+          "source": "cn",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "radix-ui",
+          "specifiers": ["Slot"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["* as React"]
+        }
+      ],
+      "exports": ["Badge"],
+      "totalLines": 48,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/button.tsx": {
+      "filePath": "src/components/ui/button.tsx",
+      "contentHash": "033a2d3d6ca4300cd12f30e26221980838bb2397410a92dc99fa4f88b8ffa2ba",
+      "functions": [
+        {
+          "name": "Button",
+          "params": [
+            "{\n  className,\n  variant,\n  size,\n  asChild = false,\n  activeBtn = false,\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 24
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@radix-ui/react-slot",
+          "specifiers": ["Slot"]
+        },
+        {
+          "source": "class-variance-authority",
+          "specifiers": ["cva", "VariantProps"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["* as React"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["cn"]
+        }
+      ],
+      "exports": ["Button"],
+      "totalLines": 81,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/card.tsx": {
+      "filePath": "src/components/ui/card.tsx",
+      "contentHash": "9eaec3e2fe2e8a7c2426ca6c8122d3961ac9633d0c84b69e3f26b9ca63b04d5c",
+      "functions": [
+        {
+          "name": "Card",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "CardHeader",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "CardTitle",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "CardContent",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": ["* as React"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["cn"]
+        }
+      ],
+      "exports": ["Card", "CardContent", "CardHeader", "CardTitle"],
+      "totalLines": 52,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/dialog.tsx": {
+      "filePath": "src/components/ui/dialog.tsx",
+      "contentHash": "38dd7f98a94e48fd755c0cfcf84cb9d0c1d1e1ef3638b7cd03ffd169230f56f4",
+      "functions": [
+        {
+          "name": "Dialog",
+          "params": ["{\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "DialogTrigger",
+          "params": ["{\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "DialogPortal",
+          "params": ["{\n  ...props\n}"],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "DialogClose",
+          "params": ["{\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "DialogOverlay",
+          "params": ["{\n  className,\n  ...props\n}"],
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "DialogContent",
+          "params": [
+            "{\n  className,\n  children,\n  showCloseButton = true,\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 33
+        },
+        {
+          "name": "DialogHeader",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "DialogFooter",
+          "params": [
+            "{\n  className,\n  showCloseButton = false,\n  children,\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 26
+        },
+        {
+          "name": "DialogTitle",
+          "params": ["{\n  className,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "DialogDescription",
+          "params": ["{\n  className,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 12
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "cn",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "lucide-react",
+          "specifiers": ["XIcon"]
+        },
+        {
+          "source": "radix-ui",
+          "specifiers": ["DialogPrimitive"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["* as React"]
+        },
+        {
+          "source": "@/components/ui/button",
+          "specifiers": ["Button"]
+        }
+      ],
+      "exports": [
+        "Dialog",
+        "DialogClose",
+        "DialogContent",
+        "DialogDescription",
+        "DialogFooter",
+        "DialogHeader",
+        "DialogTitle",
+        "DialogTrigger"
+      ],
+      "totalLines": 161,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/item.tsx": {
+      "filePath": "src/components/ui/item.tsx",
+      "contentHash": "16b6f7bf69b81c81b42725f95b3214e39fe2d7bf8df2461a011395d8d70879b8",
+      "functions": [
+        {
+          "name": "ItemGroup",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "Item",
+          "params": [
+            "{\n  className,\n  variant = \"default\",\n  size = \"default\",\n  asChild = false,\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "ItemMedia",
+          "params": [
+            "{\n  className,\n  variant = \"default\",\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "ItemContent",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "ItemTitle",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "ItemDescription",
+          "params": ["{\n  className,\n  asChild = false,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 19
+        },
+        {
+          "name": "ItemActions",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "class-variance-authority",
+          "specifiers": ["cva", "VariantProps"]
+        },
+        {
+          "source": "cn",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "radix-ui",
+          "specifiers": ["Slot"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["* as React"]
+        }
+      ],
+      "exports": [
+        "Item",
+        "ItemActions",
+        "ItemContent",
+        "ItemDescription",
+        "ItemGroup",
+        "ItemMedia",
+        "ItemTitle"
+      ],
+      "totalLines": 156,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/menubar.tsx": {
+      "filePath": "src/components/ui/menubar.tsx",
+      "contentHash": "f5836b963459df14177d7ebaf12a80036632b420227ef3d803928a5ed5101abe",
+      "functions": [
+        {
+          "name": "Menubar",
+          "params": ["{\n  className,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "MenubarMenu",
+          "params": ["{\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "MenubarPortal",
+          "params": ["{\n  ...props\n}"],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "MenubarTrigger",
+          "params": ["{\n  className,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "MenubarContent",
+          "params": [
+            "{\n  className,\n  align = \"start\",\n  alignOffset = -4,\n  sideOffset = 8,\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 23
+        },
+        {
+          "name": "MenubarItem",
+          "params": [
+            "{\n  className,\n  inset,\n  variant = \"default\",\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "MenubarSub",
+          "params": ["{\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "MenubarSubTrigger",
+          "params": ["{\n  className,\n  inset,\n  children,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 23
+        },
+        {
+          "name": "MenubarSubContent",
+          "params": ["{\n  className,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "cn",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "lucide-react",
+          "specifiers": ["ChevronRightIcon"]
+        },
+        {
+          "source": "radix-ui",
+          "specifiers": ["MenubarPrimitive"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["* as React"]
+        }
+      ],
+      "exports": [
+        "Menubar",
+        "MenubarMenu",
+        "MenubarTrigger",
+        "MenubarContent",
+        "MenubarItem",
+        "MenubarSub",
+        "MenubarSubTrigger",
+        "MenubarSubContent"
+      ],
+      "totalLines": 153,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/spinner.tsx": {
+      "filePath": "src/components/ui/spinner.tsx",
+      "contentHash": "4f09e941a3b2b8ecef93fe88aa7501839421fb2f521041cdceda7d43869c409c",
+      "functions": [
+        {
+          "name": "Spinner",
+          "params": ["{ className, ...props }"],
+          "exported": true,
+          "lineCount": 10
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "cn",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "lucide-react",
+          "specifiers": ["Loader2Icon"]
+        }
+      ],
+      "exports": ["Spinner"],
+      "totalLines": 16,
+      "hasStructuralAnalysis": true
+    },
+    "src/components/ui/tooltip.tsx": {
+      "filePath": "src/components/ui/tooltip.tsx",
+      "contentHash": "63b0c1a5a1623c3e5b146da5664efbbe85ea08c8974106bf31ee6818c3bc36b3",
+      "functions": [
+        {
+          "name": "TooltipProvider",
+          "params": ["{\n  delayDuration = 0,\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "Tooltip",
+          "params": ["{\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "TooltipTrigger",
+          "params": ["{\n  ...props\n}"],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "TooltipContent",
+          "params": [
+            "{\n  className,\n  sideOffset = 0,\n  children,\n  ...props\n}"
+          ],
+          "exported": true,
+          "lineCount": 23
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "cn",
+          "specifiers": ["cn"]
+        },
+        {
+          "source": "radix-ui",
+          "specifiers": ["TooltipPrimitive"]
+        },
+        {
+          "source": "react",
+          "specifiers": ["* as React"]
+        }
+      ],
+      "exports": [
+        "Tooltip",
+        "TooltipTrigger",
+        "TooltipContent",
+        "TooltipProvider"
+      ],
+      "totalLines": 55,
+      "hasStructuralAnalysis": true
+    },
+    "src/data/words.json": {
+      "filePath": "src/data/words.json",
+      "contentHash": "310313f6ee7224ad842a4683c6c77387a2be459bc8bb341b126ff2f52c4f0066",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 38041,
+      "hasStructuralAnalysis": false
+    },
+    "src/frontend.tsx": {
+      "filePath": "src/frontend.tsx",
+      "contentHash": "b39c09f7967d860cabbe4dc7cab521efda0c328e1bbb725414a4b20865a8a637",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": ["StrictMode"]
+        },
+        {
+          "source": "react-dom/client",
+          "specifiers": ["createRoot", "Root"]
+        },
+        {
+          "source": "./App",
+          "specifiers": ["App"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 21,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/useCall.test.ts": {
+      "filePath": "src/hooks/useCall.test.ts",
+      "contentHash": "05b80e03ecc113429fe89cd6aa578150e439be2fdbf1bd1caf58048ad77236aa",
+      "functions": [
+        {
+          "name": "fakeFriendApi",
+          "params": ["start", "message"],
+          "exported": false,
+          "lineCount": 30
+        },
+        {
+          "name": "answered",
+          "params": [],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "startCall",
+          "params": [],
+          "exported": false,
+          "lineCount": 29
+        },
+        {
+          "name": "messagesNeverAnswered",
+          "params": [],
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "startCallOnFakeTimers",
+          "params": [],
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "spyOnVoice",
+          "params": [],
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "answeredAloud",
+          "params": [],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "friendStatus",
+          "params": ["reply"],
+          "exported": false,
+          "lineCount": 16
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": [
+            "afterEach",
+            "beforeEach",
+            "expect",
+            "jest",
+            "mock",
+            "spyOn",
+            "test"
+          ]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "renderHook", "waitFor"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["CallLine"]
+        },
+        {
+          "source": "./useCall",
+          "specifiers": ["useCall", "useFriendAvailable"]
+        },
+        {
+          "source": "./useRoundTimers",
+          "specifiers": ["AUTO_CLOSE_MS"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 681,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/useCall.ts": {
+      "filePath": "src/hooks/useCall.ts",
+      "contentHash": "e883afb83d040f82527f632838373bb37ff3360e32f990eeb85d307ae6656005",
+      "functions": [
+        {
+          "name": "callFriend",
+          "params": ["operation", "body"],
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "postFriend",
+          "params": ["operation", "body"],
+          "returnType": "Promise<Reply>",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "tellFriend",
+          "params": ["operation", "callId"],
+          "exported": false,
+          "lineCount": 2
+        },
+        {
+          "name": "useFriendVoice",
+          "params": [],
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "useCall",
+          "params": ["difficulty"],
+          "exported": true,
+          "lineCount": 118
+        },
+        {
+          "name": "useCallShowing",
+          "params": ["answered"],
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "useNoAnswer",
+          "params": [],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "useCallMessage",
+          "params": ["attempt", "{ say, play, hangUp }"],
+          "exported": false,
+          "lineCount": 49
+        },
+        {
+          "name": "checkFriend",
+          "params": [],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "useFriendAvailable",
+          "params": ["word"],
+          "exported": true,
+          "lineCount": 19
+        },
+        {
+          "name": "useIdleHangUp",
+          "params": ["watching", "activity", "onIdle"],
+          "exported": false,
+          "lineCount": 15
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "RefObject",
+            "useEffect",
+            "useEffectEvent",
+            "useRef",
+            "useState"
+          ]
+        },
+        {
+          "source": "@/hooks/useRoundTimers",
+          "specifiers": ["useAutoClose"]
+        },
+        {
+          "source": "@/lib/friendApi",
+          "specifiers": [
+            "FRIEND_STATUS_PATH",
+            "FRIEND_TIMEOUT_MS",
+            "IDLE_LINE",
+            "IDLE_MS",
+            "MESSAGE_LIMIT",
+            "MessageReply",
+            "StartReply",
+            "StatusReply"
+          ]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["CallLine", "LevelKey"]
+        }
+      ],
+      "exports": ["useCall", "useFriendAvailable"],
+      "totalLines": 348,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/useGuess.test.ts": {
+      "filePath": "src/hooks/useGuess.test.ts",
+      "contentHash": "b351e4e6712fdbba60982f13fc1b42675fc7069b03fd43585eecffb0d643773c",
+      "functions": [
+        {
+          "name": "startRound",
+          "params": ["word"],
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "round",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "user",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["beforeEach", "expect", "test"]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "fireEvent", "renderHook"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "./useGuess",
+          "specifiers": ["useGuess"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 141,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/useGuess.ts": {
+      "filePath": "src/hooks/useGuess.ts",
+      "contentHash": "4cabd7b5a13810f7712f070ab4d20522ad6dbc94dade4aa6f0c52e2ac19a69fb",
+      "functions": [
+        {
+          "name": "isTyping",
+          "params": ["target"],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "useGuess",
+          "params": ["difficulty", "zapped", "shields"],
+          "exported": true,
+          "lineCount": 50
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": ["useEffect", "useEffectEvent"]
+        },
+        {
+          "source": "@/lib/guess",
+          "specifiers": ["roundStatus"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["settleLoss", "settleWin"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey", "Shields"]
+        }
+      ],
+      "exports": ["useGuess"],
+      "totalLines": 67,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/usePowers.test.ts": {
+      "filePath": "src/hooks/usePowers.test.ts",
+      "contentHash": "1595f3b2738ccac89dca48f31b012d6c3e5889e535639282528f4ae00ca4bcba",
+      "functions": [
+        {
+          "name": "special",
+          "params": ["result", "name"],
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "startBombRound",
+          "params": [],
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "phoneAFriend",
+          "params": ["result"],
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "friendAnswers",
+          "params": [],
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "offered",
+          "params": ["result"],
+          "exported": false,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": [
+            "afterEach",
+            "beforeEach",
+            "expect",
+            "jest",
+            "mock",
+            "spyOn",
+            "test"
+          ]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "renderHook", "waitFor"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "./usePowers",
+          "specifiers": ["usePowers"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 279,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/usePowers.ts": {
+      "filePath": "src/hooks/usePowers.ts",
+      "contentHash": "b3423170efe22fca2d9093d0469585d6105c1e5ba84e9e7df3635571bd1a0d05",
+      "functions": [
+        {
+          "name": "shieldKindOf",
+          "params": ["shield", "superShield"],
+          "returnType": "ShieldKind",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "usePowers",
+          "params": ["difficulty"],
+          "exported": true,
+          "lineCount": 106
+        },
+        {
+          "name": "useClue",
+          "params": [],
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "useShields",
+          "params": [],
+          "exported": false,
+          "lineCount": 25
+        },
+        {
+          "name": "useWonPowers",
+          "params": ["difficulty"],
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "useRiskyPowers",
+          "params": ["hardMode"],
+          "exported": false,
+          "lineCount": 46
+        },
+        {
+          "name": "useBomb",
+          "params": ["shields", "returnBomb"],
+          "exported": false,
+          "lineCount": 31
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": ["useState"]
+        },
+        {
+          "source": "@/components/gameBoard",
+          "specifiers": ["ShieldKind"]
+        },
+        {
+          "source": "@/hooks/useCall",
+          "specifiers": ["useCall", "useFriendAvailable"]
+        },
+        {
+          "source": "@/hooks/useRoundTimers",
+          "specifiers": ["useAutoClose"]
+        },
+        {
+          "source": "@/lib/guess",
+          "specifiers": ["pickZapped"]
+        },
+        {
+          "source": "@/lib/powerList",
+          "specifiers": ["getPowers", "getSpecialPowers"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["getWord", "revealWord", "settleLoss"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey", "PowerTypes", "Shields"]
+        }
+      ],
+      "exports": ["usePowers"],
+      "totalLines": 290,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/useRoundTimers.test.ts": {
+      "filePath": "src/hooks/useRoundTimers.test.ts",
+      "contentHash": "8762d4c94404c3dedc4a0c21ce46cc9a1bd0a547dc6a75dd9cea6c84b06dbc0c",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "jest", "test"]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "renderHook"]
+        },
+        {
+          "source": "./useRoundTimers",
+          "specifiers": ["AUTO_CLOSE_MS", "useAutoAdvance", "useAutoClose"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 49,
+      "hasStructuralAnalysis": true
+    },
+    "src/hooks/useRoundTimers.ts": {
+      "filePath": "src/hooks/useRoundTimers.ts",
+      "contentHash": "97cab39f0265fcd85dd87646bcbe2285a21ccb15bdee22e9beed533a4d06ea7a",
+      "functions": [
+        {
+          "name": "useAutoAdvance",
+          "params": ["roundOver", "lives", "nextWord"],
+          "exported": true,
+          "lineCount": 26
+        },
+        {
+          "name": "useAutoClose",
+          "params": ["open", "close"],
+          "exported": true,
+          "lineCount": 11
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": ["useEffect", "useEffectEvent", "useState"]
+        }
+      ],
+      "exports": ["useAutoAdvance", "AUTO_CLOSE_MS", "useAutoClose"],
+      "totalLines": 48,
+      "hasStructuralAnalysis": true
+    },
+    "src/index.css": {
+      "filePath": "src/index.css",
+      "contentHash": "748e0c0d3104162a5b1dfbcd285570ae18f0f56cc7b36bfb1bc17accf70ab4f0",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 52,
+      "hasStructuralAnalysis": false
+    },
+    "src/index.html": {
+      "filePath": "src/index.html",
+      "contentHash": "fc46ae3c0b1e5e2b9bc001da8bac96bbd45c81a48d70c5ccb328700f2ec4c901",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 20,
+      "hasStructuralAnalysis": false
+    },
+    "src/index.ts": {
+      "filePath": "src/index.ts",
+      "contentHash": "a03df4cf88ffcf00f71fd4a73d6525ab48b7049ad7dbc9359032bc9323777fb7",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "varlock/auto-load",
+          "specifiers": []
+        },
+        {
+          "source": "bun",
+          "specifiers": ["RedisClient", "serve"]
+        },
+        {
+          "source": "./api/fishTts",
+          "specifiers": ["fishTts"]
+        },
+        {
+          "source": "./api/friend",
+          "specifiers": [
+            "friendHandler",
+            "memoryCallStore",
+            "thresholdFrom",
+            "trustProxyFrom"
+          ]
+        },
+        {
+          "source": "./api/kevClient",
+          "specifiers": ["kevClient", "kevWithoutKey"]
+        },
+        {
+          "source": "./api/ollamaChat",
+          "specifiers": ["ollamaChat"]
+        },
+        {
+          "source": "./api/redisCallStore",
+          "specifiers": ["redisCallStore"]
+        },
+        {
+          "source": "./data/words.json",
+          "specifiers": ["words"]
+        },
+        {
+          "source": "./index.html",
+          "specifiers": ["index"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 109,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/feelingLucky.test.ts": {
+      "filePath": "src/lib/feelingLucky.test.ts",
+      "contentHash": "d491d3d79ea4bfb4f01ea5ac1748625218a6f837fe51b6624d86f6398ca33cdf",
+      "functions": [
+        {
+          "name": "power",
+          "params": ["name", "weight"],
+          "returnType": "PowerTypes",
+          "exported": false,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["PowerTypes"]
+        },
+        {
+          "source": "./feelingLucky",
+          "specifiers": ["rollCost", "rollSpecialPower"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 36,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/feelingLucky.ts": {
+      "filePath": "src/lib/feelingLucky.ts",
+      "contentHash": "63edce59fde07c5dac63723dfd0e6f10a782bf096bd7a9642fe82f8aa0427f36",
+      "functions": [
+        {
+          "name": "rollCost",
+          "params": ["difficulty"],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "rollSpecialPower",
+          "params": ["powers", "difficulty", "random"],
+          "exported": true,
+          "lineCount": 17
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey", "PowerTypes"]
+        }
+      ],
+      "exports": ["rollCost", "rollSpecialPower"],
+      "totalLines": 30,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/friendApi.ts": {
+      "filePath": "src/lib/friendApi.ts",
+      "contentHash": "825c8f4040f3b8f167329d905a8982b842868a6929c9f8e593cf35f804523c9a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "IDLE_MS",
+        "FRIEND_TIMEOUT_MS",
+        "MESSAGE_LIMIT",
+        "MAX_MESSAGE_CHARS",
+        "IDLE_LINE",
+        "FRIEND_STATUS_PATH"
+      ],
+      "totalLines": 46,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/guess.test.ts": {
+      "filePath": "src/lib/guess.test.ts",
+      "contentHash": "1cf74c3e5cd098f58de44a7cf62977e777be2737980fae6a916a9df88b7ff67c",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "./guess",
+          "specifiers": [
+            "maxWrongGuesses",
+            "pickZapped",
+            "roundStatus",
+            "wrongGuesses"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 40,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/guess.ts": {
+      "filePath": "src/lib/guess.ts",
+      "contentHash": "1456fffe05ba5e06b63bfc8a6be1e9ae85a08e9663f2bdb5da83d918b9bc0e77",
+      "functions": [
+        {
+          "name": "maxWrongGuesses",
+          "params": ["difficulty"],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "wrongGuesses",
+          "params": ["word", "guessed"],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "roundStatus",
+          "params": ["word", "guessed", "difficulty"],
+          "returnType": "RoundStatus",
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "pickZapped",
+          "params": ["word", "guessed", "amount"],
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey"]
+        }
+      ],
+      "exports": [
+        "kbdKeys",
+        "maxWrongGuesses",
+        "wrongGuesses",
+        "roundStatus",
+        "pickZapped"
+      ],
+      "totalLines": 31,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/powerList.test.ts": {
+      "filePath": "src/lib/powerList.test.ts",
+      "contentHash": "4f3a63a5354539b81c417396af6a6d9541dcddfc9c94e6598e8d485f5e34ab82",
+      "functions": [
+        {
+          "name": "noop",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "byName",
+          "params": ["powers", "name"],
+          "exported": false,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "./powerList",
+          "specifiers": ["getPowers", "getSpecialPowers", "PowerState"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 86,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/powerList.tsx": {
+      "filePath": "src/lib/powerList.tsx",
+      "contentHash": "97694bae2b060283cfce8d298166fe0a1206e8c440d494f6204d289722a05a20",
+      "functions": [
+        {
+          "name": "power",
+          "params": ["name", "description", "icon", "onUse"],
+          "returnType": "PowerTypes",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "lockable",
+          "params": ["base", "difficulty", "locked"],
+          "returnType": "PowerTypes",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "getPowers",
+          "params": ["actions", "difficulty", "state"],
+          "returnType": "PowerTypes[]",
+          "exported": true,
+          "lineCount": 64
+        },
+        {
+          "name": "getSpecialPowers",
+          "params": ["actions", "difficulty", "state"],
+          "returnType": "PowerTypes[]",
+          "exported": true,
+          "lineCount": 81
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fortawesome/free-solid-svg-icons",
+          "specifiers": [
+            "faBolt",
+            "faBomb",
+            "faClock",
+            "faCloudBolt",
+            "faFlask",
+            "faForward",
+            "faLightbulb",
+            "faMagnifyingGlass",
+            "faPhone",
+            "faRepeat",
+            "faShield",
+            "faShieldHeart",
+            "faStar",
+            "faVial",
+            "IconDefinition"
+          ]
+        },
+        {
+          "source": "@fortawesome/react-fontawesome",
+          "specifiers": ["FontAwesomeIcon"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey", "PowerTypes"]
+        }
+      ],
+      "exports": ["getPowers", "getSpecialPowers"],
+      "totalLines": 231,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/utils.test.ts": {
+      "filePath": "src/lib/utils.test.ts",
+      "contentHash": "0dddfe5a3e28d4d38f658dcc7a26ac7703586389d911f64da08c08401c65495b",
+      "functions": [
+        {
+          "name": "startRound",
+          "params": [],
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "user",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": ["expect", "test"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "./utils",
+          "specifiers": [
+            "revealWord",
+            "roundPoints",
+            "settleLoss",
+            "settleWin",
+            "wordPoints"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 80,
+      "hasStructuralAnalysis": true
+    },
+    "src/lib/utils.ts": {
+      "filePath": "src/lib/utils.ts",
+      "contentHash": "ed92fe43cfa0b4b86d4a89d60f7dd39dca94157cff443612bdc68a0f94c93832",
+      "functions": [
+        {
+          "name": "cn",
+          "params": ["...inputs"],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "resetGame",
+          "params": [],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "randomWord",
+          "params": ["w"],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "getWord",
+          "params": ["cat", "lvl"],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "wordPoints",
+          "params": ["word", "level"],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "roundPoints",
+          "params": ["word", "level", "streak"],
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "endGame",
+          "params": [],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "settleWin",
+          "params": ["points", "streakAddon"],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "settleLoss",
+          "params": ["shields", "bomb"],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "revealWord",
+          "params": ["points", "streak"],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "clsx",
+          "specifiers": ["ClassValue", "clsx"]
+        },
+        {
+          "source": "tailwind-merge",
+          "specifiers": ["twMerge"]
+        },
+        {
+          "source": "@/data/words.json",
+          "specifiers": ["words"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey", "Shields"]
+        }
+      ],
+      "exports": [
+        "cn",
+        "resetGame",
+        "levelOptions",
+        "getWord",
+        "wordPoints",
+        "roundPoints",
+        "endGame",
+        "settleWin",
+        "settleLoss",
+        "revealWord"
+      ],
+      "totalLines": 154,
+      "hasStructuralAnalysis": true
+    },
+    "src/pages/GamePage.test.tsx": {
+      "filePath": "src/pages/GamePage.test.tsx",
+      "contentHash": "0ddaa11ed530710f866e7082f07934298c527d8b7a2d0a2683f5decf83f4afc8",
+      "functions": [
+        {
+          "name": "renderGame",
+          "params": [],
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "press",
+          "params": ["letter"],
+          "exported": false,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "bun:test",
+          "specifiers": [
+            "afterEach",
+            "beforeEach",
+            "expect",
+            "jest",
+            "mock",
+            "spyOn",
+            "test"
+          ]
+        },
+        {
+          "source": "@testing-library/react",
+          "specifiers": ["act", "fireEvent", "render", "screen"]
+        },
+        {
+          "source": "@/components/ui/tooltip",
+          "specifiers": ["TooltipProvider"]
+        },
+        {
+          "source": "@/hooks/useRoundTimers",
+          "specifiers": ["AUTO_CLOSE_MS"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "./GamePage",
+          "specifiers": ["GamePage"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 135,
+      "hasStructuralAnalysis": true
+    },
+    "src/pages/GamePage.tsx": {
+      "filePath": "src/pages/GamePage.tsx",
+      "contentHash": "a064147639e8fe1123da30dca925eaea4401254628c06d13018a27ef0806ad88",
+      "functions": [
+        {
+          "name": "GamePage",
+          "params": ["{ difficulty }"],
+          "exported": true,
+          "lineCount": 123
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/components/feelingLucky",
+          "specifiers": ["FeelingLucky"]
+        },
+        {
+          "source": "@/components/gameBoard",
+          "specifiers": ["Keyboard", "PowerBar", "Stats", "WordDisplay"]
+        },
+        {
+          "source": "@/components/gameDialogs",
+          "specifiers": [
+            "BombDialog",
+            "CallDialog",
+            "FailedPowerDialog",
+            "NoAnswerDialog",
+            "RevealDialog",
+            "RevivalDialog",
+            "RoundLostDialog",
+            "RoundWonDialog",
+            "ShieldDialog"
+          ]
+        },
+        {
+          "source": "@/components/HangmanDrawing",
+          "specifiers": ["HangmanDrawing"]
+        },
+        {
+          "source": "@/components/headerMenu",
+          "specifiers": ["HeaderMenu"]
+        },
+        {
+          "source": "@/hooks/useGuess",
+          "specifiers": ["useGuess"]
+        },
+        {
+          "source": "@/hooks/usePowers",
+          "specifiers": ["usePowers"]
+        },
+        {
+          "source": "@/hooks/useRoundTimers",
+          "specifiers": ["useAutoAdvance"]
+        },
+        {
+          "source": "@/lib/guess",
+          "specifiers": ["wrongGuesses"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["getWord", "wordPoints"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore", "useUserStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey"]
+        }
+      ],
+      "exports": ["GamePage"],
+      "totalLines": 147,
+      "hasStructuralAnalysis": true
+    },
+    "src/pages/HomePage.tsx": {
+      "filePath": "src/pages/HomePage.tsx",
+      "contentHash": "2fb4c04b8af221587116f89daf8cb9cffcd0ede862ec9a29a6ffa6338745450f",
+      "functions": [
+        {
+          "name": "HomePage",
+          "params": [],
+          "exported": true,
+          "lineCount": 97
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@/components/difficultyLevel",
+          "specifiers": ["DifficultyLevel"]
+        },
+        {
+          "source": "@/components/ui/button",
+          "specifiers": ["Button"]
+        },
+        {
+          "source": "@/components/ui/card",
+          "specifiers": ["Card", "CardContent", "CardHeader", "CardTitle"]
+        },
+        {
+          "source": "@/index.css",
+          "specifiers": []
+        },
+        {
+          "source": "@fortawesome/free-solid-svg-icons",
+          "specifiers": ["faGamepad"]
+        },
+        {
+          "source": "@fortawesome/react-fontawesome",
+          "specifiers": ["FontAwesomeIcon"]
+        },
+        {
+          "source": "@/lib/utils",
+          "specifiers": ["cn", "getWord", "levelOptions", "resetGame"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["LevelKey"]
+        }
+      ],
+      "exports": ["HomePage"],
+      "totalLines": 109,
+      "hasStructuralAnalysis": true
+    },
+    "src/store/gameStore.ts": {
+      "filePath": "src/store/gameStore.ts",
+      "contentHash": "4cea5884aff7bc78d012b4f4d73cfb5e83906c1ac97a53e078a30a65f4a98fd4",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "zustand",
+          "specifiers": ["create"]
+        },
+        {
+          "source": "zustand/middleware",
+          "specifiers": ["persist"]
+        },
+        {
+          "source": "@/lib/guess",
+          "specifiers": ["RoundStatus"]
+        },
+        {
+          "source": "@/types/game-types",
+          "specifiers": ["GamePageProps", "LevelKey"]
+        }
+      ],
+      "exports": ["useGameStore", "useUserStore"],
+      "totalLines": 139,
+      "hasStructuralAnalysis": true
+    },
+    "src/types/game-types.ts": {
+      "filePath": "src/types/game-types.ts",
+      "contentHash": "e3a9e34e56aa4e31f9bdf6328906fbd2f743c9ef631a7c46dff79b87b8ed85db",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": ["ReactNode"]
+        }
+      ],
+      "exports": [],
+      "totalLines": 49,
+      "hasStructuralAnalysis": true
+    },
+    "styles/globals.css": {
+      "filePath": "styles/globals.css",
+      "contentHash": "9271ea36791046520416f6b4192c696a470eb05aa87cb5674f322282a758c8cd",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 122,
+      "hasStructuralAnalysis": false
+    },
+    "tsconfig.json": {
+      "filePath": "tsconfig.json",
+      "contentHash": "47f9b366f12225d7ef97d301e3da8e7223cda988be6edd8e4bbefb86542cb0c1",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 37,
+      "hasStructuralAnalysis": false
+    }
+  }
+}

@@ -10,6 +10,7 @@ const actions = {
   shield: noop,
   skip: noop,
   zap: noop,
+  phoneAFriend: noop,
   potion: noop,
   redPotion: noop,
   revival: noop,
@@ -20,7 +21,12 @@ const actions = {
   bomb: noop,
 };
 
-const fresh: PowerState = { lives: 3, usedPowers: [], unlockPowers: false };
+const fresh: PowerState = {
+  lives: 3,
+  usedPowers: [],
+  unlockPowers: false,
+  friendAvailable: true,
+};
 
 const byName = (powers: ReturnType<typeof getPowers>, name: string) =>
   powers.find((p) => p.name === name);
@@ -67,4 +73,13 @@ test("special powers follow the current lives and used powers", () => {
   expect(byName(hurt, "Revival")?.active).toBe(true);
   expect(byName(hurt, "Bernard's Watch")?.weight).toBe(3);
   expect(byName(hurt, "Magic Star")).toBeUndefined();
+});
+
+test("Phone a Friend is hidden while a Call can't work", () => {
+  const powers = getPowers(actions, "easy", {
+    ...fresh,
+    friendAvailable: false,
+  });
+
+  expect(byName(powers, "Phone a Friend")).toBeUndefined();
 });

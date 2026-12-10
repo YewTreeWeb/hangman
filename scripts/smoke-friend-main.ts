@@ -1,0 +1,198 @@
+// The smoke test's steps, apart from its entry so tests skip varlock's auto-load
+import { RedisClient } from "bun";
+
+import { accessHeaders } from "../src/api/cloudflareAccess";
+import { kevClient } from "../src/api/kevClient";
+import { defaultOllamaModel, ollamaChat } from "../src/api/ollamaChat";
+import { callKey } from "../src/api/redisCallStore";
+
+type Env = Partial<Record<string, string>>;
+
+const required = [
+  "KEV_URL",
+  "KEV_API_KEY",
+  "OLLAMA_URL",
+  "FISH_API_KEY",
+  "REDIS_URL",
+  "CALL_TOKEN_SECRET",
+] as const;
+
+export const missingEnv = (env: Env) =>
+  required.filter((name) => !env[name]?.trim());
+
+// missing is missingEnv(env), worked out once by the caller
+const hasRequired = (
+  env: Env,
+  missing: string[],
+): env is Env & Record<(typeof required)[number], string> =>
+  missing.length === 0;
+
+type SmokeRedis = Pick<RedisClient, "ping" | "exists" | "close">;
+
+type Deps = {
+  fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  connectRedis?: (url: string) => SmokeRedis;
+  output?: Pick<Console, "log" | "warn" | "error">;
+};
+
+/** Runs every step in order, printing PASS or FAIL; resolves to the exit code. */
+export const main = async (
+  env: Env,
+  {
+    fetch = globalThis.fetch,
+    connectRedis = (url) => new RedisClient(url),
+    output = console,
+  }: Deps = {},
+) => {
+  const missing = missingEnv(env);
+
+  if (!hasRequired(env, missing)) {
+    output.error(
+      `Missing env: ${missing.join(", ")}. Set them in .env.local (see .env.schema).`,
+    );
+
+    return 1;
+  }
+
+  const { KEV_URL, KEV_API_KEY, OLLAMA_URL, REDIS_URL } = env;
+
+  const server = env.SMOKE_URL || "http://localhost:3000";
+  const model = env.OLLAMA_MODEL || defaultOllamaModel;
+  const access = accessHeaders(env);
+  const redis = connectRedis(REDIS_URL);
+
+  if (!access["CF-Access-Client-Id"])
+    output.warn(
+      "CF_ACCESS_CLIENT_ID/SECRET unset: tunnel hostnames will reject the probes.",
+    );
+
+  const post = async (operation: string, body: Record<string, string>) => {
+    const res = await fetch(`${server}/api/friend/${operation}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok)
+      throw new Error(
+        `${operation} replied ${res.status}: ${await res.text()}`,
+      );
+
+    return res.json();
+  };
+
+  let callId = "";
+
+  const steps: [string, () => Promise<string>][] = [
+    [
+      "Kev reachable",
+      async () => {
+        await kevClient(KEV_API_KEY, KEV_URL, access, fetch).ping();
+
+        return KEV_URL;
+      },
+    ],
+    [
+      "Kev refuses a request without its API key",
+      async () => {
+        // Bypasses kevClient on purpose: it always sends the key
+        const res = await fetch(`${KEV_URL}/v1/models`, { headers: access });
+
+        if (res.status !== 401)
+          throw new Error(`Kev replied ${res.status}, expected 401`);
+
+        return "401";
+      },
+    ],
+    [
+      "Ollama serves the chat model",
+      async () => {
+        await ollamaChat(OLLAMA_URL, model, access, fetch).ping();
+
+        return model;
+      },
+    ],
+    ["Redis reachable", () => redis.ping()],
+    [
+      "Start a Call (reply with audio)",
+      async () => {
+        const start = await post("start", {
+          word: "cat",
+          category: "Animals",
+          difficulty: "easy",
+        });
+
+        if (!start.audio)
+          throw new Error(
+            `no audio, TTS failed (reason in the server log): "${start.reply}"`,
+          );
+
+        ({ callId } = start);
+
+        return `${start.friend}: ${start.reply}`;
+      },
+    ],
+    [
+      "Call stored in Redis",
+      async () => {
+        if (!(await redis.exists(callKey(callId))))
+          throw new Error(
+            "no call:<token> key; is the server running without REDIS_URL?",
+          );
+
+        return "call:<token> present";
+      },
+    ],
+    [
+      "Send a message (reply with audio)",
+      async () => {
+        const {
+          reply,
+          audio: replyAudio,
+          hangUp,
+        } = await post("message", {
+          callId,
+          text: "Can you give me a hint?",
+        });
+
+        if (hangUp) throw new Error(`Friend hung up (${hangUp}): "${reply}"`);
+
+        if (!replyAudio)
+          throw new Error(
+            `no audio, TTS failed (reason in the server log): "${reply}"`,
+          );
+
+        return reply;
+      },
+    ],
+    [
+      "Hang up",
+      async () => {
+        await post("hang-up", { callId });
+
+        if (await redis.exists(callKey(callId)))
+          throw new Error("Call still in Redis");
+
+        return "Call deleted";
+      },
+    ],
+  ];
+
+  for (const [name, run] of steps) {
+    try {
+      output.log(`PASS ${name}: ${await run()}`);
+    } catch (error) {
+      output.error(
+        `FAIL ${name}: ${error instanceof Error ? error.message : error}`,
+      );
+      redis.close();
+
+      return 1;
+    }
+  }
+
+  redis.close();
+  output.log("All steps passed.");
+
+  return 0;
+};

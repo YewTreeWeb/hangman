@@ -2,6 +2,137 @@
 
 ### Features
 
+- **friend**: add GET /api/friend/status so the game can hide Phone a Friend ([`e113417`](https://github.com/YewTreeWeb/hangman/commit/e113417db18490bdeee691744b947be6bf521dff)) by Mathew Teague
+
+  Answers { available } from Kev's ping (false without its key), the chat
+  model's ping (Ollama up with the model pulled) and the Call store's ping.
+  Fish Audio isn't checked: a Call works as text only without it. The answer
+  is reused for 30 s (STATUS_CACHE_MS) and any failure is { available: false }.
+  FRIEND_STATUS_PATH and StatusReply live in src/lib/friendApi.ts for the
+  client. The smoke test's Ollama step now uses the same ping.
+
+- **friend**: start the game without KEV_API_KEY, with Phone a Friend unavailable ([`6e5a758`](https://github.com/YewTreeWeb/hangman/commit/6e5a758d777ddd0739956dd1ba4236da81e15282)) by Mathew Teague
+
+  The server no longer stops at boot without Kev's key. It logs one warning
+  and uses kevWithoutKey, which sends nothing and fails, so every Call gets
+  No Answer while the rest of the game works. kevClient still takes the key
+  as a required argument, and the smoke test still requires it.
+
+- **friend**: keep a Call from going idle while the player speaks or resends ([`79e04b7`](https://github.com/YewTreeWeb/hangman/commit/79e04b70e47f2b7c4bf0d2fe4b8bc67b13fc4521)) by Mathew Teague
+
+  POST /api/friend/activity { callId } answers 204 on a live Call and 404
+  otherwise, and moves the Call's last activity on through store.touch,
+  which in Redis writes its own active: key so it can't overwrite an
+  exchange saved at the same time. A /message also touches the Call as it
+  arrives, so sending again after a lost connection isn't idle.
+
+- **powers**: hide Phone a Friend unless the server says a Call can work ([`c1b5bb4`](https://github.com/YewTreeWeb/hangman/commit/c1b5bb4642a6a75b56837ad3c4c10400cdefb1bb)) by Mathew Teague
+
+  GET /api/friend/status on each new word; Phone a Friend is offered only
+  once it answers { available: true }. Unknown, unavailable or a failed
+  check all hide it. A Call already open carries on.
+
+- **call**: tell the server when the mic starts and stops listening ([`fb03171`](https://github.com/YewTreeWeb/hangman/commit/fb03171693f6b69a58e71e8909b97063513aa4ca)) by Mathew Teague
+
+  POST /api/friend/activity { callId } so speaking keeps the server's idle
+  clock from running out. Replies are not needed, so a 404 is ignored.
+
+- **friend**: require KEV_API_KEY at boot and pass it to kevClient ([`d0af708`](https://github.com/YewTreeWeb/hangman/commit/d0af708b450fc8703e7ea497799d4df9ec7336cf)) by Mathew Teague
+
+  kevClient takes the key as a required first argument and always sends it;
+  index.ts refuses to start without it, and the schema marks it @required so
+  varlock run fails first.
+
+- **friend**: show when the Friend is thinking, and Connection lost when a reply fails ([`014c767`](https://github.com/YewTreeWeb/hangman/commit/014c7679fa430d64dd1643a934a9c35e030fbb14)) by Mathew Teague
+
+  While a message is out the Call shows "<Friend> is thinking…" in a polite
+  status region and disables Send and the mic; the player can still type ahead.
+  Requests to the Friend API time out after 45 s, longer than the server's
+  slowest path. A failed or timed-out message adds a Connection lost notice in
+  place of the Friend's "breaking up" line, and the Call stays open. A reply
+  that lands after a Hang-up is ignored, and the idle wait pauses while the
+  Friend thinks. Sending moves into useCallMessage and No Answer into
+  useNoAnswer, keeping useCall within the complexity limit.
+
+- **friend**: time out Kev, the chat model and Fish TTS, and report a lost connection mid-Call ([`d0d234e`](https://github.com/YewTreeWeb/hangman/commit/d0d234e6086bd223cd762ddd2ee0c9a8d0449871)) by Mathew Teague
+
+  Kev gets 10 s, the chat model 20 s and Fish TTS 8 s through AbortSignal.timeout.
+  A message whose models fail or time out answers 503 connection-lost and is not
+  counted towards the Message Limit, so the player can send it again.
+
+- **smoke**: load varlock/auto-load in the Phone a Friend smoke script ([`1bdbcdd`](https://github.com/YewTreeWeb/hangman/commit/1bdbcdd053e69e1b2c9bff8eaa4622ff6111172b)) by Mathew Teague
+
+  Redacts secrets from its output even on an interactive terminal, where
+  `varlock run` passes output through raw. missingEnv moves to
+  smoke-friend-env.ts so its test no longer imports the entry (which would
+  resolve the real secrets inside bun test).
+
+- **env**: load varlock/auto-load first in the server entry ([`4fce920`](https://github.com/YewTreeWeb/hangman/commit/4fce9205774932155bb12883c2b01f6ac728a15f)) by Mathew Teague
+
+  Enables varlock's console redaction and Response leak detection for the
+  Bun server. Under `varlock run` it reuses the injected env.
+
+- **friend**: drop Fish ASR and use only Web Speech for speech input ([`051e0fa`](https://github.com/YewTreeWeb/hangman/commit/051e0faa8c416fc0b2707ee4aa4102410adc7762)) by Mathew Teague
+
+  Fish bills ASR from API credit, which is separate from the Pro app
+  subscription. Removes /api/friend/transcribe, AsrClient, CallStore.touch,
+  MicButton's MediaRecorder path, the missed-recording notice and the smoke
+  test's transcribe step. The mic is hidden without Web Speech.
+
+- **friend**: use Fish's free s3-pro-free TTS model and report Fish refusals ([`d5baa17`](https://github.com/YewTreeWeb/hangman/commit/d5baa17607b44efe60da76146f4c01f6b0801af3)) by Mathew Teague
+- **friend**: use the chosen Fish Audio voices ([`e84da72`](https://github.com/YewTreeWeb/hangman/commit/e84da72d62774c98d85dd38c648422c9b59061a8)) by Mathew Teague
+
+  Replace the provisional voice list with nine Fish Audio official English
+  voices, and have the tests read the list instead of hard-coding ids.
+
+  Refs #12
+
+- **friend**: send Kev's API key as a bearer token ([`bdf1a2a`](https://github.com/YewTreeWeb/hangman/commit/bdf1a2a498e78711e631640f62f1ad54a0d97f3f)) by Mathew Teague
+- **friend**: rate-limit by the forwarded client IP when TRUST_PROXY is set ([`f277f4e`](https://github.com/YewTreeWeb/hangman/commit/f277f4efa0d3ea1c99b51977ffffe0b8c4c8ed5b)) by Mathew Teague
+- **friend**: send the Cloudflare Access service token to Kev and Ollama when set ([`281cb46`](https://github.com/YewTreeWeb/hangman/commit/281cb46dd5457a9c448e4d28943fd114dc6cea40)) by Mathew Teague
+- **friend**: keep Calls and rate limits in Redis when REDIS_URL is set ([`b23ccff`](https://github.com/YewTreeWeb/hangman/commit/b23ccffc546b0128577817092a1fbbcf89e58821)) by Mathew Teague
+
+  redisCallStore stores Call records with a 10-minute TTL and per-IP
+  counters in a fixed window via Bun's RedisClient. Without REDIS_URL the
+  server keeps the in-memory store. CALL_TOKEN_SECRET signs Call tokens and
+  is required once Redis is in use.
+
+- **friend**: signed Call tokens, per-IP Call limit and 200-character messages ([`45b1fc4`](https://github.com/YewTreeWeb/hangman/commit/45b1fc4f13ecd46ec114a8945bdd7a9c79cc36f6)) by Mathew Teague
+
+  Call ids are now HMAC-signed tokens with a 10-minute expiry, checked in
+  constant time before the store is touched. Starting a Call counts against
+  5 per IP per hour (429 after that), and messages over 200 characters are
+  refused.
+
+- **friend**: wire the Kev client and thresholds from env ([`a462ca3`](https://github.com/YewTreeWeb/hangman/commit/a462ca323a4fd29bc42a0abd6a5fef7667ae2a21)) by Mathew Teague
+- **friend**: judge each message with Kev for rudeness, jailbreak and intent ([`7273e30`](https://github.com/YewTreeWeb/hangman/commit/7273e30899ebe262c819ff6521c7b42c5024d25e)) by Mathew Teague
+
+  Rude or jailbreak messages above a configurable threshold get an
+  in-character Hang-up; the intent steers the chat model's reply.
+  Kev unreachable at Call start gives No Answer; mid-Call it fails open.
+
+- **powers**: close the Call after the Friend's Hang-up line and on 45 seconds idle ([`e1918b3`](https://github.com/YewTreeWeb/hangman/commit/e1918b375cb2e6b16e31688fdd7cc213bad5d6be)) by Mathew Teague
+- **friend**: enforce the Message Limit and idle Hang-up on the server ([`72e0d2f`](https://github.com/YewTreeWeb/hangman/commit/72e0d2f7cf5f46b2ac08393af58f24361f77f8d4)) by Mathew Teague
+- **call**: speak to the Friend with a mic that falls back to Web Speech ([`81057ad`](https://github.com/YewTreeWeb/hangman/commit/81057adaa5054d1e2e211798aeb9fc7b630dc201)) by Mathew Teague
+- **friend**: transcribe Call recordings through Fish Audio ASR ([`de8292a`](https://github.com/YewTreeWeb/hangman/commit/de8292a9fbd1d4102715e5e8e7e6fcc461401edf)) by Mathew Teague
+- **call**: play the Friend's voice alongside their text ([`dabc874`](https://github.com/YewTreeWeb/hangman/commit/dabc8744f973b40154e5a412a33efb62b3ef6c28)) by Mathew Teague
+- **friend**: speak Friend replies through Fish Audio TTS ([`aa9a2da`](https://github.com/YewTreeWeb/hangman/commit/aa9a2daf94af3ed9bdd4036e96391b5dc8138242)) by Mathew Teague
+
+  Each Call keeps a voice id. Replies carry an mp3 data URL when TTS
+  succeeds and are text only when it fails. FISH_API_KEY stays on the server.
+
+- **friend**: roll whether the Friend knows the word, else give a Decoy ([`7a96f7b`](https://github.com/YewTreeWeb/hangman/commit/7a96f7b1acc592264a9e8f5611abde7465b52999)) by Mathew Teague
+
+  Easy 70%, medium 50%, using the injected random source. A Friend who
+  misses the roll only ever sees a Decoy from the word's category, the
+  same length where possible. Random games look up the word's own
+  category. Start rejects other difficulties with 400.
+
+- **powers**: show No Answer when a Call can't connect ([`71e5bf3`](https://github.com/YewTreeWeb/hangman/commit/71e5bf3c5c2bfdafc709b7095817c1326e5d53ec)) by Mathew Teague
+- **friend**: answer 503 No Answer when a Call can't connect ([`ec94868`](https://github.com/YewTreeWeb/hangman/commit/ec948686b7f806a1381279e497ce1cf80de6435a)) by Mathew Teague
+- **dialogs**: add Call dialog with the Friend's name, transcript and Hang-up ([`70918ef`](https://github.com/YewTreeWeb/hangman/commit/70918efe653fab317d367834157683ed004b686a)) by Mathew Teague
+- **powers**: start a Call from Phone a Friend and pause the round timer ([`635495f`](https://github.com/YewTreeWeb/hangman/commit/635495f57a57f427041c69765e0b8ae70fac6734)) by Mathew Teague
+- **friend**: add Friend API handler for starting, messaging and hanging up a Call ([`4b8a732`](https://github.com/YewTreeWeb/hangman/commit/4b8a732961257889babc9a46f96973b7cd3c74f5)) by Mathew Teague
 - add words.json with 500 words per category ([`93688ff`](https://github.com/YewTreeWeb/hangman/commit/93688ff64aded516a8f13bbbf925da8dc3e77a26)) by Mathew Teague
 
   19 categories, each with 500 lowercase single-word entries and a hint.
@@ -125,6 +256,103 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **dialogs**: keep brief notices on screen for 5 seconds ([`90081d1`](https://github.com/YewTreeWeb/hangman/commit/90081d1bd0e7a2bed776f99a9ae3cc8cfda72a35)) by Mathew Teague
+- **call**: show No Answer without flashing the Call dialog ([`9929468`](https://github.com/YewTreeWeb/hangman/commit/992946887b872b9f8a343d2ab774d960ce09a039)) by Mathew Teague
+- **friend**: let .env.schema alone own the Kev and Ollama URLs ([`55c4f43`](https://github.com/YewTreeWeb/hangman/commit/55c4f432214f6549ea004b4f0eff116336696d5e)) by Mathew Teague
+
+  The schema held the tunnel URLs while the code fell back to localhost, two
+  owners that disagreed. kevClient and ollamaChat now take the URL as a
+  required argument and the server stops at boot without one.
+
+- **friend**: answer a store failure mid-Call with connection-lost, not a 500 ([`d560929`](https://github.com/YewTreeWeb/hangman/commit/d560929bf4168b5a98258d0534479c55d6351773)) by Mathew Teague
+
+  findCall, the busy and message counters and the hang-up delete could throw
+  on a Redis failure and escape as Bun's bare 500. /message, /activity and
+  /hang-up now answer 503 { error: "connection-lost" }, as /start already
+  answers No Answer.
+
+- **friend**: answer one message per Call at a time so no exchange is lost ([`69dde33`](https://github.com/YewTreeWeb/hangman/commit/69dde33395a3f6ccabfc3ae07ba3c9d9caae4c62)) by Mathew Teague
+
+  Two /message requests on one Call each read the history and saved their
+  own copy, so one exchange could be lost. A busy: counter (store.hit, with
+  FRIEND_TIMEOUT_MS as its window) now lets one message through at a time;
+  another sent meanwhile gets 409 { error: "busy" } and doesn't count
+  towards the Message Limit.
+
+- **friend**: read a Kev threshold of 0 as 0, not the default ([`1eaf27c`](https://github.com/YewTreeWeb/hangman/commit/1eaf27cbbb39c010bd8d2861b37e2a7a5cbfdadc)) by Mathew Teague
+
+  Number(x) || 0.7 turned 0 into 0.7. thresholdFrom keeps any probability,
+  uses 0.7 only when the value is empty, and stops the server on anything
+  that isn't between 0 and 1.
+
+- **friend**: never leave a Redis counter without a TTL ([`b1c26da`](https://github.com/YewTreeWeb/hangman/commit/b1c26da4b6ab2be2e6c8a9f094fb4f037e4e4de8)) by Mathew Teague
+
+  release() after a window ended ran DECR on a missing key and created a
+  counter at -1 that lived forever. It now decrements only an existing key,
+  in one Lua script. hit() creates the counter with its TTL (SET NX PX)
+  before INCR, so a crash between two commands can't strand one either.
+
+- **friend**: read the client IP only from cf-connecting-ip behind the proxy ([`7420489`](https://github.com/YewTreeWeb/hangman/commit/742048965eb636ad6987ee6f1457534b7ec7ea96)) by Mathew Teague
+
+  X-Forwarded-For's left-most entry is set by the client, so trusting it let
+  anyone dodge the per-IP Call limit.
+
+- **friend**: only start a Call for a word from the game's own category ([`452bcb5`](https://github.com/YewTreeWeb/hangman/commit/452bcb59f6457af4a57211e67a71d22a0aace4b8)) by Mathew Teague
+
+  The word and category go into the Friend's prompt, so /start now answers
+  400 unless the word is in that category's list (any list for Random).
+  Membership also bounds both lengths.
+
+- **dialogs**: meet AA contrast in light and dark themes ([`83a2a67`](https://github.com/YewTreeWeb/hangman/commit/83a2a67358ef8f4e7b96ef021a9515475317df83)) by Mathew Teague
+- **call**: readable colours and phone-sized controls in the Call dialogs ([`aac74e2`](https://github.com/YewTreeWeb/hangman/commit/aac74e24f06e5c0bca368594674d23523a3b4987)) by Mathew Teague
+
+  The Call and No Answer titles are sky-700 on light (5.93:1, was 2.77:1)
+  and stay sky-500 on dark; "is typing…" uses the muted foreground token
+  (4.74:1 light, 7.66:1 dark). The Call dialog fits the viewport with the
+  transcript taking the spare height, and the mic, Send and Hang up are
+  2.75rem tall on small screens.
+
+- **call**: make the Call dialog easier to use with a keyboard and on phones ([`eea1f50`](https://github.com/YewTreeWeb/hangman/commit/eea1f50e8ca5b2f8249f75895d17f6750664c0a5)) by Mathew Teague
+
+  Escape hangs up (a tap outside does not), and Escape closes No Answer.
+  The message box has a placeholder, a visible focus ring and a stronger
+  border, and 16px text on small screens so iOS doesn't zoom. The
+  transcript keeps the newest line in view, ringing uses a real ellipsis,
+  and the dialog says how many messages are left.
+
+- **mic**: explain speech that can't be sent instead of failing quietly ([`1bedc09`](https://github.com/YewTreeWeb/hangman/commit/1bedc09110cd14edd91919a67e9ec51b429b2ab8)) by Mathew Teague
+
+  Speech over the 200-character limit is not sent; a blocked mic, no
+  speech heard, or a mic that fails to start each add a notice to the
+  transcript. While listening the icon changes to stop, and the pulse
+  respects reduced motion.
+
+- **call**: put a lost message back in the box so it can be sent again ([`8827b22`](https://github.com/YewTreeWeb/hangman/commit/8827b223abb74418f10a2d478343d506c461436a)) by Mathew Teague
+
+  send resolves false on Connection lost. The dialog refills the box,
+  unless the player has typed something new since.
+
+- **call**: send the Friend API requests as JSON ([`01dc72e`](https://github.com/YewTreeWeb/hangman/commit/01dc72e8f443088ab7ac53e8c3710047aee99572)) by Mathew Teague
+- **call**: say the Friend is typing while a reply is on its way ([`dd4e31e`](https://github.com/YewTreeWeb/hangman/commit/dd4e31efb06589d4fa81e1a95775724d3bba6325)) by Mathew Teague
+- **game**: stop the game keyboard guessing letters typed into text boxes ([`638d9b1`](https://github.com/YewTreeWeb/hangman/commit/638d9b11712415495a27e17a73a16e6d693efff7)) by Mathew Teague
+
+  The document-level keypress handler in useGuess guessed every letter key
+  and prevented its default, wherever focus was, so typing in the Call
+  dialog's message box guessed letters instead. Keys pressed in an input,
+  textarea, select or editable content are now left alone.
+
+- **friend**: only trust the proxy when TRUST_PROXY is 1 or true ([`20072ba`](https://github.com/YewTreeWeb/hangman/commit/20072ba06cae71f4ede3e509849372f618a0c4c3)) by Mathew Teague
+- **friend**: give the rate-limit slot back when a new Call can't be saved ([`cbdec44`](https://github.com/YewTreeWeb/hangman/commit/cbdec4457e8c4beedf9210c39873bfcb6ed159ed)) by Mathew Teague
+- **friend**: refresh a Call's activity on its own so a recording can't overwrite a reply ([`7823f24`](https://github.com/YewTreeWeb/hangman/commit/7823f24df5ffbb7947528b1a12e6aecd7071d27c)) by Mathew Teague
+- **friend**: never re-create a Call that was hung up while a reply was in flight ([`ca0a76a`](https://github.com/YewTreeWeb/hangman/commit/ca0a76aedccf35ab3765ab206b23dd4e6b3c6075)) by Mathew Teague
+- **friend**: ask the player to say it again when a recording can't be transcribed ([`a87b5ca`](https://github.com/YewTreeWeb/hangman/commit/a87b5ca0b967209bbffeed4c146a5d501f1481e0)) by Mathew Teague
+- **friend**: disable messages and the mic while the Friend's Hang-up line shows ([`613687a`](https://github.com/YewTreeWeb/hangman/commit/613687a49a30df6dcf5a55101e07decd7507ff36)) by Mathew Teague
+- **friend**: stop the Friend's voice on every Hang-up and on unmount ([`3ddfc14`](https://github.com/YewTreeWeb/hangman/commit/3ddfc145dcd74f6637411bada73f7ccd8ba0d4ba)) by Mathew Teague
+- **friend**: tell the player when the Friend's reply doesn't arrive ([`70c5737`](https://github.com/YewTreeWeb/hangman/commit/70c5737f1dc61008d84b201d71ab4b1ba14f5026)) by Mathew Teague
+- **friend**: keep a Call from going idle while the player is speaking ([`72e5d7f`](https://github.com/YewTreeWeb/hangman/commit/72e5d7ff28a3ab3ad2ae5c7da27d9553432f4e94)) by Mathew Teague
+- **friend**: verify the Call token before a Hang-up ([`9136a8b`](https://github.com/YewTreeWeb/hangman/commit/9136a8bbfbf8b1d6f0c4d3452675b51ecbbb2100)) by Mathew Teague
+- **friend**: only count Calls that connect against the per-IP limit ([`b98b37a`](https://github.com/YewTreeWeb/hangman/commit/b98b37a277d27893468ccb43de7025061c038529)) by Mathew Teague
+- **friend**: count each message atomically so concurrent sends can't pass the Message Limit ([`95e88d4`](https://github.com/YewTreeWeb/hangman/commit/95e88d49e408ed022b7f71788b518de88f0dcb66)) by Mathew Teague
 - remove the empty image from difficulty levels ([`c178d2a`](https://github.com/YewTreeWeb/hangman/commit/c178d2a2d6769ef5e71c6a3a53ffd7aba88d75d5)) by Mathew Teague
 
   An <img> with no src or alt rendered a broken, unlabelled image in each
@@ -205,6 +433,58 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- **smoke**: inline expectOk into its one caller, post ([`f6a09cd`](https://github.com/YewTreeWeb/hangman/commit/f6a09cd457962a281f307bfdda74d2958513ec9b)) by Mathew Teague
+- **redis**: name the active: key format once, beside callKey ([`9179ec1`](https://github.com/YewTreeWeb/hangman/commit/9179ec181697693bea809a930eed963a8de46ea1)) by Mathew Teague
+- **ollama**: share fetch, headers, timeout and status check like kevClient ([`d3f118f`](https://github.com/YewTreeWeb/hangman/commit/d3f118f2de7d4946497a447aa0c269943da56c5e)) by Mathew Teague
+- **call**: use the shared Friend API constants ([`abf8a5c`](https://github.com/YewTreeWeb/hangman/commit/abf8a5c0b865fcb4fe5b90a122dcc7064558cd63)) by Mathew Teague
+- **friend**: share the Message Limit through friendApi ([`a84b3b9`](https://github.com/YewTreeWeb/hangman/commit/a84b3b90d708f7692c7d56537b9924295da90f6c)) by Mathew Teague
+
+  MESSAGE_LIMIT joins FRIEND_STATUS_PATH and StatusReply in
+  src/lib/friendApi.ts, which both the server and the Call dialog import.
+
+- **friend**: sign Call tokens with Bun's own HMAC ([`74ed66b`](https://github.com/YewTreeWeb/hangman/commit/74ed66b0621b3e3591170f8ac0db2e8b681b9519)) by Mathew Teague
+
+  Bun.CryptoHasher with a key is HMAC-SHA256 and gives the same base64url
+  signature as node:crypto's createHmac. The constant-time compare stays,
+  now through Bun's global crypto.timingSafeEqual (the same function), after
+  the existing length check, so node:crypto is no longer imported.
+
+- **friend**: one owner each for the call: key, Kev's request setup and the smoke env check ([`95f4d34`](https://github.com/YewTreeWeb/hangman/commit/95f4d3403757f57fffb16e90e93d390f6dcb9a20)) by Mathew Teague
+
+  callKey() in redisCallStore is the one place a Call's Redis key is built
+  (the smoke test uses it too). kevClient's ping and judge share one request
+  helper for URL, headers, timeout and the error. The smoke script works out
+  missingEnv once.
+
+- **call**: inline the one-caller voice and speech helpers ([`1aa0db4`](https://github.com/YewTreeWeb/hangman/commit/1aa0db428ec73c06698c483a896b92ee0b16fbfe)) by Mathew Teague
+- **dialogs**: one auto-close delay for brief notices and the Friend's last line ([`46c5a32`](https://github.com/YewTreeWeb/hangman/commit/46c5a3256aa13efc5f3d06b2c0a05541311d699e)) by Mathew Teague
+- **call**: move the Call hooks into useCall and pass CallDialog the call ([`aa45a7d`](https://github.com/YewTreeWeb/hangman/commit/aa45a7d312a90a7e755b938003a8870f7e843f5b)) by Mathew Teague
+
+  usePowers returns the Call as is, and CallDialog takes it instead of
+  nine separate props. The CallLine comment is one line.
+
+- **smoke**: check Kev through kevClient ([`3797a1c`](https://github.com/YewTreeWeb/hangman/commit/3797a1c8789fa8bba9bd41d63f65cf41a9e0d756)) by Mathew Teague
+
+  kevClient takes an injectable fetch (default globalThis.fetch), so the smoke
+  script's reachability step reuses its bearer and Access headers instead of
+  building them again.
+
+- **env**: let code own the optional defaults ([`0ab883a`](https://github.com/YewTreeWeb/hangman/commit/0ab883aa010e786ed829536a1bc33b0c2bf4e906)) by Mathew Teague
+
+  OLLAMA_MODEL, the Kev thresholds, TRUST_PROXY and SMOKE_URL were stated in
+  both .env.schema and code. The schema now leaves them empty and names the
+  code's default; the smoke script shares ollamaChat's default model.
+
+- **friend**: always ask Fish for the free s3-pro-free model ([`84aed8a`](https://github.com/YewTreeWeb/hangman/commit/84aed8a758208d7d24f43213aa895780aac2f9b2)) by Mathew Teague
+
+  Drop the FISH_TTS_MODEL override: Fish must cost nothing, and any other model
+  spends API credit.
+
+- **smoke**: use the shared Cloudflare Access headers helper ([`00f4ba8`](https://github.com/YewTreeWeb/hangman/commit/00f4ba8a0e0b7fc1e8e1a0ce772c6f8e767d0d92)) by Mathew Teague
+- **powers**: split clue, shield and won-power state out of usePowers ([`63e3e2f`](https://github.com/YewTreeWeb/hangman/commit/63e3e2fae339bb69668c0005879d0733fd13c322)) by Mathew Teague
+- **friend**: share Call constants and reply types between server and client ([`3a5ae32`](https://github.com/YewTreeWeb/hangman/commit/3a5ae32c18190d917d700ff98294690ba3f8ec94)) by Mathew Teague
+- **friend**: serve each Friend operation on its own Bun.serve route ([`91417e3`](https://github.com/YewTreeWeb/hangman/commit/91417e390e9bad24a138e4af57b0eaa882e5d0e4)) by Mathew Teague
+- **friend**: move the Ollama, Kev and Fish TTS clients into their own files ([`97060b8`](https://github.com/YewTreeWeb/hangman/commit/97060b8d02fa822320e7c90de07280be11b8a609)) by Mathew Teague
 - rename the usePowers revival handler to reviveUsedPower ([`49a5c02`](https://github.com/YewTreeWeb/hangman/commit/49a5c0213682a0a8413e6a9e407deee751f15437)) by Mathew Teague
 - restore the restorePower state name in RevivalDialog ([`1dba1d6`](https://github.com/YewTreeWeb/hangman/commit/1dba1d652a0c21b82392f98fcd6a1fefd4bfa56e)) by Mathew Teague
 - restore original names lost in the GamePage refactor ([`cca9c82`](https://github.com/YewTreeWeb/hangman/commit/cca9c823e512225055f5960a52e1cd86fd151639)) by Mathew Teague
@@ -285,6 +565,30 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- **understand**: update knowledge graph for the No Answer flash fix ([`95dde57`](https://github.com/YewTreeWeb/hangman/commit/95dde57aa8ff0f7844faf8538b4d73fc1607a94e)) by Mathew Teague
+- **understand**: refresh knowledge graph metadata ([`e2fa9ce`](https://github.com/YewTreeWeb/hangman/commit/e2fa9cebee26da71ee4ae8c7ab1360f0b9861de7)) by Mathew Teague
+- **understand**: add Understand-Anything knowledge graph with auto-update ([`3da8d8e`](https://github.com/YewTreeWeb/hangman/commit/3da8d8ecfe564cf0254789e7e87ae8c3aa36b1bf)) by Mathew Teague
+- hide Phone a Friend when a Call can't work, and record the busy and activity rules ([`8cd722d`](https://github.com/YewTreeWeb/hangman/commit/8cd722d43a2f4a5430946f740e5bb5bba58221d0)) by Mathew Teague
+- **friend**: trim stale, restating and over-long comments ([`e2f79d7`](https://github.com/YewTreeWeb/hangman/commit/e2f79d7172f31575172aef32d7f9aa09ab651581)) by Mathew Teague
+
+  Drop the 'later tickets' and issue-number references, the comment that
+  restated the routes, and the name-echo on fishTts; make the Kev timeout
+  comment say what the timeout does; point the smoke header at required
+  instead of copying it; the missing-env message points to .env.schema.
+
+- define Connection lost and record the Friend's timeouts ([`ed0bf1b`](https://github.com/YewTreeWeb/hangman/commit/ed0bf1b7386ae1c40c8a374dad74cc4079c96e56)) by Mathew Teague
+- **adr**: record loading env through varlock ([`34ac96c`](https://github.com/YewTreeWeb/hangman/commit/34ac96c46eeeb7a5962eff08bede4b294e15e365)) by Mathew Teague
+- **adr**: record Web Speech-only speech input and Fish's free TTS model ([`047ad0a`](https://github.com/YewTreeWeb/hangman/commit/047ad0aba25887ccb66a1c6f37c09ee50300c6af)) by Mathew Teague
+- **adr**: record Upstash free plan and Cloudflare rate limiting for Phone a Friend ([`bc83bc6`](https://github.com/YewTreeWeb/hangman/commit/bc83bc64856fe80346942e5e7d20fdbafac79dd2)) by Mathew Teague
+- **adr**: rename the llm hostname to ollama and note Kev's bearer key ([`04c6c01`](https://github.com/YewTreeWeb/hangman/commit/04c6c01ecd964844fd6e861d0cddcde39717459f)) by Mathew Teague
+- require proper fixes over workarounds ([`fa55c59`](https://github.com/YewTreeWeb/hangman/commit/fa55c590d933f5329f1a4540767db818506829a9)) by Mathew Teague
+- add glossary and ADR for Phone a Friend power ([`0db033a`](https://github.com/YewTreeWeb/hangman/commit/0db033ab72fcb42c5678b382777a86f301577279)) by Mathew Teague
+
+  Define the Phone a Friend domain terms (Friend, Decoy, Call, Hang-up,
+  Message Limit, No Answer) and record the decision to use Kev for
+  per-message decisions and a local chat model for replies, both hosted
+  on Rindr behind a Cloudflare Tunnel.
+
 - trim comments that restate the code ([`78fd6a1`](https://github.com/YewTreeWeb/hangman/commit/78fd6a1a3b1b6e1a27a4bf9e614c0c9668168615)) by Mathew Teague
 
   - Shorten the frontend.tsx header to one line
@@ -295,6 +599,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Styling
 
+- **dialogs**: use a Tailwind fraction for transcript bubble width ([`f1c3683`](https://github.com/YewTreeWeb/hangman/commit/f1c36837b0f37567829ac69dbcce6d5809958d84)) by Mathew Teague
 - add blank lines required by require-readable-spacing ([`124b722`](https://github.com/YewTreeWeb/hangman/commit/124b722df0da35fa6731111f523bc636e1631718)) by Mathew Teague
 
   Apply oxlint --fix for the anti-slop require-readable-spacing rule.
@@ -307,6 +612,24 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- use AUTO_CLOSE_MS instead of a hard-coded delay ([`1fa5948`](https://github.com/YewTreeWeb/hangman/commit/1fa594879d5e661bfcbddc94ed77492e8a18614c)) by Mathew Teague
+- **smoke**: drive the smoke script's steps with fakes ([`d083ac3`](https://github.com/YewTreeWeb/hangman/commit/d083ac3c875ba92bf5e18d2acf0b00451abfc81b)) by Mathew Teague
+
+  main moves to smoke-friend-main.ts with fetch, the Redis client and output
+  injected (production defaults) and returns the exit code; smoke-friend.ts
+  stays a thin entry with the varlock auto-load import. Tests cover the pass
+  path, missing env, and a failure in each step, checking order, PASS/FAIL
+  output, stopping at the first failure, the exit code and closing Redis.
+  A type guard replaces the cast after the env check.
+
+- **smoke**: require KEV_API_KEY and check Kev refuses requests without it ([`a37494e`](https://github.com/YewTreeWeb/hangman/commit/a37494e8580d008246d309a3a21bb1a996c5025e)) by Mathew Teague
+- add Phone a Friend end-to-end smoke script (#13) ([`edefc37`](https://github.com/YewTreeWeb/hangman/commit/edefc3787f088f68455eccbc26775920ce5250f7)) by Mathew Teague
+
+  bun run smoke:friend runs one real Call against a running server.
+  It probes Kev, Ollama and Redis directly, then starts a Call, sends a
+  message, transcribes the opening line's audio and hangs up. Each step
+  prints PASS or FAIL and the first failure exits 1.
+
 - add component tests and fix invalid dialog markup ([`fccbb98`](https://github.com/YewTreeWeb/hangman/commit/fccbb9834ebf2edec8dc37a480b58355edaffb6f)) by Mathew Teague
 
   - Set up happy-dom and React Testing Library, preloaded from bunfig.toml
@@ -317,6 +640,12 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 
 ### Build
+
+- **env**: load env through varlock ([`e164a7e`](https://github.com/YewTreeWeb/hangman/commit/e164a7e2c4826f6ad5763a87f47195ed077f7bc4)) by Mathew Teague
+
+  Bun's own .env loading is off; dev, start and smoke:friend run under
+  varlock run, which resolves .env.schema plus the encrypted .env.local.
+  The generated env.d.ts is ignored, as varlock recommends.
 
 - **lint**: add oxlint with the vendored anti-slop plugin ([`41d8d1a`](https://github.com/YewTreeWeb/hangman/commit/41d8d1a71fc9e2e22feab329c311f9f630a8190b)) by Mathew Teague
 

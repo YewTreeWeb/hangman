@@ -25,6 +25,7 @@ type PowerActions = {
   shield: () => void;
   skip: () => void;
   zap: () => void;
+  phoneAFriend: () => void;
 };
 
 type SpecialPowerActions = {
@@ -42,6 +43,8 @@ export type PowerState = {
   lives: number;
   usedPowers: string[];
   unlockPowers: boolean;
+  // The server says a Call can work; Phone a Friend is hidden otherwise
+  friendAvailable: boolean;
 };
 
 // Points to unlock each normal power; 0 means it starts unlocked
@@ -130,13 +133,14 @@ export const getPowers = (
       difficulty,
       starLocked,
     ),
-    ...(difficulty === "easy" || difficulty === "medium"
+    ...((difficulty === "easy" || difficulty === "medium") &&
+    state.friendAvailable
       ? [
           power(
             "Phone a Friend",
-            "Calls a random AI agent for help with the current word.",
+            "Rings a Friend for help with the current word.",
             faPhone,
-            () => {},
+            actions.phoneAFriend,
           ),
         ]
       : []),

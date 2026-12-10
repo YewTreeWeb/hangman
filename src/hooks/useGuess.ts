@@ -5,6 +5,11 @@ import { settleLoss, settleWin } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
 import type { LevelKey, Shields } from "@/types/game-types";
 
+/** Keys pressed in a text box or editable content are typing, not guesses. */
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || target.matches("input, textarea, select"));
+
 /**
  * Guessing for the current round: on-screen and physical keyboard input,
  * and the score, streak, lives and round count when a round ends.
@@ -45,7 +50,7 @@ export function useGuess(
   };
 
   const onKeyPress = useEffectEvent((e: KeyboardEvent) => {
-    if (!/^[a-z]$/.test(e.key)) return;
+    if (!/^[a-z]$/.test(e.key) || isTyping(e.target)) return;
 
     e.preventDefault();
     guessedLetter(e.key);

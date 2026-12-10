@@ -1,6 +1,14 @@
-import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { useGameStore, useUserStore } from "@/store/gameStore";
 
@@ -22,7 +30,10 @@ beforeEach(() => {
   useUserStore.setState({ lives: 2, streak: 0, activePowers: [] });
 });
 
-afterEach(() => mock.restore());
+afterEach(() => {
+  mock.restore();
+  jest.useRealTimers();
+});
 
 test("blue potion heals one life on easy", () => {
   const { result } = renderHook(() => usePowers("easy"));
@@ -192,4 +203,76 @@ test("a super shield survives a losing bomb", () => {
   expect(useUserStore.getState().lives).toBe(3);
   expect(useGameStore.getState().round.status).toBe("in-progress");
   expect(result.current.bombed).toBe(false);
+});
+
+const phoneAFriend = (result: { current: ReturnType<typeof usePowers> }) => {
+  const power = result.current.powers.find((p) => p.name === "Phone a Friend");
+
+  if (!power) throw new Error("Phone a Friend is not available");
+
+  return power;
+};
+
+// A Call can work, and the Friend answers every request
+const friendAnswers = () =>
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (input: RequestInfo | URL) =>
+        String(input).endsWith("/status")
+          ? Response.json({ available: true })
+          : Response.json({
+              callId: "call-1",
+              friend: "Ellie",
+              reply: "Hiya!",
+            }),
+      { preconnect: fetch.preconnect },
+    ),
+  );
+
+const offered = (result: { current: ReturnType<typeof usePowers> }) =>
+  result.current.powers.some((p) => p.name === "Phone a Friend");
+
+test("Phone a Friend opens a Call", async () => {
+  friendAnswers();
+  // The power button marks the power used before it runs
+  useUserStore.setState({ activePowers: ["Phone a Friend"] });
+
+  const { result } = renderHook(() => usePowers("easy"));
+
+  await waitFor(() => expect(offered(result)).toBe(true));
+  act(() => {
+    phoneAFriend(result).onUse();
+  });
+
+  await waitFor(() => expect(result.current.call.open).toBe(true));
+  expect(result.current.call.friend).toBe("Ellie");
+});
+
+test("Revival restores Phone a Friend after a Call", async () => {
+  friendAnswers();
+  useUserStore.setState({ activePowers: ["Phone a Friend"] });
+
+  const { result } = renderHook(() => usePowers("easy"));
+
+  await waitFor(() => expect(offered(result)).toBe(true));
+  act(() => {
+    phoneAFriend(result).onUse();
+  });
+  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  act(() => result.current.call.hangUp());
+  act(() => result.current.reviveUsedPower("Phone a Friend"));
+
+  expect(useUserStore.getState().activePowers).toEqual([]);
+});
+
+test("Phone a Friend isn't offered when a Call can't work", async () => {
+  spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ available: false }),
+  );
+
+  const { result } = renderHook(() => usePowers("easy"));
+
+  await act(async () => {});
+
+  expect(offered(result)).toBe(false);
 });
