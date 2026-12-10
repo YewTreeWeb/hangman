@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { ShieldKind } from "@/components/gameBoard";
-import { useCall } from "@/hooks/useCall";
+import { useCall, useFriendAvailable } from "@/hooks/useCall";
 import { useAutoClose } from "@/hooks/useRoundTimers";
 import { pickZapped } from "@/lib/guess";
 import { getPowers, getSpecialPowers } from "@/lib/powerList";
@@ -59,13 +59,14 @@ export function usePowers(difficulty: LevelKey) {
       resetPowers(false);
     }, 1000);
 
+  const call = useCall(difficulty);
+
   const state = {
     lives,
     usedPowers: activePowers,
     unlockPowers: !!unlockPowers,
+    friendAvailable: useFriendAvailable(round.word),
   };
-
-  const call = useCall(difficulty);
 
   const powers = getPowers(
     {

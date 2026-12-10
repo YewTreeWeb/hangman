@@ -13,7 +13,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { CallLine } from "@/types/game-types";
 
-import { useCall } from "./useCall";
+import { useCall, useFriendAvailable } from "./useCall";
 
 beforeEach(() => {
   useUserStore.setState({ lives: 2, streak: 0, activePowers: [] });
@@ -42,6 +42,8 @@ const fakeFriendApi = (
     if (path.endsWith("/message")) return message(init);
 
     if (path.endsWith("/activity")) return new Response(null, { status: 204 });
+
+    if (path.endsWith("/status")) return Response.json({ available: true });
 
     return Response.json({ ended: true });
   };
@@ -442,11 +444,13 @@ test("the Friend API is sent JSON", async () => {
   await waitFor(() => expect(result.current.friend).toBe("Ellie"));
   await act(() => result.current.send("Does it bark?"));
 
-  for (const { init } of requests)
+  const posts = requests.filter(({ init }) => init?.method === "POST");
+
+  for (const { init } of posts)
     expect(new Headers(init?.headers).get("Content-Type")).toBe(
       "application/json",
     );
-  expect(requests).toHaveLength(2);
+  expect(posts).toHaveLength(2);
 });
 
 test("the mic starting and stopping tells the server the player is active", async () => {
@@ -532,4 +536,80 @@ test("No Answer can be closed before it closes on its own", async () => {
   act(() => result.current.closeNoAnswer());
 
   expect(result.current.noAnswer).toBe(false);
+});
+
+// Answers only the status check, with the given body or failure
+const friendStatus = (reply: () => Promise<Response>) => {
+  const paths: string[] = [];
+
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (input: RequestInfo | URL) => {
+        paths.push(String(input));
+
+        return reply();
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  );
+
+  return paths;
+};
+
+test("Phone a Friend is available once the server says it can work", async () => {
+  const paths = friendStatus(async () => Response.json({ available: true }));
+
+  const { result } = renderHook(() =>
+    useFriendAvailable(useGameStore().round.word),
+  );
+
+  // Unknown until the server answers, so not offered yet
+  expect(result.current).toBe(false);
+  await waitFor(() => expect(result.current).toBe(true));
+  expect(paths).toEqual(["/api/friend/status"]);
+});
+
+test("Phone a Friend isn't available when the server says it can't work", async () => {
+  friendStatus(async () => Response.json({ available: false }));
+
+  const { result } = renderHook(() =>
+    useFriendAvailable(useGameStore().round.word),
+  );
+
+  await act(async () => {});
+
+  expect(result.current).toBe(false);
+});
+
+test("Phone a Friend isn't available when the status check fails", async () => {
+  friendStatus(async () => new Response(null, { status: 500 }));
+
+  const { result } = renderHook(() =>
+    useFriendAvailable(useGameStore().round.word),
+  );
+
+  await act(async () => {});
+
+  expect(result.current).toBe(false);
+});
+
+test("each new word checks the status again", async () => {
+  let available = true;
+  const paths = friendStatus(async () => Response.json({ available }));
+
+  const { result } = renderHook(() =>
+    useFriendAvailable(useGameStore().round.word),
+  );
+
+  await waitFor(() => expect(result.current).toBe(true));
+
+  available = false;
+  act(() =>
+    useGameStore.setState({
+      round: { ...useGameStore.getState().round, word: "dog" },
+    }),
+  );
+
+  await waitFor(() => expect(result.current).toBe(false));
+  expect(paths).toHaveLength(2);
 });

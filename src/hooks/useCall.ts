@@ -263,6 +263,45 @@ function useCallMessage(
   };
 }
 
+// 200 from GET /api/friend/status (kept here until friendApi.ts has it)
+type FriendStatus = { available: boolean };
+
+const checkFriend = async () => {
+  const res = await fetch("/api/friend/status", {
+    signal: AbortSignal.timeout(FRIEND_TIMEOUT_MS),
+  });
+
+  if (!res.ok) return false;
+
+  const status: FriendStatus = await res.json();
+
+  return status.available === true;
+};
+
+/**
+ * Whether a Call can work right now, checked again for each new word. Unknown
+ * counts as no, so Phone a Friend is only offered once the server says yes.
+ */
+export function useFriendAvailable(word: string) {
+  const [available, setAvailable] = useState(false);
+
+  useEffect(() => {
+    let latest = true;
+
+    checkFriend()
+      .catch(() => false)
+      .then((yes) => {
+        if (latest) setAvailable(yes);
+      });
+
+    return () => {
+      latest = false;
+    };
+  }, [word]);
+
+  return available;
+}
+
 // Fires after IDLE_MS with no new activity while watching
 function useIdleHangUp(
   watching: boolean,

@@ -213,15 +213,24 @@ const phoneAFriend = (result: { current: ReturnType<typeof usePowers> }) => {
   return power;
 };
 
-// The Friend answers every request
+// A Call can work, and the Friend answers every request
 const friendAnswers = () =>
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
-      async () =>
-        Response.json({ callId: "call-1", friend: "Ellie", reply: "Hiya!" }),
+      async (input: RequestInfo | URL) =>
+        String(input).endsWith("/status")
+          ? Response.json({ available: true })
+          : Response.json({
+              callId: "call-1",
+              friend: "Ellie",
+              reply: "Hiya!",
+            }),
       { preconnect: fetch.preconnect },
     ),
   );
+
+const offered = (result: { current: ReturnType<typeof usePowers> }) =>
+  result.current.powers.some((p) => p.name === "Phone a Friend");
 
 test("Phone a Friend opens a Call", async () => {
   friendAnswers();
@@ -230,6 +239,7 @@ test("Phone a Friend opens a Call", async () => {
 
   const { result } = renderHook(() => usePowers("easy"));
 
+  await waitFor(() => expect(offered(result)).toBe(true));
   act(() => {
     phoneAFriend(result).onUse();
   });
@@ -244,6 +254,7 @@ test("Revival restores Phone a Friend after a Call", async () => {
 
   const { result } = renderHook(() => usePowers("easy"));
 
+  await waitFor(() => expect(offered(result)).toBe(true));
   act(() => {
     phoneAFriend(result).onUse();
   });
@@ -252,4 +263,16 @@ test("Revival restores Phone a Friend after a Call", async () => {
   act(() => result.current.reviveUsedPower("Phone a Friend"));
 
   expect(useUserStore.getState().activePowers).toEqual([]);
+});
+
+test("Phone a Friend isn't offered when a Call can't work", async () => {
+  spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ available: false }),
+  );
+
+  const { result } = renderHook(() => usePowers("easy"));
+
+  await act(async () => {});
+
+  expect(offered(result)).toBe(false);
 });

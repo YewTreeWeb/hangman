@@ -43,6 +43,8 @@ export type PowerState = {
   lives: number;
   usedPowers: string[];
   unlockPowers: boolean;
+  // The server says a Call can work; Phone a Friend is hidden otherwise
+  friendAvailable: boolean;
 };
 
 // Points to unlock each normal power; 0 means it starts unlocked
@@ -131,7 +133,8 @@ export const getPowers = (
       difficulty,
       starLocked,
     ),
-    ...(difficulty === "easy" || difficulty === "medium"
+    ...((difficulty === "easy" || difficulty === "medium") &&
+    state.friendAvailable
       ? [
           power(
             "Phone a Friend",
