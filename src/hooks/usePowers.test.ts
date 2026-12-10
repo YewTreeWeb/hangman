@@ -244,8 +244,8 @@ test("Phone a Friend opens a Call", async () => {
     phoneAFriend(result).onUse();
   });
 
-  expect(result.current.call.open).toBe(true);
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
+  await waitFor(() => expect(result.current.call.open).toBe(true));
+  expect(result.current.call.friend).toBe("Ellie");
 });
 
 test("Revival restores Phone a Friend after a Call", async () => {

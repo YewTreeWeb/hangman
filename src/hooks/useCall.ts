@@ -20,6 +20,10 @@ import {
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { CallLine, LevelKey } from "@/types/game-types";
 
+// A Call that connects or fails within this never shows Ringing, so No Answer
+// doesn't flash the Call dialog first; under half a second still feels instant
+const RING_DELAY_MS = 400;
+
 const callFriend = async (operation: string, body: Record<string, string>) => {
   const res = await fetch(`/api/friend/${operation}`, {
     method: "POST",
@@ -70,9 +74,9 @@ export function useCall(difficulty: LevelKey) {
   const { category, round, setRound } = useGameStore();
   const { cancelPower } = useUserStore();
 
-  const [open, setOpen] = useState(false);
   const [friend, setFriend] = useState("");
   const [callId, setCallId] = useState("");
+  const { calling, setCalling, open } = useCallShowing(callId !== "");
   const [transcript, setTranscript] = useState<CallLine[]>([]);
   const noAnswer = useNoAnswer();
   // The mic is recording; the player is talking, so the Call isn't idle
@@ -109,7 +113,7 @@ export function useCall(difficulty: LevelKey) {
   const close = (answered: boolean) => {
     attempt.current += 1;
     voice.stop();
-    setOpen(false);
+    setCalling(false);
     setFriendHungUp(false);
     setRecording(false);
     message.reset();
@@ -129,9 +133,11 @@ export function useCall(difficulty: LevelKey) {
   };
 
   const startCall = async () => {
+    if (calling) return;
+
     const thisAttempt = ++attempt.current;
 
-    setOpen(true);
+    setCalling(true);
     setFriend("");
     setCallId("");
     setTranscript([]);
@@ -181,6 +187,30 @@ export function useCall(difficulty: LevelKey) {
     setRecording: record,
     notice: (text: string) => say({ from: "notice", text }),
   };
+}
+
+/**
+ * Whether a Call is under way, from Phone a Friend until it closes, and
+ * whether its dialog shows: once the Friend answers, or as Ringing once they
+ * have been slow to. A Call that fails fast never shows at all.
+ */
+function useCallShowing(answered: boolean) {
+  const [calling, setCalling] = useState(false);
+  const [ringing, setRinging] = useState(false);
+  const dialling = calling && !answered;
+
+  useEffect(() => {
+    if (!dialling) return;
+
+    const timer = setTimeout(() => setRinging(true), RING_DELAY_MS);
+
+    return () => {
+      clearTimeout(timer);
+      setRinging(false);
+    };
+  }, [dialling]);
+
+  return { calling, setCalling, open: calling && (answered || ringing) };
 }
 
 // The No Answer notice, which closes on its own after a moment

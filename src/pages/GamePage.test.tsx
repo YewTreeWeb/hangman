@@ -1,4 +1,12 @@
-import { beforeEach, expect, jest, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
@@ -84,4 +92,42 @@ test("the shield power shows its dialog and saves a life", () => {
   expect(screen.getByText("You were saved!")).toBeDefined();
   expect(useUserStore.getState().lives).toBe(3);
   jest.useRealTimers();
+});
+
+afterEach(() => {
+  mock.restore();
+  jest.useRealTimers();
+});
+
+test("Phone a Friend that can't connect shows No Answer without flashing the Call", async () => {
+  // Phone a Friend is offered, then the Call fails to connect
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (input: RequestInfo | URL) =>
+        String(input).endsWith("/status")
+          ? Response.json({ available: true })
+          : Response.json({ error: "no-answer" }, { status: 503 }),
+      { preconnect: fetch.preconnect },
+    ),
+  );
+  jest.useFakeTimers();
+  renderGame();
+  // Only offered once the status check says a Call can work
+  await act(async () => {});
+
+  // Records whether the Call dialog was ever on screen
+  let rang = false;
+
+  const watcher = new MutationObserver(() => {
+    rang ||= screen.queryByText("Ringing…") !== null;
+  });
+
+  watcher.observe(document.body, { childList: true, subtree: true });
+  fireEvent.click(screen.getByRole("button", { name: /Phone a Friend/ }));
+  await act(async () => {});
+  act(() => jest.advanceTimersByTime(1000));
+  watcher.disconnect();
+
+  expect(screen.getByText("No Answer")).toBeDefined();
+  expect(rang).toBe(false);
 });

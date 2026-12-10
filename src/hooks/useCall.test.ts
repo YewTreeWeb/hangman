@@ -71,13 +71,22 @@ const startCall = () => {
   // The power button marks the power used before it runs
   useUserStore.setState({ activePowers: ["Phone a Friend"] });
 
-  const hook = renderHook(() => useCall("easy"));
+  // What the Call dialog would have shown on every render
+  const shown: { open: boolean; friend: string }[] = [];
+
+  const hook = renderHook(() => {
+    const call = useCall("easy");
+
+    shown.push({ open: call.open, friend: call.friend });
+
+    return call;
+  });
 
   act(() => {
     void hook.result.current.startCall();
   });
 
-  return hook;
+  return { ...hook, shown };
 };
 
 test("a Call opens with the Friend's opening line and pauses the timer", async () => {
@@ -85,10 +94,10 @@ test("a Call opens with the Friend's opening line and pauses the timer", async (
 
   const { result } = startCall();
 
-  expect(result.current.open).toBe(true);
   expect(useGameStore.getState().round.timerPaused).toBe(true);
 
-  await waitFor(() => expect(result.current.friend).toBe("Ellie"));
+  await waitFor(() => expect(result.current.open).toBe(true));
+  expect(result.current.friend).toBe("Ellie");
   expect(result.current.transcript).toEqual([
     { from: "friend", text: "Hiya!" },
   ]);
@@ -298,6 +307,61 @@ const startCallOnFakeTimers = async () => {
 
   return hook;
 };
+
+const ringing = { open: true, friend: "" };
+
+test("a Call that fails straight away shows only No Answer, never Ringing", async () => {
+  fakeFriendApi(async () =>
+    Response.json({ error: "no-answer" }, { status: 503 }),
+  );
+
+  const { result, shown } = await startCallOnFakeTimers();
+
+  act(() => jest.advanceTimersByTime(1000));
+
+  expect(result.current.noAnswer).toBe(true);
+  expect(shown.some(({ open }) => open)).toBe(false);
+  expect(useUserStore.getState().activePowers).toEqual([]);
+  expect(useGameStore.getState().round.timerPaused).toBe(false);
+});
+
+test("a Friend who answers straight away opens the Call on their first line", async () => {
+  fakeFriendApi(answered);
+
+  const { result, shown } = await startCallOnFakeTimers();
+
+  expect(result.current.open).toBe(true);
+  expect(result.current.friend).toBe("Ellie");
+  expect(shown).not.toContainEqual(ringing);
+});
+
+test("a Call that takes a moment to connect shows Ringing", async () => {
+  fakeFriendApi(() => new Promise(() => {}));
+
+  const { result } = await startCallOnFakeTimers();
+
+  // The timer is paused from the start, before Ringing shows
+  expect(useGameStore.getState().round.timerPaused).toBe(true);
+  act(() => jest.advanceTimersByTime(399));
+  expect(result.current.open).toBe(false);
+
+  act(() => jest.advanceTimersByTime(1));
+  expect(result.current).toMatchObject(ringing);
+});
+
+test("Phone a Friend pressed again while connecting doesn't start a second Call", async () => {
+  const requests = fakeFriendApi(() => new Promise(() => {}));
+
+  const { result } = await startCallOnFakeTimers();
+
+  await act(async () => {
+    void result.current.startCall();
+  });
+
+  expect(requests.filter(({ path }) => path.endsWith("/start"))).toHaveLength(
+    1,
+  );
+});
 
 test("the Friend hangs up after 45 seconds without a message", async () => {
   const requests = fakeFriendApi(answered);
