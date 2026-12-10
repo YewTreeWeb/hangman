@@ -35,11 +35,6 @@ type Deps = {
   output?: Pick<Console, "log" | "warn" | "error">;
 };
 
-const expectOk = async (res: Response, what: string) => {
-  if (!res.ok)
-    throw new Error(`${what} replied ${res.status}: ${await res.text()}`);
-};
-
 /** Runs every step in order, printing PASS or FAIL; resolves to the exit code. */
 export const main = async (
   env: Env,
@@ -78,7 +73,10 @@ export const main = async (
       body: JSON.stringify(body),
     });
 
-    await expectOk(res, operation);
+    if (!res.ok)
+      throw new Error(
+        `${operation} replied ${res.status}: ${await res.text()}`,
+      );
 
     return res.json();
   };
