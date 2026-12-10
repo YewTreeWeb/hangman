@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type LevelTypes = "Easy" | "Medium" | "Hard" | "Executioner";
+type LevelTypes = "Easy" | "Medium" | "Hard" | "Executioner";
 
 export type LevelKey = Lowercase<LevelTypes>;
 
