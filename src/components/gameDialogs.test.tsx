@@ -248,22 +248,23 @@ describe("call dialog", () => {
 
     render(
       <CallDialog
-        open
-        friend={friend}
-        callId={friend ? "call-1" : ""}
-        transcript={
-          friend
+        call={{
+          open: true,
+          friend,
+          callId: friend ? "call-1" : "",
+          transcript: friend
             ? [
                 { from: "friend", text: "Hiya!" },
                 { from: "player", text: "Does it bark?" },
                 ...more,
               ]
-            : []
-        }
-        onSend={(text) => sent.push(text)}
-        onHangUp={() => hungUp.push(true)}
-        ended={ended}
-        waiting={waiting}
+            : [],
+          send: (text) => sent.push(text),
+          hangUp: () => hungUp.push(true),
+          setRecording: () => {},
+          ended,
+          waiting,
+        }}
       />,
     );
 

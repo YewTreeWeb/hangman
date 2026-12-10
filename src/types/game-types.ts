@@ -20,8 +20,24 @@ export type PowerTypes = {
   className?: string;
 };
 
-// One line of a Phone a Friend Call transcript
-// A notice comes from the game, not either side of the Call
+// One line of a Call transcript; a notice comes from the game, not either side
 export type CallLine = { from: "friend" | "player" | "notice"; text: string };
+
+// What the Call dialog shows of a Call, and what it can do to it
+export type Call = {
+  open: boolean;
+  // Empty until the Friend answers
+  friend: string;
+  // Empty until the Friend answers; a new one gives the mic a fresh start
+  callId: string;
+  transcript: CallLine[];
+  // The Friend has hung up; their last line shows briefly before the Call closes
+  ended: boolean;
+  // The player's message is on its way and the Friend hasn't replied yet
+  waiting: boolean;
+  send: (text: string) => void;
+  hangUp: () => void;
+  setRecording: (on: boolean) => void;
+};
 
 export type Shields = { shield: boolean; superShield: boolean };

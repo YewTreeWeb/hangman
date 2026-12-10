@@ -26,7 +26,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { MAX_MESSAGE_CHARS } from "@/lib/friendApi";
 import { cn, endGame } from "@/lib/utils";
-import type { CallLine } from "@/types/game-types";
+import type { Call, CallLine } from "@/types/game-types";
 
 function LoadingNextWord() {
   return (
@@ -388,33 +388,8 @@ const lineStyle: Record<CallLine["from"], string> = {
   notice: "self-center text-red-600 italic dark:text-red-400",
 };
 
-type CallDialogProps = {
-  open: boolean;
-  // Empty until the Friend answers
-  friend: string;
-  // Empty until the Friend answers; a new one gives the mic a fresh start
-  callId: string;
-  transcript: CallLine[];
-  onSend: (text: string) => void;
-  onHangUp: () => void;
-  onRecording?: (on: boolean) => void;
-  // The Friend has hung up; their last line shows briefly before the Call closes
-  ended: boolean;
-  // The player's message is on its way and the Friend hasn't replied yet
-  waiting: boolean;
-};
-
-export function CallDialog({
-  open,
-  friend,
-  callId,
-  transcript,
-  onSend,
-  onHangUp,
-  onRecording,
-  ended,
-  waiting,
-}: CallDialogProps) {
+export function CallDialog({ call }: { call: Call }) {
+  const { open, friend, callId, transcript, ended, waiting } = call;
   const [draft, setDraft] = useState("");
   const canType = friend !== "" && !ended;
   // The player can type ahead while the Friend thinks, but not send
@@ -463,7 +438,7 @@ export function CallDialog({
 
             if (!text || !canSend) return;
 
-            onSend(text);
+            call.send(text);
             setDraft("");
           }}
         >
@@ -478,8 +453,8 @@ export function CallDialog({
           {callId && !ended && (
             <MicButton
               key={callId}
-              onText={onSend}
-              onListening={onRecording}
+              onText={call.send}
+              onListening={call.setRecording}
               disabled={waiting}
             />
           )}
@@ -488,7 +463,7 @@ export function CallDialog({
           </Button>
         </form>
         <DialogFooter className="flex flex-row justify-center">
-          <Button variant="destructive" onClick={onHangUp}>
+          <Button variant="destructive" onClick={call.hangUp}>
             <FontAwesomeIcon icon={faPhoneSlash} />
             Hang up
           </Button>

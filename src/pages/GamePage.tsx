@@ -131,17 +131,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         usedPowers={activePowers}
         onRestore={power.reviveUsedPower}
       />
-      <CallDialog
-        open={power.call.open}
-        friend={power.call.friend}
-        callId={power.call.callId}
-        transcript={power.call.transcript}
-        onSend={power.sendCallMessage}
-        onHangUp={power.hangUp}
-        onRecording={power.setCallRecording}
-        ended={power.call.ended}
-        waiting={power.call.waiting}
-      />
+      <CallDialog call={power.call} />
       <NoAnswerDialog open={power.call.noAnswer} />
       <FailedPowerDialog
         open={power.failedPower}
