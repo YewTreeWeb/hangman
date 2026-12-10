@@ -497,3 +497,39 @@ test("a notice from the game joins the transcript", async () => {
     text: "Didn't catch that.",
   });
 });
+
+test("each answered message uses one of the Message Limit's 10", async () => {
+  let lose = false;
+
+  fakeFriendApi(answered, async () =>
+    lose
+      ? Response.json({ error: "connection-lost" }, { status: 503 })
+      : Response.json({ reply: "It purrs." }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.friend).toBe("Ellie"));
+  expect(result.current.messagesLeft).toBe(10);
+
+  await act(() => result.current.send("Does it bark?"));
+  expect(result.current.messagesLeft).toBe(9);
+
+  lose = true;
+  await act(() => result.current.send("Does it purr?"));
+  // A lost message doesn't count towards the Message Limit
+  expect(result.current.messagesLeft).toBe(9);
+});
+
+test("No Answer can be closed before it closes on its own", async () => {
+  fakeFriendApi(async () =>
+    Response.json({ error: "no-answer" }, { status: 503 }),
+  );
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.noAnswer).toBe(true));
+  act(() => result.current.closeNoAnswer());
+
+  expect(result.current.noAnswer).toBe(false);
+});

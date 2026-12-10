@@ -109,7 +109,7 @@ export function useCall(difficulty: LevelKey) {
     setOpen(false);
     setFriendHungUp(false);
     setRecording(false);
-    message.stopWaiting();
+    message.reset();
     setRound({ timerPaused: false });
 
     if (!answered) cancelPower("Phone a Friend");
@@ -169,7 +169,9 @@ export function useCall(difficulty: LevelKey) {
     transcript,
     ended: friendHungUp,
     waiting: message.waiting,
+    messagesLeft: MESSAGE_LIMIT - message.answered,
     noAnswer: noAnswer.showing,
+    closeNoAnswer: noAnswer.hide,
     startCall,
     send: (text: string) => message.send(callId, text),
     hangUp,
@@ -184,8 +186,15 @@ function useNoAnswer() {
 
   useAutoClose(showing, () => setShowing(false));
 
-  return { showing, show: () => setShowing(true) };
+  return {
+    showing,
+    show: () => setShowing(true),
+    hide: () => setShowing(false),
+  };
 }
+
+// The server's Message Limit; at the last one the Friend hangs up
+const MESSAGE_LIMIT = 10;
 
 // Shown when a reply fails or times out; the Call stays open so they can retry
 const CONNECTION_LOST: CallLine = {
@@ -209,6 +218,8 @@ function useCallMessage(
   { say, play, hangUp }: CallSide,
 ) {
   const [waiting, setWaiting] = useState(false);
+  // Messages the Friend replied to; lost ones don't count
+  const [answered, setAnswered] = useState(0);
 
   const send = async (callId: string, text: string) => {
     const thisAttempt = attempt.current;
@@ -232,6 +243,7 @@ function useCallMessage(
       return false;
     }
 
+    setAnswered((count) => count + 1);
     say({ from: "friend", text: answer.reply });
     play(answer.audio);
 
@@ -240,7 +252,15 @@ function useCallMessage(
     return true;
   };
 
-  return { waiting, send, stopWaiting: () => setWaiting(false) };
+  return {
+    waiting,
+    answered,
+    send,
+    reset: () => {
+      setWaiting(false);
+      setAnswered(0);
+    },
+  };
 }
 
 // Fires after IDLE_MS with no new activity while watching

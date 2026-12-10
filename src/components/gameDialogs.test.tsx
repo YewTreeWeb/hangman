@@ -130,10 +130,19 @@ test("shield dialog", () => {
 });
 
 test("No Answer tells the player the Power wasn't used", () => {
-  render(<NoAnswerDialog open />);
+  render(<NoAnswerDialog open onClose={() => {}} />);
 
   expect(screen.getByText("No Answer")).toBeDefined();
   expect(screen.getByText(/Phone a Friend is still yours/)).toBeDefined();
+});
+
+test("Escape closes No Answer", () => {
+  let closed = false;
+
+  render(<NoAnswerDialog open onClose={() => (closed = true)} />);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+  expect(closed).toBe(true);
 });
 
 describe("bomb dialog", () => {
@@ -246,7 +255,7 @@ describe("call dialog", () => {
     const sent: string[] = [];
     const hungUp: boolean[] = [];
 
-    render(
+    const view = render(
       <CallDialog
         call={{
           open: true,
@@ -262,13 +271,14 @@ describe("call dialog", () => {
           setRecording: () => {},
           notice: () => {},
           ended: false,
+          messagesLeft: 9,
           waiting: false,
           ...overrides,
         }}
       />,
     );
 
-    return { sent, hungUp };
+    return { sent, hungUp, view };
   };
 
   const messageBox = () =>
@@ -319,6 +329,46 @@ describe("call dialog", () => {
     await act(async () => lost(false));
 
     expect(messageBox().value).toBe("Or a dog?");
+  });
+
+  test("Escape hangs up", () => {
+    const { hungUp } = renderCall();
+
+    fireEvent.keyDown(messageBox(), { key: "Escape" });
+
+    expect(hungUp).toEqual([true]);
+  });
+
+  test("the message box says what to type", () => {
+    renderCall();
+
+    expect(messageBox().placeholder).toBe("Ask about the word");
+  });
+
+  test("says how many messages are left", () => {
+    renderCall();
+
+    expect(screen.getByText("9 messages left")).toBeDefined();
+  });
+
+  test("says when only one message is left", () => {
+    renderCall({ messagesLeft: 1 });
+
+    expect(screen.getByText("1 message left")).toBeDefined();
+  });
+
+  test("the transcript scrolls to the newest line", () => {
+    const scrolled: string[] = [];
+
+    spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      scrolled.push(this.textContent ?? "");
+    });
+
+    renderCall();
+
+    expect(scrolled.at(-1)).toBe("Does it bark?");
   });
 
   test("does not send a blank message", () => {
@@ -421,7 +471,7 @@ describe("call dialog", () => {
   test("shows ringing until the Friend answers", () => {
     renderCall({ friend: "", callId: "", transcript: [] });
 
-    expect(screen.getByText("Ringing...")).toBeDefined();
+    expect(screen.getByText("Ringing…")).toBeDefined();
     expect(messageBox().disabled).toBe(true);
   });
 

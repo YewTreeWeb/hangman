@@ -35,6 +35,8 @@ export type Call = {
   ended: boolean;
   // The player's message is on its way and the Friend hasn't replied yet
   waiting: boolean;
+  // Messages the player can still send before the Message Limit
+  messagesLeft: number;
   // Resolves false when the connection was lost and the message can be resent
   send: (text: string) => Promise<boolean>;
   hangUp: () => void;

@@ -132,7 +132,10 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         onRestore={power.reviveUsedPower}
       />
       <CallDialog call={power.call} />
-      <NoAnswerDialog open={power.call.noAnswer} />
+      <NoAnswerDialog
+        open={power.call.noAnswer}
+        onClose={power.call.closeNoAnswer}
+      />
       <FailedPowerDialog
         open={power.failedPower}
         poisoned={power.poisoned}
