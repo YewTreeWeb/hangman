@@ -1,0 +1,1388 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-10T21:06:46.980705+00:00",
+  "files": {
+    "src/index.ts": {
+      "overview": "The Bun server entry point. It loads and checks environment configuration, builds the Phone a Friend API routes by injecting every dependency (chat model, TTS, Kev, Call store, clock, randomness, word lists), and starts `Bun.serve()` with the React SPA as the catch-all route. Tour step 1 starts here because everything else, browser and API alike, is reached from this file.",
+      "sections": [
+        {
+          "title": "Env loading and imports",
+          "lineRange": [1, 18],
+          "explanation": "`varlock/auto-load` must be the first import: it patches `console` and `Response` so secrets are redacted and leaks detected before any other module runs. The remaining imports are the factory functions for the Friend API's collaborators, the word list, and `index.html`, which Bun's HTML import turns into a bundled frontend route.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Redis and Call token secret",
+          "lineRange": [20, 29],
+          "explanation": "When `REDIS_URL` is set, Calls live in Redis and may be served by several instances, so they must all share `CALL_TOKEN_SECRET`; the server refuses to start without it. Without Redis, a random per-process secret is fine because in-memory Calls die on restart anyway. The `??` with a conditional fallback encodes that rule in one expression.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Model URLs and Kev key",
+          "lineRange": [31, 44],
+          "explanation": "`KEV_URL` and `OLLAMA_URL` are mandatory with no fallback, since `.env.schema` owns them. A missing `KEV_API_KEY` only warns: the rest of the game still works, and Phone a Friend simply becomes unavailable (it is later wired to `kevWithoutKey`).",
+          "tourOrder": 1
+        },
+        {
+          "title": "Building the Friend routes",
+          "lineRange": [46, 67],
+          "explanation": "`friendHandler` receives all of its dependencies explicitly: chat, TTS, Kev, moderation thresholds, store, `now`, `random` and the secret. This dependency injection is what lets tests and the smoke script swap in fakes. The word list is reshaped from `{ word, hint }` entries into plain arrays of words per category, which is all the server needs to pick Decoys.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Bun.serve routes and dev mode",
+          "lineRange": [69, 108],
+          "explanation": "`\"/*\": index` serves the SPA for any unmatched path, while the spread `friendRoutes` adds the API endpoints; more specific routes win over the wildcard. The `/api/hello` routes are leftovers from the Bun template. In non-production mode, HMR and browser console echoing are enabled via the `development` option.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "GLOSSARY.md": {
+      "overview": "The project's ubiquitous-language glossary. It fixes the meaning of game terms (Power, Call, Friend, Decoy, Hang-up, Message Limit, No Answer, Connection lost) and of the development terms Proper fix and Workaround. Tour step 1 uses it so readers learn the vocabulary used throughout the code comments and types.",
+      "sections": [
+        {
+          "title": "Powers and Phone a Friend",
+          "lineRange": [1, 16],
+          "explanation": "Defines a Power as a one-off aid, and Phone a Friend as one available only on easy and medium, hidden when Kev, the chat model or the Call store is unavailable. The Friend takes its voice's name and may believe a Decoy, a wrong word of the same category and length; `_Avoid_` lines record terms not to use (bot, agent, AI).",
+          "tourOrder": 1
+        },
+        {
+          "title": "Call lifecycle terms",
+          "lineRange": [18, 31],
+          "explanation": "A Call is one conversation per game, pausing the round timer, and ends with a Hang-up from either side. The Message Limit is 10. No Answer means the Call never connected and the Power is not consumed; Connection lost means one reply failed, which does not count against the limit. These map directly to fields such as `ended`, `waiting` and `messagesLeft` in `game-types.ts`.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Proper fix versus workaround",
+          "lineRange": [33, 40],
+          "explanation": "A development policy expressed as vocabulary: fixes must remove the cause, and workarounds (loosening rules, suppressing warnings, skipping tests) are not allowed. This is the same rule AGENTS.md enforces for coding agents.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "README.md": {
+      "overview": "A short README inherited from the `bun-react-tailwind-shadcn-template`. It lists the core commands for installing, running in development and production, type checking and formatting. Tour step 1 points to it as the quick-start reference.",
+      "sections": [
+        {
+          "title": "Commands",
+          "lineRange": [1, 29],
+          "explanation": "Covers `bun install`, `bun dev`, `bun start`, `bun check` and `bun fmt`. The title still carries the template name, a hint that the project started from `bun init`; the real game-specific documentation lives in GLOSSARY.md and `docs/adr/`.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "src/index.html": {
+      "overview": "The HTML shell imported by `src/index.ts` and served for every non-API route. Bun's bundler follows its `<script type=\"module\">` to `frontend.tsx` and bundles the React app automatically. It is the first stop of tour step 2, from browser to React.",
+      "sections": [
+        {
+          "title": "Head: meta, fonts, entry script",
+          "lineRange": [1, 15],
+          "explanation": "Sets the viewport, favicon and preconnects to Google Fonts before loading the variable Inter font. The module script points straight at a `.tsx` file; this only works because Bun's HTML import transpiles and bundles it, with no separate build tool.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Root mount point",
+          "lineRange": [16, 19],
+          "explanation": "An empty `#root` div is the only body content; `frontend.tsx` mounts React into it.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "src/frontend.tsx": {
+      "overview": "The React entry point loaded by `index.html`. It wraps `App` in `StrictMode` and renders it into `#root`, reusing the same React root across hot reloads. Part of tour step 2.",
+      "sections": [
+        {
+          "title": "Imports and app element",
+          "lineRange": [1, 14],
+          "explanation": "Looks up `#root` with a non-null assertion, since the HTML guarantees it exists, and builds the `<StrictMode><App /></StrictMode>` element once.",
+          "tourOrder": 2
+        },
+        {
+          "title": "HMR-safe root creation",
+          "lineRange": [16, 20],
+          "explanation": "`import.meta.hot.data` survives hot reloads, so `??=` creates the root only on first load and reuses it afterwards; calling `createRoot` twice on the same element would trigger a React warning. Because `hot.data` is untyped, a local `HotData` type plus a `SAFETY` comment justify the cast.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "src/App.tsx": {
+      "overview": "The top-level component. It reads `page` and `difficulty` from the Zustand game store and switches between the home page and the game page, wrapping both in the tooltip provider. Tour step 2 ends here, where the browser shell hands over to game state.",
+      "sections": [
+        {
+          "title": "Imports",
+          "lineRange": [1, 5],
+          "explanation": "Imports the global stylesheet as a side effect, the shadcn `TooltipProvider`, both pages and `useGameStore`.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Page switch",
+          "lineRange": [7, 19],
+          "explanation": "There is no router: navigation is just the store's `page` field. `GamePage` renders only when the page is not `home` and a difficulty is chosen, so `difficulty` reaches it as a non-null prop; otherwise `HomePage` shows. Note that `useGameStore()` without a selector re-renders `App` on any store change.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "src/types/game-types.ts": {
+      "overview": "Shared TypeScript types for levels, pages, Powers, the Call dialog and shields. Hooks, components and the store all import from here, which keeps the client's shapes in one place. Covered in tour step 3 alongside the store.",
+      "sections": [
+        {
+          "title": "Levels and pages",
+          "lineRange": [1, 7],
+          "explanation": "`LevelTypes` is the display form (\"Easy\"); `LevelKey` derives the lowercase key with the `Lowercase` template-literal type, so the two can never drift apart. `GamePageProps` lists the pages `App` can switch between.",
+          "tourOrder": 3
+        },
+        {
+          "title": "PowerTypes",
+          "lineRange": [9, 21],
+          "explanation": "Describes a Power as the UI sees it: name, description, an `Icon` render function, `active`, optional lock state (`locked`, `toUnlock`), an `onUse` callback and an optional `weight`. `powerList.tsx` builds values of this shape.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Call and CallLine",
+          "lineRange": [23, 46],
+          "explanation": "`CallLine` tags each transcript line as from the friend, the player or a game notice. `Call` is the contract between the Call hook and dialog: state flags (`open`, `ended`, `waiting`, `messagesLeft`) plus actions. `send` resolving `false` encodes the glossary's Connection lost rule, letting the UI offer a resend; `callId` changing gives the mic a fresh start.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Shields",
+          "lineRange": [48, 48],
+          "explanation": "A small type passed to `settleLoss` in `utils.ts` to decide whether a loss costs a life or the streak.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "src/store/gameStore.ts": {
+      "overview": "Global client state, built with Zustand. `useGameStore` holds navigation, difficulty, category, match and round state, and persists a small subset to `localStorage`; `useUserStore` holds per-run score, lives, streak and used Powers. Tour step 3 introduces it as the state every hook and component reads.",
+      "sections": [
+        {
+          "title": "Imports and state slice types",
+          "lineRange": [1, 33],
+          "explanation": "`MatchTypes`, `RoundTypes` and `RecordTypes` describe nested slices. `RoundTypes.status` reuses `RoundStatus` from `lib/guess.ts`, so the store and the pure rules agree on status values. `timerPaused` exists for Phone a Friend, holding the timer while a Call is open.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Store shape types",
+          "lineRange": [35, 67],
+          "explanation": "`GameState` and `UserState` pair data with setters. Nested setters (`setMatch`, `setRound`) take `Partial` objects so callers can update one field without restating the slice. `earned` stores the last win's points purely for display in the win dialog.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Persisted game store",
+          "lineRange": [69, 114],
+          "explanation": "Setters for nested slices merge with the previous value via the functional `set((s) => ...)` form. `persist` saves under the `hangman` key, but `partialize` keeps only `difficulty` and `record`; the round in progress is not persisted. Bumping to `version: 2` with `migrate: () => ({})` deliberately discards old v1 data (capitalised levels) instead of migrating it. The initial `round` also carries a `wrongGuesses: 0` field that is not in `RoundTypes`; wrong guesses are actually derived in `guess.ts`.",
+          "tourOrder": 3
+        },
+        {
+          "title": "User store",
+          "lineRange": [116, 138],
+          "explanation": "A non-persisted store for the current run. `cancelPower` removes only the first occurrence of a Power name with `toSpliced`, freeing one use so its button re-enables, and returns the same state object when nothing matches so subscribers are not notified needlessly.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "src/lib/guess.ts": {
+      "overview": "Pure rules for guessing letters: the keyboard layout, how many wrong guesses a level allows, how to count them, how to decide whether a round is won or lost, and which letters a Zap removes. No React or store access, which makes it easy to test. Tour step 4 presents it as the core of the game rules.",
+      "sections": [
+        {
+          "title": "Keyboard and status type",
+          "lineRange": [1, 5],
+          "explanation": "`kbdKeys` gives the QWERTY rows used both for rendering the on-screen keyboard and as the alphabet for Zap. `RoundStatus` is the shared status union the store also uses.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Wrong guesses and round status",
+          "lineRange": [7, 23],
+          "explanation": "Hard and executioner allow 6 wrong guesses, the others 11. Wrong guesses are derived from the guessed letters rather than stored, so they can never fall out of sync. `roundStatus` checks for a win first, so a final correct letter wins even if the wrong count is at the limit.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Picking zapped letters",
+          "lineRange": [25, 30],
+          "explanation": "Returns up to `amount` letters that are neither in the word nor already guessed. The shuffle uses `sort(() => Math.random() - 0.5)`, which is quick but not a uniform shuffle; for picking a handful of letters in a game that is acceptable.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "src/lib/utils.ts": {
+      "overview": "A mix of helpers: the shadcn `cn` class merger, level settings, word selection, scoring, and the actions that settle a won or lost round by writing to the stores. Unlike `guess.ts` these functions have side effects on Zustand state. Tour step 4 covers it as the scoring and word-picking half of the game rules.",
+      "sections": [
+        {
+          "title": "Imports and store setters",
+          "lineRange": [1, 17],
+          "explanation": "Setters are pulled once from `useGameStore.getState()` and `useUserStore.getState()` at module load. This works because Zustand setters are stable references, and it lets these plain functions update state outside React components.",
+          "tourOrder": 4
+        },
+        {
+          "title": "cn and resetGame",
+          "lineRange": [19, 34],
+          "explanation": "`cn` combines `clsx` with `tailwind-merge` so conflicting Tailwind classes resolve to the last one. `resetGame` restores the run's starting values and calls `localStorage.clear()`, which also wipes the persisted game store.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Level tables",
+          "lineRange": [36, 74],
+          "explanation": "`levelOptions` sets tries, whether there is a timer, and Powers allowed per level (`true`, a count, or `false`). `wordLengths` gives each level its word length range and `wordScores` its points multiplier. Typing them as `Record<LevelKey, ...>` makes the compiler reject a missing level.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Choosing a word",
+          "lineRange": [76, 97],
+          "explanation": "`getWord` builds a pool from one category or, for \"Random\", every category flattened, then filters by the level's length range. If nothing fits it falls back to the whole pool, so it always returns a word as long as the category exists. The cast of `words.json` is documented with a `SAFETY` comment.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Scoring",
+          "lineRange": [99, 105],
+          "explanation": "Points are 10 per unique letter (via `new Set(word).size`) times the level's word score; a streak above 1 multiplies the result, and `Math.max(streak, 1)` keeps a zero streak from zeroing the points.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Ending the game and settling a win",
+          "lineRange": [107, 128],
+          "explanation": "`endGame` clears difficulty and unlocks, resets the run and returns home. `settleWin` reads fresh state with `getState()`, adds round points plus any Power bonus, records `earned` for the dialog and extends the streak by `streakAddon`, which lets a Power win a round without extending the streak.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Settling a loss and revealing",
+          "lineRange": [130, 153],
+          "explanation": "`settleLoss` applies shields: a super shield keeps the streak and the life and survives a bomb; a plain shield keeps only the life; a bomb without a super shield sets lives to 0. `revealWord` marks every letter as guessed (deduplicated with a `Set`), sets the round to won and settles it, for Powers that reveal the answer.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "src/data/words.json": {
+      "overview": "The word bank: a JSON object mapping each category name to an array of `{ word, hint }` entries. The client picks words from it via `getWord` in `utils.ts`, and the server receives a words-only version of it to choose Decoys for Phone a Friend. Tour step 4 uses it as the data the game rules operate on.",
+      "sections": [
+        {
+          "title": "Entry shape (Animals)",
+          "lineRange": [1, 2003],
+          "explanation": "Each category is an array of objects with a lowercase `word` and a short `hint` shown by the Clue Power. Animals starts with three-letter words (cat, dog, cow), which feed the easy level's 3 to 5 letter range.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Remaining categories",
+          "lineRange": [2004, 38040],
+          "explanation": "Eighteen more categories follow, from Art to Weather, each with the same shape. Category names are used as-is for the category picker and for the server's Decoy lookup, so renaming a key affects both sides.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "src/lib/powerList.tsx": {
+      "overview": "The catalogue of Powers. `getPowers` builds the normal Powers (Clue, Reveal, Shield, Skip, Zap and, when available, Phone a Friend) with per-level unlock costs; `getSpecialPowers` builds the rarer special Powers. It only describes Powers and binds them to action callbacks passed in from hooks; the actual effects live elsewhere. This is the subject of tour step 5.",
+      "sections": [
+        {
+          "title": "Icons and action types",
+          "lineRange": [1, 48],
+          "explanation": "Font Awesome icons are imported per Power. `PowerActions` and `SpecialPowerActions` list the callbacks the caller must supply, keeping effects out of this file. `PowerState` carries what affects visibility and activation, including `friendAvailable`, the server's signal that a Call can work.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Unlock costs",
+          "lineRange": [50, 57],
+          "explanation": "A table of points needed to unlock each normal Power per level; 0 means unlocked from the start. `satisfies Record<string, Record<LevelKey, number>>` checks every level is present while keeping the literal keys, so `keyof typeof unlockCost` stays precise.",
+          "tourOrder": 5
+        },
+        {
+          "title": "power and lockable helpers",
+          "lineRange": [59, 83],
+          "explanation": "`power` builds a default single-use, active `PowerTypes` with an icon render function. `lockable` adds `locked` and `toUnlock` from the cost table; an explicit `locked` argument overrides the cost-based default, which is how the Magic Star lock is applied.",
+          "tourOrder": 5
+        },
+        {
+          "title": "getPowers",
+          "lineRange": [85, 148],
+          "explanation": "Reveal and Zap receive `starLocked`, so they stay locked until a Magic Star sets `unlockPowers`, regardless of cost. Phone a Friend is added with a conditional spread only on easy or medium and only when `friendAvailable` is true, matching the glossary rule that the game hides it when a Call cannot work.",
+          "tourOrder": 5
+        },
+        {
+          "title": "getSpecialPowers",
+          "lineRange": [150, 230],
+          "explanation": "On hard levels, the `chance` helper appends the failure odds to descriptions, so the risk is visible to the player. Potions are active only below 3 lives and Revival only when a Power has been used. The last slot is level-dependent: Magic Star on easy (lockable, cost 2000, weight 2) and Bernard's Watch elsewhere (weight 3). How `weight` is used is decided by the code that consumes this list, not here.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "src/lib/feelingLucky.ts": {
+      "overview": "Pure helpers behind the Feeling Lucky roll: what a roll costs at each difficulty and a weighted random pick of a special power. It sits beside the powers catalogue (tour step 5) and is kept free of React and store access so it can be tested by injecting the random number.",
+      "sections": [
+        {
+          "title": "Default weight and roll cost",
+          "lineRange": [1, 6],
+          "explanation": "`DEFAULT_WEIGHT` is the weight any power without an explicit `weight` gets, and is also reused as the weight of the \"nothing\" outcome. `rollCost` maps difficulty to a points price with a nested ternary: 1000 on executioner, 250 on easy, and 500 for everything else.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Weighted special-power pick",
+          "lineRange": [8, 29],
+          "explanation": "A classic cumulative-weight draw: sum every power's weight plus a \"nothing\" slot, scale `random` by that total, then walk the list subtracting weights until the running value drops below zero. If no power claims the roll, the result falls into the extra slot and returns `null`. On executioner the nothing weight is 0, so a roll always wins something. The `random` parameter defaults to `Math.random()` so tests can pass a fixed value and assert a deterministic outcome.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "src/hooks/useGuess.ts": {
+      "overview": "The hook that turns a letter press into game state. It validates each guess, asks the pure rules in `lib/guess` for the new round status, and when a round ends bumps the round count and settles the win or loss. It also listens for physical keyboard input. It is one of the three gameplay hooks in tour step 6, consumed by `GamePage`.",
+      "sections": [
+        {
+          "title": "Imports and typing guard",
+          "lineRange": [1, 11],
+          "explanation": "`isTyping` stops global key presses from counting as guesses when the user is typing in an input, textarea, select or contenteditable element. This matters because the Phone a Friend dialog has a text box, and without the guard every letter typed to the Friend would also be guessed.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Guess validation and settling",
+          "lineRange": [13, 50],
+          "explanation": "`canGuess` rejects guesses when the round is over, the letter was already guessed, or a Zap power has removed it. `guessedLetter` appends the letter, computes the outcome with `roundStatus`, and writes both into the store in one `setRound`. Only when the round has finished does it increment `roundNumber` and call `settleWin()` or `settleLoss(shields)`; the shields are passed in so a loss can be absorbed. Early returns keep the happy path flat.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Physical keyboard listener",
+          "lineRange": [52, 66],
+          "explanation": "`useEffectEvent` wraps the handler so it always sees the latest `guessedLetter` closure while the `useEffect` subscribes only once (empty dependency array). This avoids re-adding the `keypress` listener every render. Only single lowercase letters are accepted, and `preventDefault` stops the key from doing anything else. The hook returns `guessedLetter` so the on-screen keyboard and the Reveal power share the same path.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "src/hooks/usePowers.ts": {
+      "overview": "The largest gameplay hook: it owns all per-game power state and wires each power in the catalogue to its behaviour. The exported `usePowers` composes several small private hooks (clue, shields, won powers, risky powers, bomb) and passes their actions into `getPowers` and `getSpecialPowers`. `GamePage` reads everything it renders about powers from this one return value (tour step 6).",
+      "sections": [
+        {
+          "title": "Imports and shield kind",
+          "lineRange": [1, 18],
+          "explanation": "`MAX_LIVES` caps healing at 3. `shieldKindOf` collapses the two shield booleans into the `ShieldKind` union used by the board for colouring; a normal shield takes precedence over a super shield when both are up.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Composing usePowers",
+          "lineRange": [20, 70],
+          "explanation": "`usePowers` pulls store state, then builds the sub-hooks; risky powers only gamble on hard and executioner. `resetPowers(lost)` clears per-round effects and lets a super shield survive a won round. `skip` swaps in a fresh word after a one-second delay. `state` bundles what the catalogue needs to decide availability, including `useFriendAvailable(round.word)`, which re-checks the Friend API for every new word.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Wiring the catalogues",
+          "lineRange": [71, 99],
+          "explanation": "The catalogue functions in `lib/powerList` take a map of action callbacks, so the UI description of a power lives there while its behaviour lives here. Zap removes 5 letters and Super Zap 10, both via `pickZapped`. `useBomb` receives a callback that hands the Bomb back to the held powers if cancelled. Note `bernardsWatch` is wired to a no-op.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Flattened return value",
+          "lineRange": [100, 130],
+          "explanation": "The hook spreads `won` and `bomb` and picks named fields from the others, giving `GamePage` a flat API. Small inline actions such as `cancelReveal` and `reviveUsedPower` also call `cancelPower` on the user store, which is how a power is returned to the player.",
+          "tourOrder": 6
+        },
+        {
+          "title": "useClue and magic star",
+          "lineRange": [132, 154],
+          "explanation": "`reset` falls back to `alwaysShowClue`, so a clue made permanent stays on between rounds. The first Magic Star unlocks locked powers; later ones (when `unlockPowers` is already set) make the clue always visible. It also calls `revealWord(0, 50)` from utils.",
+          "tourOrder": 6
+        },
+        {
+          "title": "useShields",
+          "lineRange": [156, 181],
+          "explanation": "Tracks the shield, super shield and the brief confirmation dialog, which `useAutoClose` hides after a few seconds. `raise` takes the setter to switch on so both shield kinds share the same dialog logic. On reset the normal shield always drops, while the super shield is kept unless the round was lost.",
+          "tourOrder": 6
+        },
+        {
+          "title": "useWonPowers",
+          "lineRange": [183, 202],
+          "explanation": "Keeps a count per special power won from Feeling Lucky. `addWonPower` uses a functional update so several changes in one tick compose correctly. `useSpecialPower` decrements then runs the power. `rollBlocked` enforces the executioner rule that only one special power may be held at a time.",
+          "tourOrder": 6
+        },
+        {
+          "title": "useRiskyPowers",
+          "lineRange": [204, 253],
+          "explanation": "Potions and Revival can fail on hard modes via `sideEffect(chance)`. The blue potion heals 1 life; the red heals 2 and lights the extra-life glow, but has a 10% chance to poison, which shows the failed dialog then costs a life after one second. Revival has a 20% failure chance. `canHeal` stops healing a dead player or one already at the cap, though `lives + 2` can still exceed `MAX_LIVES` from 2 lives.",
+          "tourOrder": 6
+        },
+        {
+          "title": "useBomb",
+          "lineRange": [255, 289],
+          "explanation": "Holds whether the bomb dialog is open and whether the player was bombed. `cancelBomb` refunds both the use and the held power. On detonation a win reveals the word via `revealWord(1000)`; a loss calls `settleLoss(shields, true)`, and unless a super shield absorbs it, marks the player bombed and the round lost, which the lost dialog shows as Game Over.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "src/hooks/useRoundTimers.ts": {
+      "overview": "Two small timer hooks shared across the game: `useAutoAdvance` moves to the next word after a round ends, and `useAutoClose` dismisses brief notices. Both use `useEffectEvent` so callbacks stay fresh without restarting timers. Part of the gameplay hooks in tour step 6.",
+      "sections": [
+        {
+          "title": "useAutoAdvance",
+          "lineRange": [1, 32],
+          "explanation": "When `roundOver` becomes true and the player still has lives, it schedules a loading spinner at 2 s and the next word at 4 s, returning `loading` for the dialogs to show. The effect depends only on `roundOver` and `lives`; `advance` is an effect event, so a new `nextWord` closure each render doesn't reset the timers. The cleanup clears both timeouts if the round state changes first. With zero lives it does nothing, leaving the Game Over dialog up.",
+          "tourOrder": 6
+        },
+        {
+          "title": "useAutoClose",
+          "lineRange": [34, 47],
+          "explanation": "Closes something `AUTO_CLOSE_MS` (3 s) after it opens. It is reused for the shield notice, the No Answer dialog and the Friend's final line before the Call closes. Re-opening restarts the timer because the effect keys on `open`.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "src/pages/GamePage.tsx": {
+      "overview": "The game screen. It reads round and user state from the stores, composes the three gameplay hooks, and lays out the stats, drawing, word, power bar, Feeling Lucky, keyboard and every dialog. It holds almost no logic of its own; it is the place where the hooks from tour step 6 meet the components of tour step 7.",
+      "sections": [
+        {
+          "title": "Imports",
+          "lineRange": [1, 22],
+          "explanation": "Pulls in presentational pieces from `gameBoard` and `gameDialogs`, the drawing, the hooks and a couple of pure helpers. The import list itself is a good map of what the screen is made from.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Hook composition",
+          "lineRange": [24, 44],
+          "explanation": "`usePowers` runs first because `useGuess` needs its zapped letters and shields. Round outcome flags are derived from `status`. `useAutoAdvance` gets a callback that loads a new word from the current category and resets powers, passing whether the round was lost so a super shield only survives wins.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Board layout",
+          "lineRange": [46, 102],
+          "explanation": "The header and `Stats` sit on top, then a two-column grid with the `HangmanDrawing` (fed `wrongGuesses` computed from the word) and the category, optional hint, `WordDisplay` and points value. `PowerBar`, `FeelingLucky` and the on-screen `Keyboard` follow. The keyboard and the physical-key listener both call the same `guessedLetter`. The extra-life glow is suppressed on a lost round.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Dialogs",
+          "lineRange": [103, 146],
+          "explanation": "Every modal is always mounted and controlled by an `open` prop from hook state, rather than being conditionally rendered. The Reveal dialog routes its choice through `guessedLetter`, so a revealed letter goes through the same win/loss settling as a typed one. `CallDialog` receives the whole `call` object from `useCall`.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/components/gameBoard.tsx": {
+      "overview": "Presentational pieces of the game board: the stats row, the word slots, the on-screen keyboard and the power bar. They take plain props and hold no game state, which keeps `GamePage` (tour step 7) as the only place that knows where the data comes from. It also exports the `ShieldKind` type used by `usePowers`.",
+      "sections": [
+        {
+          "title": "Shield kind and colours",
+          "lineRange": [1, 24],
+          "explanation": "`ShieldKind` is defined here and imported by `usePowers` as a type, which is a slight inversion of dependency direction but keeps the type next to the colour map that consumes it. `livesColour` tints the hearts by shield, and `heartColour` overrides the first heart for the red-potion glow or poison, using Tailwind's `!` important suffix to beat the row colour.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Stats",
+          "lineRange": [26, 83],
+          "explanation": "Renders score, streak (teal under a super shield) and one heart per life via `Array.from({ length: lives })`. The lives group has an `aria-label` so screen readers hear a count rather than a row of icons.",
+          "tourOrder": 7
+        },
+        {
+          "title": "WordDisplay",
+          "lineRange": [85, 124],
+          "explanation": "Each letter is always rendered but toggled between `visible` and `invisible`, so the layout doesn't shift as letters appear. Once the round ends every letter shows, and letters the player missed on a loss turn red. The `data-testid` gives tests a stable hook.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Keyboard",
+          "lineRange": [126, 166],
+          "explanation": "Builds rows from `kbdKeys` in `lib/guess`. Zapped letters are both hidden and disabled; guessed letters and a finished round disable keys. Clicks call `onGuess`, the same function the physical keyboard uses.",
+          "tourOrder": 7
+        },
+        {
+          "title": "PowerBar",
+          "lineRange": [168, 213],
+          "explanation": "Shows every normal power, hiding Clue once it is permanently on, then only the special powers the player holds. For special powers it overrides `onUse` to go through `onUseSpecial`, which decrements the held count, and passes `uses` and `multiUse` so the badge shows how many remain.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/components/gameDialogs.tsx": {
+      "overview": "Every modal on the game screen: round won and lost, Reveal, Shield, No Answer, Revival, Failed Power, the Phone a Friend Call and the Bomb. Each is a controlled shadcn `Dialog` driven by props from `GamePage`, so the dialogs stay mostly presentational. It is part of the game-screen composition in tour step 7 and hosts the Call UI that tour step 8 covers.",
+      "sections": [
+        {
+          "title": "Imports and loading row",
+          "lineRange": [1, 38],
+          "explanation": "Icon, dialog primitive and helper imports, plus `LoadingNextWord`, a tiny shared footer shown while `useAutoAdvance` loads the next word. `MAX_MESSAGE_CHARS` comes from the shared `friendApi` contract so the input limit matches the server's.",
+          "tourOrder": 7
+        },
+        {
+          "title": "RoundLostDialog",
+          "lineRange": [40, 123],
+          "explanation": "`lostText` picks icon, title and message from three flags in priority order: bombed to death, hanged to death, saved by a shield, or a plain loss. The footer shows a Main Menu button only when dead; otherwise it waits for the auto-advance spinner. `showCloseButton={false}` keeps the player from dismissing it.",
+          "tourOrder": 7
+        },
+        {
+          "title": "RoundWonDialog and ordinal",
+          "lineRange": [125, 158],
+          "explanation": "The win dialog shows points earned. `ordinal` uses `Intl.PluralRules` with `type: \"ordinal\"` to produce 1st, 2nd, 3rd, 4th rather than hand-rolled suffix logic; the cast is justified by the SAFETY comment noting English only yields those four categories.",
+          "tourOrder": 7
+        },
+        {
+          "title": "RevealDialog and ShieldDialog",
+          "lineRange": [160, 234],
+          "explanation": "Reveal lists hidden positions (1-based) and calls `onReveal(char)` with the letter at that position, so revealing one position uncovers every occurrence of that letter. A Cancel button refunds the power. `ShieldDialog` is a pure notice that `useShields` closes automatically.",
+          "tourOrder": 7
+        },
+        {
+          "title": "NoAnswer, Revival, FailedPower",
+          "lineRange": [236, 388],
+          "explanation": "`NoAnswerDialog` handles Escape via `onOpenChange`, using `stillOpen || onClose()` to close only on a false value. `RevivalDialog` keeps local state for a two-step pick then confirm before restoring a used normal power. `FailedPowerDialog` switches colours, icon and copy between a plain failure and poisoning.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Call transcript styling",
+          "lineRange": [390, 399],
+          "explanation": "`lineStyle` lays out a chat: Friend on the left, player on the right, game notices centred in red. `scrollIntoView` is used as a callback ref, so each new list item scrolls itself into view when it mounts without needing an effect or a ref to the list.",
+          "tourOrder": 8
+        },
+        {
+          "title": "CallDialog",
+          "lineRange": [401, 513],
+          "explanation": "Renders the `Call` object from `useCall`. The player may type while the Friend is thinking but cannot send (`canType` versus `canSend`). If `call.send` resolves false the text goes back in the box unless the player has typed something new. Outside clicks are blocked so only Escape or Hang up end the Call, and the transcript uses `aria-live` for screen readers. `MicButton` is keyed on `callId` so each Call gets a fresh recogniser.",
+          "tourOrder": 8
+        },
+        {
+          "title": "BombDialog state machine",
+          "lineRange": [515, 587],
+          "explanation": "A three-stage flow, confirm then countdown then result, held in local state. The countdown effect ticks once per second by re-running on `count`; at the end it flips a 50/50 coin. The outcome is only applied via `onDetonate` when the player presses Continue, and `reset` returns the dialog to its first stage so it works if used again.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Bomb stage views",
+          "lineRange": [589, 680],
+          "explanation": "Three small presentational components for each stage. `BombConfirm` spells out both outcomes side by side, `BombCountdown` announces the number with `aria-live=\"assertive\"`, and `BombResult` words the loss differently when a super shield saved the player.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/components/HangmanDrawing.tsx": {
+      "overview": "Draws the gallows and figure from absolutely positioned Tailwind `span`s, revealing one part per wrong guess. On hard and executioner the gallows are drawn from the start and only the six body parts count, so fewer mistakes are allowed. Rendered by `GamePage` in tour step 7.",
+      "sections": [
+        {
+          "title": "Props and figure parts",
+          "lineRange": [1, 49],
+          "explanation": "Each body part is a JSX element stored in a constant, positioned and rotated with Tailwind utilities and switching colour in dark mode. Note that `LEFT_LEG` and `RIGHT_LEG` reuse the `data-id` values `left-arm` and `right-arm`, so any test or style targeting legs by `data-id` would match the arms instead.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Gallows parts",
+          "lineRange": [51, 81],
+          "explanation": "Rope, beams, pole and base are built the same way. The base, pole and top beam are laid out in normal flow by the reversed flex column, while the rope and support beam are absolutely positioned.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Ordering and difficulty",
+          "lineRange": [83, 101],
+          "explanation": "`PARTS` is gallows then body, so on easier modes the first five mistakes build the gallows and the next six the figure. On hard modes the full gallows renders always and `wrongGuesses` slices only `BODY_PARTS`. `flex-col-reverse` draws the base at the bottom despite it coming first in the array. The array elements have no `key`s, which React will warn about.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/components/powers.tsx": {
+      "overview": "The button for a single power, with its tooltip, a uses badge for multi-use special powers and a lock badge for powers bought with points. It records usage in the user store before running the power's `onUse`. `PowerBar` in `gameBoard` renders one per power (tour step 7).",
+      "sections": [
+        {
+          "title": "Imports",
+          "lineRange": [1, 16],
+          "explanation": "Mixes `@/components/ui/...` aliases with relative `./ui/badge` and `./ui/button` imports for the same folder, a small inconsistency rather than a functional difference.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Powers button",
+          "lineRange": [18, 88],
+          "explanation": "A power is disabled when it has been used and isn't multi-use, when it is locked and not yet unlocked locally, or when the catalogue marks it inactive. Clicking appends its name to `activePowers` in the user store, which is how other code (Revival, `cancelPower`) knows what has been used, then calls `onUse`. The unlock flag is local component state, and the default unlock cost is 250 points.",
+          "tourOrder": 7
+        },
+        {
+          "title": "UnlockBadge",
+          "lineRange": [90, 120],
+          "explanation": "Shows a lock icon that becomes a real `button` once the score covers the cost. Using `asChild` on the badge only when affordable avoids nesting a button inside a non-interactive wrapper. Unlocking deducts the cost from the score.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "src/hooks/useCall.ts": {
+      "overview": "The client side of Phone a Friend. It talks to `/api/friend/*`, keeps the transcript, plays the Friend's voice, enforces idle hang-up and decides when the power is actually spent. Stale replies are guarded by an attempt counter. This is the core of tour step 8 and is consumed by `usePowers` and rendered by `CallDialog`.",
+      "sections": [
+        {
+          "title": "Fetch helpers",
+          "lineRange": [1, 43],
+          "explanation": "`callFriend` posts JSON with an `AbortSignal.timeout` and throws on a non-OK status. `postFriend` adds a typed JSON parse, and `tellFriend` is fire-and-forget for notifications like hang-up and activity where no reply matters, swallowing errors deliberately.",
+          "tourOrder": 8
+        },
+        {
+          "title": "useFriendVoice",
+          "lineRange": [45, 62],
+          "explanation": "Holds the current `Audio` in a ref so a new line stops the previous one. Autoplay rejections are ignored because the text is still shown. The unmount effect pauses any audio so it doesn't keep playing after leaving the game.",
+          "tourOrder": 8
+        },
+        {
+          "title": "useCall state and idle",
+          "lineRange": [64, 121],
+          "explanation": "`attempt` is a ref bumped on every start and close so async replies can tell they belong to an old Call. The idle watcher only runs while the Call is open, connected, not ended, not recording and not waiting, and resets whenever the transcript grows. On idle it tells the server, adds `IDLE_LINE` locally (no model call) and lets the line linger. `close(answered)` resets everything, unpauses the round timer and refunds the power if the Friend never answered.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Recording and starting a Call",
+          "lineRange": [123, 160],
+          "explanation": "`record` tells the server about mic activity so its idle clock resets too. `startCall` opens the dialog, pauses the round timer and posts the word, category and difficulty. If the player hung up while it rang, the late answer's Call is hung up on the server. A failure closes without spending the power and shows No Answer.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Hang up and public API",
+          "lineRange": [162, 184],
+          "explanation": "Hanging up counts as answered only if a `callId` exists, which implements the rule that the power is spent once the Friend picks up. The returned object is the `Call` type `CallDialog` renders, including `messagesLeft` derived from `MESSAGE_LIMIT` minus answered messages.",
+          "tourOrder": 8
+        },
+        {
+          "title": "useNoAnswer",
+          "lineRange": [186, 197],
+          "explanation": "A self-closing flag built on `useAutoClose`, with explicit `hide` for Escape.",
+          "tourOrder": 8
+        },
+        {
+          "title": "useCallMessage",
+          "lineRange": [199, 264],
+          "explanation": "Sends one message and waits for the reply. Errors become `undefined` so a lost reply adds a `CONNECTION_LOST` notice and resolves `false`, letting the dialog put the text back. Only answered messages count towards the limit. If the attempt changed meanwhile it returns `true` without touching state. A reply with `hangUp` set triggers the Friend's hang-up.",
+          "tourOrder": 8
+        },
+        {
+          "title": "useFriendAvailable",
+          "lineRange": [266, 300],
+          "explanation": "Checks `FRIEND_STATUS_PATH` each time the word changes, treating any error or unknown as unavailable so the power only appears once the server says yes. The `latest` flag discards results from a superseded effect run, the standard race guard for async effects.",
+          "tourOrder": 8
+        },
+        {
+          "title": "useIdleHangUp",
+          "lineRange": [302, 317],
+          "explanation": "A resettable timer: it restarts whenever `activity` (the transcript length) changes and fires `onIdle` after `IDLE_MS`. `useEffectEvent` keeps the callback current without making it a dependency.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/lib/friendApi.ts": {
+      "overview": "The shared contract between the Friend API on the server and the Call UI in the browser: timing constants, limits and reply types. Because both bundles import it, it must stay free of server-only imports. It is part of tour step 8 and is the reference point for tour step 9.",
+      "sections": [
+        {
+          "title": "Timing and limits",
+          "lineRange": [1, 25],
+          "explanation": "`IDLE_MS` is the inactivity window before an idle hang-up. `FRIEND_TIMEOUT_MS` is deliberately longer than the server's slowest path (Kev, chat model, then TTS) so the server can time out and answer cleanly before the browser aborts. `MESSAGE_LIMIT` and `MAX_MESSAGE_CHARS` cap cost, and the input's `maxLength` uses the same constant. `IDLE_LINE` is produced locally so no model credits are spent.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Reply types",
+          "lineRange": [27, 45],
+          "explanation": "`StatusReply`, `StartReply` and `MessageReply` describe the 200 responses of each endpoint. `audio` is optional because TTS can fail without failing the reply. `HangUpReason` lists why the Friend might end the Call: the message limit, idling, rudeness or a jailbreak attempt.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/components/micButton.tsx": {
+      "overview": "A microphone toggle that turns speech into a Call message using the browser's Web Speech API. It hides itself when the browser has no recogniser and reports listening state and problems back to the Call. Used inside `CallDialog`, it is part of tour step 8.",
+      "sections": [
+        {
+          "title": "Recogniser typings",
+          "lineRange": [1, 30],
+          "explanation": "TypeScript's DOM lib has the speech event types but not the `SpeechRecognition` constructor, so the file declares a minimal `Recognition` shape and augments `Window` globally. `speechRecognition()` picks the standard or the `webkit`-prefixed constructor.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Error messages",
+          "lineRange": [32, 42],
+          "explanation": "Maps the Web Speech error codes the player can act on (blocked mic, no speech) to friendly text; every other code falls back to `NOT_WORKING`. `Partial<Record<...>>` keeps the keys checked against the real error code union.",
+          "tourOrder": 8
+        },
+        {
+          "title": "useSpeechInput lifecycle",
+          "lineRange": [44, 68],
+          "explanation": "Reports listening changes through an effect event so the Call's idle timer pauses while the player talks. `stop` and `release` live in refs and are replaced each time recognition starts. `release` runs on unmount and whenever the button becomes disabled, dropping a half-spoken sentence if the player sent a typed message instead.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Recognising and toggling",
+          "lineRange": [70, 116],
+          "explanation": "Each press creates a fresh recogniser set to `en-GB`. The first result is trimmed and sent, unless it is longer than `MAX_MESSAGE_CHARS`, in which case a notice is shown. `release` nulls the handlers before `abort()` so no late result gets sent. `start()` is wrapped in try/catch because it can throw synchronously. `toggle` stops if already listening.",
+          "tourOrder": 8
+        },
+        {
+          "title": "MicButton component",
+          "lineRange": [118, 157],
+          "explanation": "Optional props default to no-ops so the hook can require them. The button returns `null` when unsupported, uses `aria-pressed` to expose toggle state, and pulses red only under `motion-safe` to respect reduced-motion preferences.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "src/api/friend.ts": {
+      "overview": "The server-side Friend API behind Phone a Friend. It defines the ports (ChatClient, TtsClient, KevClient, CallStore) that every outside service must satisfy, an in-memory store for development, and `friendHandler`, which returns the route table for starting a Call, sending a message, reporting activity, hanging up and checking availability. Every dependency arrives through `FriendDeps`, so tests can pass fakes. This is the centrepiece of tour step 9; the concrete adapters it depends on are covered in step 10.",
+      "sections": [
+        {
+          "title": "Imports and shared contract",
+          "lineRange": [1, 20],
+          "explanation": "Constants and reply types come from `@/lib/friendApi`, the module the browser client also imports, so the client and server agree on paths, limits (`MESSAGE_LIMIT`, `MAX_MESSAGE_CHARS`, `IDLE_MS`) and response shapes. Token signing is pulled in from `callToken.ts`. The doc comment states the key design rule: outside services only arrive via `FriendDeps`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Ports for outside services",
+          "lineRange": [21, 96],
+          "explanation": "These types are the hexagonal-style ports: `ChatClient`, `TtsClient`, `KevClient` and `CallStore` each describe the minimum the handler needs. Notice the comments on `CallStore.update` and `touch` \u2014 they encode concurrency guarantees (no resurrecting a hung-up Call, no clobbering a saved exchange) that each store implementation must honour. `hit`/`release` give a generic counter used for rate limits, message counts and the busy lock. `FriendDeps` also injects `now` and `random`, making time and chance deterministic in tests, and documents why `trustProxy` must stay off unless the app sits behind Cloudflare.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Limits and Friend voices",
+          "lineRange": [97, 120],
+          "explanation": "Tuning constants: a Call (and its token) lives ten minutes, each IP may start five Calls per hour to stay inside Fish Audio's fair-use limits, and the status check is cached for 30 seconds so page loads don't each hit Rindr. `voices` pairs Fish Audio voice IDs with names; the chosen voice's name doubles as the Friend's persona name. `as const` keeps the IDs as literal types.",
+          "tourOrder": 9
+        },
+        {
+          "title": "In-memory call store",
+          "lineRange": [121, 164],
+          "explanation": "A `Map`-backed `CallStore` for local development and tests, explicitly marked with a `ponytail:` comment because it is lost on restart. `update` only writes if the Call exists and `touch` only bumps `lastActivity`, mirroring the Redis semantics. `hit` implements a fixed-window counter: it reuses the current window until `resetAt` passes, then starts a fresh one.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Persona, odds and prompt notes",
+          "lineRange": [165, 223],
+          "explanation": "The prompt-engineering data. `persona` builds the system prompt; `knowsOdds` sets the chance the Friend actually knows the word (70% on easy, 50% on medium; other difficulties get no Phone a Friend at all). When they don't, `pickDecoy` chooses another word from the category, preferring the same length so the deception is plausible. `stageNotes`, `intentNotes` and `goodbyeNotes` are per-reply steering messages keyed by message number, Kev's intent, or the hang-up reason.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Request parsing and error replies",
+          "lineRange": [224, 255],
+          "explanation": "`readFields` parses the JSON body defensively: a malformed body becomes `null`, every requested key is coerced to a trimmed string, and any blank field makes the whole result `null` so the caller answers 400. The `SAFETY` comment justifies the one type assertion. The small reply helpers give each failure mode a stable error code (`no-answer`, `busy`, `connection-lost`) that the Call dialog in the browser can interpret.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Handler setup and starting a Call",
+          "lineRange": [256, 383],
+          "explanation": "`findCall` verifies the token before touching the store, so forged tokens are free to reject. `categoryWords` only accepts a word that genuinely belongs to its category (handling the `Random` category by searching all lists), which stops arbitrary player text being injected into the Friend's prompt. `start` picks a voice, works out what the Friend believes the word is, rate-limits by IP, then `connect`s: the opening line and a Kev ping run in parallel, and only then is a signed Call saved. If anything fails before that, the rate-limit slot is released and the error propagates to become No Answer. `speak` attaches base64 mp3 audio but degrades to text-only when TTS fails.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Messages, busy lock and answering",
+          "lineRange": [385, 496],
+          "explanation": "`message` validates length and token, then uses `store.hit` on a `busy:` key as a lightweight lock so only one message per Call is answered at a time; `finally` always releases it. `converse` ends idle Calls, touches activity, and counts messages atomically in the store before calling any model, so concurrent sends can't all slip past `MESSAGE_LIMIT`. `answer` asks Kev to judge the text but fails open if Kev is down (a deliberate `ponytail:` trade-off), decides whether to hang up, generates the reply, then either deletes the Call or saves the exchange with `update`. A model failure releases the message count and returns Connection lost so the player can resend.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Status, activity, hang-up and routes",
+          "lineRange": [498, 566],
+          "explanation": "`status` caches a promise of availability (Kev, chat model and store all pinging) for `STATUS_CACHE_MS`; caching the promise rather than the result means simultaneous requests share one probe. Fish is intentionally not checked because a Call works as text only. `activity` restarts the idle clock when the mic starts or stops, and `hangUp` deletes the Call. The returned object is a `Bun.serve` routes map; each route wraps its handler in `.catch` so unexpected failures surface as readable `no-answer` or `connection-lost` errors rather than a bare 500.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Env parsing and prompt helpers",
+          "lineRange": [568, 620],
+          "explanation": "`trustProxyFrom` and `thresholdFrom` turn env strings into config: only an explicit `1`/`true` trusts the proxy, and a threshold outside 0\u20131 throws at startup instead of being guessed at. `clientIp` reads only `cf-connecting-ip` when trusted, deliberately ignoring `X-Forwarded-For`, which a client can spoof. `chatInput` assembles the model input: history, an optional intent note, the player's message, then a stage or goodbye note. These notes steer only the current reply and are never stored in the Call history.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "src/api/callToken.ts": {
+      "overview": "Creates and verifies the signed Call tokens used as Call IDs. A token has the form `<uuid>.<expiresAt>.<signature>`, so the server can reject forged or expired tokens without a store lookup. It is used by `friend.ts`, covered in tour step 9.",
+      "sections": [
+        {
+          "title": "Token format and HMAC",
+          "lineRange": [1, 9],
+          "explanation": "The doc comment explains the point of signing: validation happens before the store is touched, so a bad token never costs a Redis call. `signature` computes an HMAC-SHA256 using Bun's native `CryptoHasher`; passing the secret as the second argument is what turns a plain hash into an HMAC. The output is base64url so the token is URL- and dot-safe.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Signing a token",
+          "lineRange": [11, 15],
+          "explanation": "`signCallToken` combines a random UUID with the expiry timestamp and appends the signature. Because the expiry is inside the signed payload, a client cannot extend its own Call by editing the number.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Verifying a token",
+          "lineRange": [17, 28],
+          "explanation": "`verifyCallToken` recomputes the expected signature and compares it with `crypto.timingSafeEqual`, which avoids leaking information through comparison timing. The length check comes first because `timingSafeEqual` throws on buffers of different length. Finally the expiry is checked against the injected `now`, which keeps the function testable.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "src/api/kevClient.ts": {
+      "overview": "Adapter for Kev's System One API, the decision model that judges each player message for rudeness, jailbreak attempts and intent. It implements the `KevClient` port from `friend.ts`, plus a keyless stand-in used when no API key is configured. Part of tour step 10.",
+      "sections": [
+        {
+          "title": "Kev's typed questions",
+          "lineRange": [1, 34],
+          "explanation": "`kevQuestions` defines the three questions sent with every message: two `noul` (probability) questions for rudeness and jailbreaking, and a `choice` question classifying intent into hint, word, letter or off-topic. Those criteria keys match the `Intent` type in `friend.ts`. `SystemOneRequest` types the POST body using `typeof kevQuestions`, so the request type can never drift from the data.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Keyless stand-in",
+          "lineRange": [36, 45],
+          "explanation": "`kevWithoutKey` is a `KevClient` whose methods always throw. Since Kev rejects keyless requests anyway, the server uses this rather than sending doomed requests; its failing `ping` makes the status check report Phone a Friend as unavailable. `KEV_TIMEOUT_MS` sets the 10-second ceiling after which Kev is treated as down.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Client factory and request helper",
+          "lineRange": [47, 73],
+          "explanation": "`kevClient` takes the API key and URL, plus injectable Cloudflare Access headers and `fetch` for testing and for the smoke script. The inner `request` helper issues a GET, or a JSON POST when a body is given, always with the bearer key and a timeout via `AbortSignal.timeout`. Any non-OK status throws, which callers translate into No Answer or fail-open behaviour.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Ping and judge",
+          "lineRange": [75, 103],
+          "explanation": "`ping` just GETs `/v1/models` to prove Kev is reachable and accepts the key. `judge` posts the player's text with the questions to `/v1/systemone` and flattens Kev's nested answers into the simple `Judgement` shape (`rude`, `jailbreak`, `intent`) that `friend.ts` works with.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/api/ollamaChat.ts": {
+      "overview": "Adapter for Ollama's chat API, which writes the Friend's in-character replies. It implements the `ChatClient` port from `friend.ts` with a non-streaming `/api/chat` call and a `ping` that checks the model is actually pulled. Part of tour step 10.",
+      "sections": [
+        {
+          "title": "Timeout and default model",
+          "lineRange": [1, 9],
+          "explanation": "The chat model gets the longest timeout of the three services (20 seconds) because writing a reply is the slowest step and Ollama may need to load the model first. `defaultOllamaModel` is exported so the smoke script can use the same fallback as the server.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Client factory and request helper",
+          "lineRange": [11, 32],
+          "explanation": "`ollamaChat` takes the URL, with the model defaulting to `OLLAMA_MODEL` or `llama3.2`, Cloudflare Access headers and an injectable `fetch`. The `request` helper mirrors the one in `kevClient.ts`: shared headers, a timeout, and a throw on any non-OK status.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Ping and chat",
+          "lineRange": [34, 59],
+          "explanation": "`ping` lists `/api/tags` and checks the configured model is present, comparing names without their `:tag` suffix so `llama3.2` matches `llama3.2:latest`; the error lists what is installed to aid debugging. `chat` posts the messages with `stream: false` and returns only the reply text.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/api/fishTts.ts": {
+      "overview": "Adapter for Fish Audio's text-to-speech API, which voices the Friend. It implements the `TtsClient` port from `friend.ts`. Voice is optional in the design: if this fails, the Friend replies in text only. Part of tour step 10.",
+      "sections": [
+        {
+          "title": "Reading a refusal",
+          "lineRange": [1, 14],
+          "explanation": "`refusal` extracts Fish Audio's error message from a failed response. It reads the body as text first, then tries to parse JSON, so a non-JSON reply (for example from a proxy) is still reported verbatim instead of causing a parse error that hides the real problem.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Timeout and free model",
+          "lineRange": [16, 22],
+          "explanation": "TTS gets the shortest timeout (8 seconds) because a slow voice should fall back to text rather than delay the reply. `freeModel` pins the `s3-pro-free` model: the comment explains that omitting the model header would silently fall back to a paid model, which would break ADR 0001's no-cost requirement.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Synthesising speech",
+          "lineRange": [24, 47],
+          "explanation": "`fishTts` reads the key from `FISH_API_KEY` and only ever sends it to Fish Audio. `synthesise` throws when no key is set, posts the text and voice `reference_id` requesting mp3, and returns the audio bytes as a `Uint8Array`. Errors include the status and Fish's message; `friend.ts` catches them and replies in text.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/api/redisCallStore.ts": {
+      "overview": "The production `CallStore`, backed by Redis (Upstash in production). It keeps Call records and counters in Redis so the Message Limit and rate limits hold across stateless server instances on Vercel. Part of tour step 10.",
+      "sections": [
+        {
+          "title": "Minimal Redis type",
+          "lineRange": [1, 19],
+          "explanation": "Rather than depending on Bun's full `RedisClient` type, this declares only the methods used, without their overloads. That keeps the adapter easy to fake in tests while still accepting the real client structurally.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Key formats",
+          "lineRange": [21, 24],
+          "explanation": "`callKey` is exported because the smoke test checks that a `call:` key exists after starting a Call and is gone after hanging up. `activeKey` is private and holds the separate last-activity timestamp.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Reading and writing Calls",
+          "lineRange": [26, 67],
+          "explanation": "The header comment explains the split-key design: `touch` writes `lastActivity` to its own `active:` key, so it can never overwrite an exchange saved concurrently, and `get` merges the two by taking the later timestamp. `set` stores the record with a `PX` TTL matching the token lifetime. `update` uses `XX` (only if it exists) and `KEEPTTL`, so a reply landing after a hang-up cannot resurrect the Call. `delete` removes both keys at once.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Counters and release script",
+          "lineRange": [68, 85],
+          "explanation": "`hit` implements a fixed window: `SET ... NX` creates the counter with its TTL only if absent, then `INCR` bumps it, leaving the TTL intact. `release` runs a small Lua script that decrements only if the key still exists; a bare `DECR` on an expired counter would create a key at -1 with no TTL, which would never expire.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/api/cloudflareAccess.ts": {
+      "overview": "A tiny helper that builds Cloudflare Access service-token headers for requests to Kev and Ollama behind the Cloudflare Tunnel. Shared by `kevClient.ts`, `ollamaChat.ts` and the smoke test. Part of tour step 10.",
+      "sections": [
+        {
+          "title": "Access headers",
+          "lineRange": [1, 12],
+          "explanation": "`accessHeaders` returns the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers only when both env values are set, and an empty object otherwise, so local development can talk to the services directly. The env defaults to `Bun.env` but can be passed in, which the smoke test uses to read the same varlock-loaded env.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "docs/adr/0001-phone-a-friend-kev-plus-chat-model-on-rindr.md": {
+      "overview": "Architecture Decision Record explaining why Phone a Friend splits work between Kev (decisions) and a local Ollama chat model (replies), both hosted on the Rindr homelab machine, with Fish Audio for voice and Upstash Redis for Call state. It is the rationale behind the adapters in step 10 and is covered in tour step 11.",
+      "sections": [
+        {
+          "title": "Decision and hosting",
+          "lineRange": [1, 5],
+          "explanation": "The first paragraph explains the split: Kev returns calibrated typed answers but can't write prose, so Ollama writes the lines. Fish's free model and browser Web Speech keep voice costs at zero. The second paragraph covers deployment: Vercel can't host GPU models, so Rindr is exposed via Cloudflare Tunnel guarded by Access tokens (plus Kev's own key), and Redis holds state because Vercel functions are stateless. Upstash on a free plan with no payment method cannot bill, and a Cloudflare rate-limit rule protects its allowance.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Considered options",
+          "lineRange": [7, 12],
+          "explanation": "Lists the rejected alternatives and why: a single chat model with JSON output drops Kev; canned templates sound repetitive; self-hosted Redis is unreachable from Vercel through the tunnel; hosted inference adds ongoing cost when homelab hardware already exists.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Consequences",
+          "lineRange": [14, 20],
+          "explanation": "Documents the behaviour visible in `friend.ts`: the cached status check, No Answer versus Connection lost, the one-message-at-a-time `busy` rule, the idle clock, and the per-service timeouts (Kev 10 s, chat 20 s, Fish 8 s, browser 45 s). It also notes Kev fails open mid-Call and that exhausting Upstash simply hides the feature without cost.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "docs/adr/0002-load-env-through-varlock.md": {
+      "overview": "Architecture Decision Record explaining why environment variables are loaded through varlock rather than Bun's built-in `.env` loading. It explains `.env.schema`, the encrypted `.env.local`, and the `varlock/auto-load` import at the top of the entry files. Covered in tour step 11.",
+      "sections": [
+        {
+          "title": "Decision and mechanics",
+          "lineRange": [1, 5],
+          "explanation": "The server holds real secrets, so plaintext `.env` files are avoided. The committed `.env.schema` declares variables and sensitivity; values live in a gitignored `.env.local` encrypted with the Mac's Secure Enclave. varlock validates at boot and redacts secrets. `bunfig.toml` disables Bun's own loading, scripts run under `varlock run --`, and entry files import `varlock/auto-load` first so redaction also holds in interactive terminals. Tests and builds stay unwrapped because code owns defaults for optional variables.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Considered options",
+          "lineRange": [7, 10],
+          "explanation": "Bun's built-in loading was rejected for plaintext secrets and lack of validation or leak protection. Using varlock as a Bun preload was rejected because it fails silently and Bun's `RedisClient` reads env before a preload would run.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Consequences",
+          "lineRange": [12, 16],
+          "explanation": "Practical effects: Touch ID prompts on start, `.env.local` only works on the dev Mac so Vercel needs its own env, and leak detection only covers `globalThis.Response`. The last point is a real gotcha: a bare `new Response(...)` bypasses the scan, which is why server routes use `Response.json` for anything that could carry a secret.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    ".env.schema": {
+      "overview": "The committed varlock schema that declares every environment variable the server and smoke test use, with comments, defaults and `@sensitive` markers. It is what ADR 0002 describes and is covered in tour step 11. Actual secret values live in the gitignored `.env.local`.",
+      "sections": [
+        {
+          "title": "Schema header",
+          "lineRange": [1, 5],
+          "explanation": "The `@env-spec` decorators set the defaults: required-ness is inferred (a value present here makes it required unless empty) and variables are non-sensitive unless marked. `@generateTsTypes` emits `env.d.ts` so `Bun.env` access is typed.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Rindr models and access",
+          "lineRange": [7, 30],
+          "explanation": "`KEV_URL` and `OLLAMA_URL` are the tunnel hostnames and are defined only here; the code has no fallback. `KEV_API_KEY` and the Cloudflare Access pair are `@sensitive`. `OLLAMA_MODEL` and the Kev thresholds are optional, and the comments point to the code defaults (`llama3.2` in `ollamaChat.ts`, `0.7` in `friend.ts`) so the schema and code don't duplicate values.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Voice, state and deployment",
+          "lineRange": [32, 53],
+          "explanation": "`FISH_API_KEY` voices the Friend. Leaving `REDIS_URL` unset selects the in-memory store locally; when it is set, `CALL_TOKEN_SECRET` must also be set, with a suggested `openssl` command to generate it. `TRUST_PROXY` controls reading the client IP from `cf-connecting-ip`, and `SMOKE_URL` is used only by the smoke test.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "scripts/smoke-friend.ts": {
+      "overview": "Entry point for the live Phone a Friend smoke test, run with `bun run smoke:friend` against a running dev server. It loads env through varlock and delegates all work to `smoke-friend-main.ts`. Covered in tour step 12.",
+      "sections": [
+        {
+          "title": "Usage notes",
+          "lineRange": [1, 13],
+          "explanation": "Explains that this makes one real Call against the real services, is not part of `bun test`, and consumes some Fish Audio allowance and one of the five hourly Calls per IP. It shows the two-terminal workflow and notes that each step prints PASS or FAIL, exiting 1 on the first failure.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Varlock load and run",
+          "lineRange": [14, 19],
+          "explanation": "`varlock/auto-load` is imported first, as in `src/index.ts`, so secrets are redacted from anything printed. The logic lives in a separate module precisely so tests can import `main` without triggering this auto-load. Top-level `await` passes `main`'s return value straight to `process.exit`.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "scripts/smoke-friend-main.ts": {
+      "overview": "The testable body of the smoke test. `main` checks required env, then runs an ordered list of steps that probe Kev, Ollama and Redis directly and exercise the running server's Friend API end to end, printing PASS or FAIL for each. Dependencies (`fetch`, Redis, output) are injectable so it can be unit-tested. Covered in tour step 12.",
+      "sections": [
+        {
+          "title": "Imports and env checks",
+          "lineRange": [1, 28],
+          "explanation": "It reuses the real adapters (`kevClient`, `ollamaChat`, `accessHeaders`, `callKey`) rather than re-implementing probes, so the smoke test checks the same code paths the server uses. `missingEnv` lists required variables that are blank, and `hasRequired` is a type guard that narrows `env` so later destructuring is typed as plain strings.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Injectable dependencies",
+          "lineRange": [30, 67],
+          "explanation": "`SmokeRedis` picks only the three `RedisClient` methods used, and `Deps` lets tests swap `fetch`, the Redis connection and console output. `main` fails fast with a pointer to `.env.schema` when env is missing, resolves defaults for the server URL and model, and warns if the Access token is unset because the tunnel would reject the probes.",
+          "tourOrder": 12
+        },
+        {
+          "title": "POST helper",
+          "lineRange": [69, 84],
+          "explanation": "`post` calls a Friend API operation on the running server and throws with the status and body on failure, so each step's error message is self-explanatory. `callId` is shared mutable state that carries the token from the start step to the later ones.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Service probe steps",
+          "lineRange": [86, 115],
+          "explanation": "The first steps check each backend in isolation: Kev is reachable with its key, Kev returns 401 without it (deliberately bypassing `kevClient`, which always sends the key, to prove the key is enforced), Ollama has the model pulled, and Redis answers a ping. Each step returns a short detail string for the PASS line.",
+          "tourOrder": 12
+        },
+        {
+          "title": "End-to-end Call steps",
+          "lineRange": [116, 179],
+          "explanation": "These steps drive a full Call through the server: start one and require audio (no audio means TTS failed), confirm the `call:` key exists in Redis (catching a server accidentally running the in-memory store), send a message and require a non-hang-up reply with audio, then hang up and confirm the key is gone.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Step runner",
+          "lineRange": [181, 198],
+          "explanation": "Runs the steps in order, logging PASS with each detail. The first failure logs FAIL, closes Redis and returns 1; success closes Redis and returns 0. Returning an exit code rather than calling `process.exit` keeps `main` testable.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "package.json": {
+      "overview": "The package manifest for the app. It defines the scripts that run, build and smoke-test the game, the runtime dependencies for the React front end, and the development tooling that enforces commit and code-quality conventions. Note how every script that needs secrets is wrapped in `varlock run`, which ties back to ADR 0002 and is the starting point of the 'Build, Tooling and CI' tour step.",
+      "sections": [
+        {
+          "title": "Package identity",
+          "lineRange": [1, 5],
+          "explanation": "The name `bun-react-template` is left over from the Bun React starter the project was scaffolded from. `private: true` stops the package being published by accident, and `type: module` makes every `.ts`/`.js` file an ES module, so top-level `await` (used in `build.ts`) works without extra configuration.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Scripts and varlock wrapping",
+          "lineRange": [6, 14],
+          "explanation": "`dev`, `start` and `smoke:friend` all go through `varlock run --`, which loads and validates environment variables against `.env.schema` before handing over to Bun; `build` and `typecheck` do not need secrets, so they call Bun directly. `dev` uses `bun --hot` for hot reloading of `src/index.ts`, whereas `start` sets `NODE_ENV=production`. `prepare: husky` installs the Git hooks on `bun install`, and `commit: cz` launches Commitizen for guided conventional commit messages.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Runtime dependencies",
+          "lineRange": [15, 32],
+          "explanation": "The front end is React 19 with Zustand for the game store, Radix UI primitives, Font Awesome and Lucide icons, and the shadcn-style trio of `class-variance-authority`, `clsx` and `tailwind-merge` for composing class names. `bun-plugin-tailwind` sits here rather than in devDependencies because both the dev server (via `bunfig.toml`) and `build.ts` load it. `varlock` is a runtime dependency because the `start` script relies on it in production."
+        },
+        {
+          "title": "Development tooling",
+          "lineRange": [33, 53],
+          "explanation": "Dev dependencies cover the quality gates the CI workflow runs: Oxlint (plus `@oxlint/plugins` for the vendored anti-slop rules), Fallow, and the testing stack of happy-dom and Testing Library for `bun test`. Commitlint, Commitizen, Husky and lint-staged handle commit hygiene. TypeScript is a peer dependency at `^7`, since type checking is performed by `bun check` rather than a locally pinned `tsc`.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Commit hooks configuration",
+          "lineRange": [54, 70],
+          "explanation": "`lint-staged` runs on staged files before each commit: every file is formatted with `bun fmt`, and script files are then auto-fixed by `fallow fix` and `oxlint --fix`. The `fallow` call is wrapped in `sh -c ... --` so that lint-staged's appended file list is swallowed rather than passed as arguments. `commitlint` enforces the conventional commit format, and the `config.commitizen` block points `cz` at the matching conventional-changelog adapter, so guided and hand-written commits follow the same rules.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "bunfig.toml": {
+      "overview": "Bun's project configuration file. It controls how the dev server bundles static HTML (Tailwind and public env vars), formatter behaviour, and the test preload that gives `bun test` a DOM. It complements `package.json` in the 'Build, Tooling and CI' tour step.",
+      "sections": [
+        {
+          "title": "Env loading and static serving",
+          "lineRange": [1, 4],
+          "explanation": "`env = false` turns off Bun's automatic `.env` loading, so environment variables only arrive through `varlock run` (see ADR 0002), with no silent second source. Under `[serve.static]`, HTML imports served by `Bun.serve()` are processed with `bun-plugin-tailwind`, and only variables prefixed `BUN_PUBLIC_*` are inlined into browser bundles, which keeps server secrets out of client code.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Lint placeholders",
+          "lineRange": [6, 11],
+          "explanation": "The `[lint]` and `[lint.rules]` tables are present but every option is commented out, so they act as documented switches rather than active configuration. In practice linting is done by `bunx oxlint`, as in CI and lint-staged."
+        },
+        {
+          "title": "Formatter settings",
+          "lineRange": [13, 18],
+          "explanation": "`ignorePatterns` excludes the vendored anti-slop Oxlint plugin and `.claude/skills/` so they stay byte-identical to their upstream sources, which matches the 'Generated or vendored code' note in AGENTS.md. Import, Tailwind class and `package.json` key sorting are switched on, which keeps diffs small and deterministic when `bun fmt` runs from lint-staged.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Test preload",
+          "lineRange": [20, 21],
+          "explanation": "`preload` runs `happydom.ts` before any test file, registering happy-dom's global DOM so that React components can be rendered with Testing Library under `bun test` without a real browser.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "build.ts": {
+      "overview": "The production build script, run via `bun run build`. It wipes `dist/`, discovers every HTML entry point under `src/`, and bundles them for the browser with Bun's bundler and the Tailwind plugin, then prints the size of each output. CI runs it as the final step of the check job.",
+      "sections": [
+        {
+          "title": "Imports and clean output",
+          "lineRange": [1, 8],
+          "explanation": "The script uses top-level `await`, which works because `package.json` declares `type: module`. It removes `dist/` with `rm(..., { recursive: true, force: true })` first so stale hashed assets from earlier builds never linger; `force` means a missing directory is not an error.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Entry discovery and Bun.build",
+          "lineRange": [10, 22],
+          "explanation": "`Bun.Glob(\"src/**/*.html\").scanSync()` finds every HTML file, so a new page is picked up without editing the script; Bun follows each HTML file's script and stylesheet tags to build the graph. The build targets the browser, minifies, emits linked source maps and runs the same Tailwind plugin as the dev server. `define` replaces `process.env.NODE_ENV` with the literal `\"production\"`, letting React drop its development-only code paths.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Output report",
+          "lineRange": [24, 28],
+          "explanation": "Each emitted file is logged with its path relative to the working directory and its size in KB, giving a quick view of bundle size in the terminal and in CI logs. The result object is not checked for `success` here; Bun.build throws on build errors by default, so a failed build still fails the script."
+        }
+      ]
+    },
+    ".github/workflows/ci.yml": {
+      "overview": "The GitHub Actions workflow that guards every push and pull request. It has two parallel jobs: `check` runs lint, type check, tests and the production build, and `fallow` runs Fallow's static analysis, gating PRs only on new findings. It is the automated enforcement of the 'proper fix, not workaround' rule described in AGENTS.md and covered in the 'Build, Tooling and CI' tour step.",
+      "sections": [
+        {
+          "title": "Triggers and concurrency",
+          "lineRange": [1, 9],
+          "explanation": "The workflow runs on every push and every pull request. The `concurrency` group is keyed on workflow and ref with `cancel-in-progress: true`, so pushing again to the same branch cancels the older, now-irrelevant run rather than queuing behind it.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Setup and lockfile rewrite",
+          "lineRange": [11, 22],
+          "explanation": "The `check` job checks out the code and installs Bun. The notable step is the `sed` rewrite: `bun.lock` records tarball URLs from a Verdaccio mirror that is only reachable on the home LAN, so CI swaps them for the public npm registry before `bun install --frozen-lockfile`. The frozen flag ensures CI installs exactly what the lockfile pins and fails if `package.json` and the lockfile disagree.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Quality gate steps",
+          "lineRange": [24, 34],
+          "explanation": "Four sequential gates mirror the Commands section of AGENTS.md: Oxlint, `bun check` for types, `bun test`, and `bun run build`. Running the build last confirms the bundle still compiles after lint and tests pass, and any failing step fails the job.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Fallow job setup",
+          "lineRange": [36, 48],
+          "explanation": "The `fallow` job uses `fetch-depth: 0` so full Git history is available for comparing a PR against its base. It installs dependencies with the same registry rewrite because, as the comment notes, without `node_modules` Fallow cannot resolve the JSX runtime and would wrongly report `react` as unused.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Event-dependent Fallow mode",
+          "lineRange": [50, 57],
+          "explanation": "The inputs use the `cond && a || b` expression idiom to switch behaviour by event. On pull requests the action runs `audit`, which gates only on findings the PR introduces and reads its baselines from `.fallowrc.json`, so the baseline inputs are left empty (audit rejects them). On pushes it runs the full analysis against saved dead-code, health and duplication baselines in `fallow-baselines/`, so the inherited backlog does not fail the build.",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "AGENTS.md": {
+      "overview": "Project instructions for coding agents. The top half is hand-written context (commands, vendored code, agent rules) partly still left as a template; the bottom half is a block maintained by `fallow agent install` that explains the pre-commit Fallow gate and a task map of which Fallow command to run when. It documents the 'proper fix, not workaround' rule that the CI workflow enforces.",
+      "sections": [
+        {
+          "title": "Header and overview template",
+          "lineRange": [1, 17],
+          "explanation": "The leading HTML comment is a marker with a checksum written by Fallow's agent installer, letting it detect whether the file has been edited before regenerating it. The Project Overview and Architecture Notes sections are mostly unfilled template prompts; the one completed entry flags `tools/oxlint/anti-slop/` as vendored code, which is why `bunfig.toml` excludes it from formatting.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Commands",
+          "lineRange": [19, 25],
+          "explanation": "Lists the canonical commands for install, build, test, type check and lint. These are the same commands the CI `check` job runs, so an agent running them locally gets the same result CI will.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Fallow commands and task map",
+          "lineRange": [27, 57],
+          "explanation": "Recommends running `fallow audit` before committing AI-generated changes and lists targeted checks for dead code, duplication and health. The table maps an intent (deleting an 'unused' export, migrating a dependency, opening a PR) to the Fallow command that gives evidence first, steering agents towards verifying before making destructive edits."
+        },
+        {
+          "title": "Agent rules",
+          "lineRange": [58, 63],
+          "explanation": "Three rule slots are still blank, but the last bullet is the key policy: never ship a workaround. When a check fails, fix the cause rather than moving code, loosening thresholds, adding suppressions, skipping tests or using `--no-verify`, and ask if the proper fix is too large. The CI workflow and lint-staged hooks are the mechanical side of this rule.",
+          "tourOrder": 13
+        },
+        {
+          "title": "Generated Fallow checks block",
+          "lineRange": [65, 100],
+          "explanation": "Everything between the `fallow:setup-hooks:start` and `:end` comments is managed by Fallow, so hand edits there may be overwritten. It explains that a PreToolUse hook blocks `git commit`/`git push` when the audit verdict is `fail`, and that the audit uses `gate=new-only`: only findings introduced by the change block, matching the PR behaviour of the CI `fallow` job. The task map table is repeated here for agents that only read this generated block."
+        }
+      ]
+    },
+    "scripts/smoke-friend-main.test.ts": {
+      "overview": "Tests the Phone a Friend smoke test's steps against a faked world of Kev, Ollama, Fish Audio and Redis, checking PASS/FAIL output and exit codes.",
+      "sections": []
+    },
+    "src/api/cloudflareAccess.test.ts": {
+      "overview": "Tests that Cloudflare Access headers are produced only when both service-token env values are set.",
+      "sections": []
+    },
+    "src/api/fishTts.test.ts": {
+      "overview": "Tests the Fish Audio TTS client against a fake Fish endpoint, covering the free model header, refusals and missing key.",
+      "sections": []
+    },
+    "src/api/friend.test.ts": {
+      "overview": "Extensive test suite for the Friend API: starting a Call, messages, Message Limit, Hang-up on rude or jailbreak judgements, No Answer, Connection lost, rate limiting and Decoys, all with faked deps.",
+      "sections": []
+    },
+    "src/api/redisCallStore.test.ts": {
+      "overview": "Tests the Redis-backed CallStore against an in-memory fake Redis, covering TTLs, touch/update semantics and rate-limit counters.",
+      "sections": []
+    },
+    "src/hooks/useCall.test.ts": {
+      "overview": "Extensive tests for the Phone a Friend Call hook, faking the /api/friend endpoints and audio playback to cover answering, No Answer, the Message Limit, Hang-up, idle hang-up, Connection lost and Friend availability.",
+      "sections": []
+    },
+    "src/hooks/useRoundTimers.test.ts": {
+      "overview": "Tests the round timer hooks, checking that the next word auto-advances after a round ends and that dialogs auto-close after their delay.",
+      "sections": []
+    },
+    "src/lib/feelingLucky.test.ts": {
+      "overview": "Tests the Feeling Lucky roll cost per difficulty and the weighted random choice of a special Power.",
+      "sections": []
+    },
+    "src/lib/guess.test.ts": {
+      "overview": "Tests the guess rules: wrong-guess counting, round won/lost/playing status per difficulty, and picking zapped letters absent from the word.",
+      "sections": []
+    },
+    "src/lib/powerList.test.ts": {
+      "overview": "Tests the Power catalogue, checking unlock costs per difficulty, locked states, Phone a Friend visibility and special Power definitions.",
+      "sections": []
+    },
+    "src/components/headerMenu.tsx": {
+      "overview": "Sticky header menubar offering Restart, difficulty switching with a confirm dialog, and quitting back to the home page.",
+      "sections": []
+    },
+    "src/components/micButton.test.tsx": {
+      "overview": "Bun tests for MicButton that stub Web Speech with a FakeRecognition class and check transcripts, aborts and error notices.",
+      "sections": []
+    },
+    "src/components/ui/button.tsx": {
+      "overview": "shadcn/ui Button primitive with class-variance-authority variants and sizes, used throughout the game UI.",
+      "sections": []
+    },
+    "src/components/ui/card.tsx": {
+      "overview": "shadcn/ui Card primitives (Card, CardHeader, CardTitle, CardContent) used to lay out the home page.",
+      "sections": []
+    },
+    "src/components/ui/dialog.tsx": {
+      "overview": "shadcn/ui Dialog primitives wrapping Radix Dialog with overlay, content, header, footer, title and description slots.",
+      "sections": []
+    },
+    "src/components/ui/menubar.tsx": {
+      "overview": "shadcn/ui Menubar primitives wrapping Radix Menubar, including triggers, items and sub-menus.",
+      "sections": []
+    },
+    "src/components/ui/spinner.tsx": {
+      "overview": "Tiny spinning loader icon with a status role and accessible label.",
+      "sections": []
+    },
+    "src/lib/utils.test.ts": {
+      "overview": "Bun tests for scoring and round settlement: word and round points, streak multipliers, shields and bomb losses, and revealWord.",
+      "sections": []
+    },
+    "src/pages/HomePage.tsx": {
+      "overview": "Home page where the player picks a difficulty and word category, then starts a new game.",
+      "sections": []
+    },
+    "src/components/difficultyLevel.test.tsx": {
+      "overview": "Component tests for DifficultyLevel, checking the card describes a level's tries, timer and Powers and that clicking it selects the difficulty in the game store.",
+      "sections": []
+    },
+    "src/components/difficultyLevel.tsx": {
+      "overview": "Difficulty selection card for the home screen that shows a level's tries, timer and Power allowance and sets the chosen difficulty in the game store.",
+      "sections": []
+    },
+    "src/components/feelingLucky.test.tsx": {
+      "overview": "Component tests for the Feeling Lucky dialog covering a guaranteed win on executioner, the roll cost being spent, closing via the X button, blocked rolls and disabling when points are too low.",
+      "sections": []
+    },
+    "src/components/feelingLucky.tsx": {
+      "overview": "Feeling Lucky dialog that lets the player spend points on a dice roll for a random special Power, showing the cost, a rolling state and the result.",
+      "sections": []
+    },
+    "src/components/gameDialogs.test.tsx": {
+      "overview": "Extensive component tests for the game dialogs: round won/lost, shields, Reveal, failed Powers, Revival, No Answer, the Bomb countdown and the Phone a Friend Call dialog (transcript, Message Limit, Hang-up, Connection lost, mic input and keyboard isolation from guessing).",
+      "sections": []
+    },
+    "src/components/ui/badge.tsx": {
+      "overview": "shadcn/ui Badge primitive with class-variance-authority variants for small status labels.",
+      "sections": []
+    },
+    "src/components/ui/item.tsx": {
+      "overview": "shadcn/ui Item primitives (group, item, media, content, title, description, actions) for composing list rows and cards with variant styling.",
+      "sections": []
+    },
+    "src/hooks/useGuess.test.ts": {
+      "overview": "Hook tests for useGuess covering winning and scoring, ignored repeat/zapped/post-round guesses, life and streak loss, shield and super-shield behaviour, and physical keyboard input that ignores typing in text boxes.",
+      "sections": []
+    },
+    "src/hooks/usePowers.test.ts": {
+      "overview": "Hook tests for usePowers covering potions, poisoning, Revival, magic stars, super shields, Reveal, the Bomb and Phone a Friend (opening a Call, Revival restoring it, and not offering it when a Call can't work).",
+      "sections": []
+    },
+    "src/components/ui/tooltip.tsx": {
+      "overview": "shadcn/ui tooltip wrapper around the Radix UI Tooltip primitives, adding data-slot attributes, a zero default delay and animated, styled content with an arrow.",
+      "sections": []
+    },
+    "src/components/gameBoard.test.tsx": {
+      "overview": "Bun tests for the game board pieces: Stats (score, streak, hearts, red potion glow), WordDisplay masking, Keyboard disabling guessed and hiding zapped letters, and PowerBar special Powers.",
+      "sections": []
+    },
+    "src/components/powers.test.tsx": {
+      "overview": "Bun tests for the Powers component covering single-use and multi-use Powers, inactive Powers, and locking/unlocking with points including the 250-point default cost.",
+      "sections": []
+    },
+    "src/pages/GamePage.test.tsx": {
+      "overview": "Integration tests for GamePage: winning scores and loads the next word, losing reveals the word and costs a life, and the Clue and Shield Powers show their effects.",
+      "sections": []
+    },
+    ".github/workflows/changelog.yml": {
+      "overview": "GitHub Actions workflow that, on every push, regenerates CHANGELOG.md from the full commit history with commitizen (via uvx) and commits it back as \"docs: update changelog\" when it has changed.",
+      "sections": []
+    },
+    ".cz.toml": {
+      "overview": "Commitizen configuration using a customised rule set that accepts every conventional commit type, maps types to version bumps and changelog sections, and renders the changelog through the .cz/CHANGELOG.md.j2 template.",
+      "sections": []
+    },
+    ".fallowrc.json": {
+      "overview": "Fallow code-health configuration naming build.ts as the entry point, ignoring the vendored anti-slop Oxlint plugin and pointing audits at dead-code, health and duplication baselines.",
+      "sections": []
+    },
+    ".mcp.json": {
+      "overview": "Project MCP server configuration registering the fallow-mcp stdio server so coding agents can run Fallow analysis.",
+      "sections": []
+    },
+    ".oxlintrc.json": {
+      "overview": "Oxlint configuration that ignores agent tooling directories and loads the vendored anti-slop JS plugin, enabling its strict rules (no object parameters, no module mocking, mandatory safety comments for type assertions and more) as errors.",
+      "sections": []
+    },
+    "CLAUDE.md": {
+      "overview": "Claude Code project instructions telling agents to use Bun everywhere (Bun.serve, bun test, bun check, HTML imports for the frontend) and pointing to the GitHub issue tracker, triage labels and domain docs; it imports AGENTS.md.",
+      "sections": []
+    },
+    "components.json": {
+      "overview": "shadcn/ui configuration using the new-york style with neutral base colour, CSS variables in styles/globals.css, lucide icons and @/ path aliases for components, ui, lib and hooks.",
+      "sections": []
+    },
+    "tsconfig.json": {
+      "overview": "TypeScript compiler configuration for Bun bundler mode with strict checks, noUncheckedIndexedAccess, react-jsx and an @/* alias to src, excluding dist and the vendored anti-slop plugin.",
+      "sections": []
+    },
+    "docs/agents/domain.md": {
+      "overview": "Agent guidance on consuming the repo's domain documentation: read GLOSSARY.md and the ADRs in docs/adr/ before exploring, use the glossary's vocabulary (e.g. Power, Phone a Friend, Call) in output, and flag ADR conflicts explicitly rather than overriding them.",
+      "sections": []
+    },
+    "docs/agents/issue-tracker.md": {
+      "overview": "Agent playbook for using GitHub Issues via the gh CLI as the project's issue tracker, covering issue creation, sub-issues, labels, PR triage settings and the Wayfinder map/child-ticket workflow with native issue dependencies for blocking.",
+      "sections": []
+    },
+    "docs/agents/triage-labels.md": {
+      "overview": "Maps the five canonical triage roles used by agent skills (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix) to the label strings used in this repo's GitHub tracker.",
+      "sections": []
+    },
+    ".cz/CHANGELOG.md.j2": {
+      "overview": "Jinja2 template used by Commitizen to render CHANGELOG.md, grouping commits by version and change type with GitHub compare and commit links, breaking-change markers and scopes.",
+      "sections": []
+    },
+    ".gitattributes": {
+      "overview": "Git attributes normalising all text files to LF line endings and marking bun.lock as generated so GitHub hides it from diffs and language stats.",
+      "sections": []
+    },
+    ".husky/commit-msg": {
+      "overview": "Husky commit-msg hook that runs commitlint against the commit message to enforce Conventional Commits.",
+      "sections": []
+    },
+    ".husky/pre-commit": {
+      "overview": "Husky pre-commit hook that runs lint-staged on staged files before each commit.",
+      "sections": []
+    },
+    "bun-env.d.ts": {
+      "overview": "Ambient TypeScript module declarations generated by bun init so SVG, CSS and CSS module imports type-check.",
+      "sections": []
+    },
+    "happydom.ts": {
+      "overview": "Bun test preload that registers happy-dom globals, then lazily imports React Testing Library and wires its cleanup into afterEach.",
+      "sections": []
+    },
+    "src/index.css": {
+      "overview": "App-level stylesheet importing the global theme, applying base body layout via Tailwind @apply, adding a slowly scrolling Bun logo background and disabling animations under prefers-reduced-motion.",
+      "sections": []
+    },
+    "styles/globals.css": {
+      "overview": "Global Tailwind v4 theme in shadcn/ui style: imports tailwindcss and tw-animate-css, maps design tokens via @theme inline, and defines light and dark OKLCH colour variables plus base border and outline styles.",
+      "sections": []
+    }
+  }
+}

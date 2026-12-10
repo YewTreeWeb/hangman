@@ -39,3 +39,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # varlock generated env types (regenerated from .env.schema)
 env.d.ts
+
+# Understand-Anything scratch (the graph, lessons, config, meta and fingerprints are committed)
+.ua/intermediate/
+.ua/tmp/
+.ua/.trash-*/
