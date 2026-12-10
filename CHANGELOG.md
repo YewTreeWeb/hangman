@@ -2,17 +2,6 @@
 
 ### Features
 
-- **powers**: hide Phone a Friend unless the server says a Call can work ([`c1b5bb4`](https://github.com/YewTreeWeb/hangman/commit/c1b5bb4642a6a75b56837ad3c4c10400cdefb1bb)) by Mathew Teague
-
-  GET /api/friend/status on each new word; Phone a Friend is offered only
-  once it answers { available: true }. Unknown, unavailable or a failed
-  check all hide it. A Call already open carries on.
-
-- **call**: tell the server when the mic starts and stops listening ([`fb03171`](https://github.com/YewTreeWeb/hangman/commit/fb03171693f6b69a58e71e8909b97063513aa4ca)) by Mathew Teague
-
-  POST /api/friend/activity { callId } so speaking keeps the server's idle
-  clock from running out. Replies are not needed, so a 404 is ignored.
-
 - **friend**: add GET /api/friend/status so the game can hide Phone a Friend ([`e113417`](https://github.com/YewTreeWeb/hangman/commit/e113417db18490bdeee691744b947be6bf521dff)) by Mathew Teague
 
   Answers { available } from Kev's ping (false without its key), the chat
@@ -36,6 +25,17 @@
   which in Redis writes its own active: key so it can't overwrite an
   exchange saved at the same time. A /message also touches the Call as it
   arrives, so sending again after a lost connection isn't idle.
+
+- **powers**: hide Phone a Friend unless the server says a Call can work ([`c1b5bb4`](https://github.com/YewTreeWeb/hangman/commit/c1b5bb4642a6a75b56837ad3c4c10400cdefb1bb)) by Mathew Teague
+
+  GET /api/friend/status on each new word; Phone a Friend is offered only
+  once it answers { available: true }. Unknown, unavailable or a failed
+  check all hide it. A Call already open carries on.
+
+- **call**: tell the server when the mic starts and stops listening ([`fb03171`](https://github.com/YewTreeWeb/hangman/commit/fb03171693f6b69a58e71e8909b97063513aa4ca)) by Mathew Teague
+
+  POST /api/friend/activity { callId } so speaking keeps the server's idle
+  clock from running out. Replies are not needed, so a 404 is ignored.
 
 - **friend**: require KEV_API_KEY at boot and pass it to kevClient ([`d0af708`](https://github.com/YewTreeWeb/hangman/commit/d0af708b450fc8703e7ea497799d4df9ec7336cf)) by Mathew Teague
 
@@ -256,35 +256,6 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
-- **call**: readable colours and phone-sized controls in the Call dialogs ([`aac74e2`](https://github.com/YewTreeWeb/hangman/commit/aac74e24f06e5c0bca368594674d23523a3b4987)) by Mathew Teague
-
-  The Call and No Answer titles are sky-700 on light (5.93:1, was 2.77:1)
-  and stay sky-500 on dark; "is typing…" uses the muted foreground token
-  (4.74:1 light, 7.66:1 dark). The Call dialog fits the viewport with the
-  transcript taking the spare height, and the mic, Send and Hang up are
-  2.75rem tall on small screens.
-
-- **call**: make the Call dialog easier to use with a keyboard and on phones ([`eea1f50`](https://github.com/YewTreeWeb/hangman/commit/eea1f50e8ca5b2f8249f75895d17f6750664c0a5)) by Mathew Teague
-
-  Escape hangs up (a tap outside does not), and Escape closes No Answer.
-  The message box has a placeholder, a visible focus ring and a stronger
-  border, and 16px text on small screens so iOS doesn't zoom. The
-  transcript keeps the newest line in view, ringing uses a real ellipsis,
-  and the dialog says how many messages are left.
-
-- **mic**: explain speech that can't be sent instead of failing quietly ([`1bedc09`](https://github.com/YewTreeWeb/hangman/commit/1bedc09110cd14edd91919a67e9ec51b429b2ab8)) by Mathew Teague
-
-  Speech over the 200-character limit is not sent; a blocked mic, no
-  speech heard, or a mic that fails to start each add a notice to the
-  transcript. While listening the icon changes to stop, and the pulse
-  respects reduced motion.
-
-- **call**: put a lost message back in the box so it can be sent again ([`8827b22`](https://github.com/YewTreeWeb/hangman/commit/8827b223abb74418f10a2d478343d506c461436a)) by Mathew Teague
-
-  send resolves false on Connection lost. The dialog refills the box,
-  unless the player has typed something new since.
-
-- **call**: send the Friend API requests as JSON ([`01dc72e`](https://github.com/YewTreeWeb/hangman/commit/01dc72e8f443088ab7ac53e8c3710047aee99572)) by Mathew Teague
 - **friend**: let .env.schema alone own the Kev and Ollama URLs ([`55c4f43`](https://github.com/YewTreeWeb/hangman/commit/55c4f432214f6549ea004b4f0eff116336696d5e)) by Mathew Teague
 
   The schema held the tunnel URLs while the code fell back to localhost, two
@@ -330,6 +301,36 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
   400 unless the word is in that category's list (any list for Random).
   Membership also bounds both lengths.
 
+- **dialogs**: meet AA contrast in light and dark themes ([`83a2a67`](https://github.com/YewTreeWeb/hangman/commit/83a2a67358ef8f4e7b96ef021a9515475317df83)) by Mathew Teague
+- **call**: readable colours and phone-sized controls in the Call dialogs ([`aac74e2`](https://github.com/YewTreeWeb/hangman/commit/aac74e24f06e5c0bca368594674d23523a3b4987)) by Mathew Teague
+
+  The Call and No Answer titles are sky-700 on light (5.93:1, was 2.77:1)
+  and stay sky-500 on dark; "is typing…" uses the muted foreground token
+  (4.74:1 light, 7.66:1 dark). The Call dialog fits the viewport with the
+  transcript taking the spare height, and the mic, Send and Hang up are
+  2.75rem tall on small screens.
+
+- **call**: make the Call dialog easier to use with a keyboard and on phones ([`eea1f50`](https://github.com/YewTreeWeb/hangman/commit/eea1f50e8ca5b2f8249f75895d17f6750664c0a5)) by Mathew Teague
+
+  Escape hangs up (a tap outside does not), and Escape closes No Answer.
+  The message box has a placeholder, a visible focus ring and a stronger
+  border, and 16px text on small screens so iOS doesn't zoom. The
+  transcript keeps the newest line in view, ringing uses a real ellipsis,
+  and the dialog says how many messages are left.
+
+- **mic**: explain speech that can't be sent instead of failing quietly ([`1bedc09`](https://github.com/YewTreeWeb/hangman/commit/1bedc09110cd14edd91919a67e9ec51b429b2ab8)) by Mathew Teague
+
+  Speech over the 200-character limit is not sent; a blocked mic, no
+  speech heard, or a mic that fails to start each add a notice to the
+  transcript. While listening the icon changes to stop, and the pulse
+  respects reduced motion.
+
+- **call**: put a lost message back in the box so it can be sent again ([`8827b22`](https://github.com/YewTreeWeb/hangman/commit/8827b223abb74418f10a2d478343d506c461436a)) by Mathew Teague
+
+  send resolves false on Connection lost. The dialog refills the box,
+  unless the player has typed something new since.
+
+- **call**: send the Friend API requests as JSON ([`01dc72e`](https://github.com/YewTreeWeb/hangman/commit/01dc72e8f443088ab7ac53e8c3710047aee99572)) by Mathew Teague
 - **call**: say the Friend is typing while a reply is on its way ([`dd4e31e`](https://github.com/YewTreeWeb/hangman/commit/dd4e31efb06589d4fa81e1a95775724d3bba6325)) by Mathew Teague
 - **game**: stop the game keyboard guessing letters typed into text boxes ([`638d9b1`](https://github.com/YewTreeWeb/hangman/commit/638d9b11712415495a27e17a73a16e6d693efff7)) by Mathew Teague
 
@@ -430,17 +431,11 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- **call**: use the shared Friend API constants ([`abf8a5c`](https://github.com/YewTreeWeb/hangman/commit/abf8a5c0b865fcb4fe5b90a122dcc7064558cd63)) by Mathew Teague
 - **friend**: share the Message Limit through friendApi ([`a84b3b9`](https://github.com/YewTreeWeb/hangman/commit/a84b3b90d708f7692c7d56537b9924295da90f6c)) by Mathew Teague
 
   MESSAGE_LIMIT joins FRIEND_STATUS_PATH and StatusReply in
   src/lib/friendApi.ts, which both the server and the Call dialog import.
-
-- **call**: inline the one-caller voice and speech helpers ([`1aa0db4`](https://github.com/YewTreeWeb/hangman/commit/1aa0db428ec73c06698c483a896b92ee0b16fbfe)) by Mathew Teague
-- **dialogs**: one auto-close delay for brief notices and the Friend's last line ([`46c5a32`](https://github.com/YewTreeWeb/hangman/commit/46c5a3256aa13efc5f3d06b2c0a05541311d699e)) by Mathew Teague
-- **call**: move the Call hooks into useCall and pass CallDialog the call ([`aa45a7d`](https://github.com/YewTreeWeb/hangman/commit/aa45a7d312a90a7e755b938003a8870f7e843f5b)) by Mathew Teague
-
-  usePowers returns the Call as is, and CallDialog takes it instead of
-  nine separate props. The CallLine comment is one line.
 
 - **friend**: sign Call tokens with Bun's own HMAC ([`74ed66b`](https://github.com/YewTreeWeb/hangman/commit/74ed66b0621b3e3591170f8ac0db2e8b681b9519)) by Mathew Teague
 
@@ -455,6 +450,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
   (the smoke test uses it too). kevClient's ping and judge share one request
   helper for URL, headers, timeout and the error. The smoke script works out
   missingEnv once.
+
+- **call**: inline the one-caller voice and speech helpers ([`1aa0db4`](https://github.com/YewTreeWeb/hangman/commit/1aa0db428ec73c06698c483a896b92ee0b16fbfe)) by Mathew Teague
+- **dialogs**: one auto-close delay for brief notices and the Friend's last line ([`46c5a32`](https://github.com/YewTreeWeb/hangman/commit/46c5a3256aa13efc5f3d06b2c0a05541311d699e)) by Mathew Teague
+- **call**: move the Call hooks into useCall and pass CallDialog the call ([`aa45a7d`](https://github.com/YewTreeWeb/hangman/commit/aa45a7d312a90a7e755b938003a8870f7e843f5b)) by Mathew Teague
+
+  usePowers returns the Call as is, and CallDialog takes it instead of
+  nine separate props. The CallLine comment is one line.
 
 - **smoke**: check Kev through kevClient ([`3797a1c`](https://github.com/YewTreeWeb/hangman/commit/3797a1c8789fa8bba9bd41d63f65cf41a9e0d756)) by Mathew Teague
 
