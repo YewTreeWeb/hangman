@@ -17,10 +17,7 @@ import {
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { CallLine, LevelKey } from "@/types/game-types";
 
-const postFriend = async <Reply>(
-  operation: string,
-  body: Record<string, string>,
-): Promise<Reply> => {
+const callFriend = async (operation: string, body: Record<string, string>) => {
   const res = await fetch(`/api/friend/${operation}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -30,8 +27,17 @@ const postFriend = async <Reply>(
 
   if (!res.ok) throw new Error(`Friend API ${operation} failed: ${res.status}`);
 
-  return res.json();
+  return res;
 };
+
+const postFriend = async <Reply>(
+  operation: string,
+  body: Record<string, string>,
+): Promise<Reply> => (await callFriend(operation, body)).json();
+
+// No reply needed: the Call carries on, or has already ended, either way
+const tellFriend = (operation: string, callId: string) =>
+  void callFriend(operation, { callId }).catch(() => {});
 
 // Plays the Friend's lines, and silences them when the Call ends or the game unmounts
 function useFriendVoice() {
@@ -109,8 +115,15 @@ export function useCall(difficulty: LevelKey) {
     if (!answered) cancelPower("Phone a Friend");
   };
 
-  const hangUpOn = (id: string) =>
-    postFriend("hang-up", { callId: id }).catch(() => {});
+  const hangUpOn = (id: string) => tellFriend("hang-up", id);
+
+  // Speaking counts as activity, so the server's idle clock restarts too
+  const record = (on: boolean) => {
+    if (on === recording) return;
+
+    setRecording(on);
+    tellFriend("activity", callId);
+  };
 
   const startCall = async () => {
     const thisAttempt = ++attempt.current;
@@ -160,7 +173,7 @@ export function useCall(difficulty: LevelKey) {
     startCall,
     send: (text: string) => message.send(callId, text),
     hangUp,
-    setRecording,
+    setRecording: record,
   };
 }
 

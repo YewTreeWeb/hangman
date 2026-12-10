@@ -443,3 +443,38 @@ test("the Friend API is sent JSON", async () => {
     );
   expect(requests).toHaveLength(2);
 });
+
+test("the mic starting and stopping tells the server the player is active", async () => {
+  const requests = fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.friend).toBe("Ellie"));
+  // The mic reports it isn't listening when it first appears
+  act(() => result.current.setRecording(false));
+  act(() => result.current.setRecording(true));
+  act(() => result.current.setRecording(false));
+
+  const activity = requests.filter(({ path }) =>
+    path.endsWith("/api/friend/activity"),
+  );
+
+  expect(activity.map(({ init }) => init?.body)).toEqual([
+    JSON.stringify({ callId: "call-1" }),
+    JSON.stringify({ callId: "call-1" }),
+  ]);
+});
+
+test("a Call the server no longer knows about ignores the mic's activity", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.friend).toBe("Ellie"));
+  spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(null, { status: 404 }),
+  );
+  await act(async () => result.current.setRecording(true));
+
+  expect(result.current.open).toBe(true);
+});
