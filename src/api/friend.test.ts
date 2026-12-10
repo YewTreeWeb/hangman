@@ -12,7 +12,7 @@ import {
   type TtsClient,
   voices,
 } from "./friend";
-import { kevClient } from "./kevClient";
+import { kevClient, kevWithoutKey } from "./kevClient";
 import { ollamaChat } from "./ollamaChat";
 
 afterEach(() => {
@@ -706,6 +706,15 @@ test("No Answer when Kev can't be reached at Call start", async () => {
   const { res } = await startCall();
 
   expect(res.status).toBe(503);
+});
+
+test("without Kev's key, Phone a Friend is No Answer", async () => {
+  const { startCall } = setup(0, fakeTts, { kev: kevWithoutKey });
+
+  const { res, body } = await startCall();
+
+  expect(res.status).toBe(503);
+  expect(body).toEqual({ error: "no-answer" });
 });
 
 test("if Kev fails mid-Call, the Friend still replies", async () => {

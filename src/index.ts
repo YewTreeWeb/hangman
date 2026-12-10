@@ -11,7 +11,7 @@ import {
   thresholdFrom,
   trustProxyFrom,
 } from "./api/friend";
-import { kevClient } from "./api/kevClient";
+import { kevClient, kevWithoutKey } from "./api/kevClient";
 import { ollamaChat } from "./api/ollamaChat";
 import { redisCallStore } from "./api/redisCallStore";
 import words from "./data/words.json";
@@ -35,15 +35,18 @@ const ollamaUrl = Bun.env.OLLAMA_URL;
 if (!kevUrl || !ollamaUrl)
   throw new Error("KEV_URL and OLLAMA_URL must be set (see .env.schema)");
 
-// Kev refuses every request without its own bearer key
 const kevApiKey = Bun.env.KEV_API_KEY;
 
-if (!kevApiKey) throw new Error("KEV_API_KEY must be set");
+// The rest of the game works without Kev, so this warns rather than stops
+if (!kevApiKey)
+  console.warn(
+    "KEV_API_KEY is not set: Phone a Friend is unavailable until it is.",
+  );
 
 const friendRoutes = friendHandler({
   chat: ollamaChat(ollamaUrl),
   tts: fishTts(),
-  kev: kevClient(kevApiKey, kevUrl),
+  kev: kevApiKey ? kevClient(kevApiKey, kevUrl) : kevWithoutKey,
   thresholds: {
     rude: thresholdFrom(Bun.env.KEV_RUDE_THRESHOLD),
     jailbreak: thresholdFrom(Bun.env.KEV_JAILBREAK_THRESHOLD),

@@ -26,6 +26,14 @@ const kevQuestions = {
   },
 };
 
+const noKey = async () => {
+  throw new Error("KEV_API_KEY is not set");
+};
+
+// Stands in for Kev when the server has no key for it: Kev refuses keyless
+// requests, so none is sent, and every Call gets No Answer
+export const kevWithoutKey: KevClient = { ping: noKey, judge: noKey };
+
 // Kev answers in well under a second; any slower and it is treated as down
 const KEV_TIMEOUT_MS = 10_000;
 
