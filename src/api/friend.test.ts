@@ -289,22 +289,26 @@ test("a message after the Message Limit is refused", async () => {
   expect(res.status).toBe(404);
 });
 
-test("messages sent all at once still stop at the Message Limit", async () => {
+test("messages sent all at once are answered one at a time, so no exchange is lost", async () => {
   const { chat, post, startCall } = setup();
   const { body } = await startCall();
 
   const replies = await Promise.all(
     Array.from({ length: 12 }, (_, i) =>
-      post("message", { callId: body.callId, text: `Message ${i + 1}` }),
+      post("message", { callId: body.callId, text: `Burst ${i + 1}` }),
     ),
   );
 
-  const answered = replies.filter((res) => res.status === 200);
-  const hangUps = await Promise.all(answered.map((res) => res.json()));
+  const statuses = replies.map((res) => res.status);
 
-  expect(answered).toHaveLength(10);
-  expect(hangUps.filter((reply) => reply.hangUp === "limit")).toHaveLength(1);
-  expect(chat.seen).toHaveLength(11);
+  expect(statuses.filter((status) => status === 200)).toHaveLength(1);
+  expect(statuses.filter((status) => status === 409)).toHaveLength(11);
+
+  // The turned-away messages don't count towards the Message Limit
+  const last = await sendMessages(post, body.callId, 9);
+
+  expect((await last.json()).hangUp).toBe("limit");
+  expect(chat.seen.at(-1)?.map((m) => m.content)).toContain("Friend line 2");
 });
 
 test("the Friend is steered to warn at message 8 and make an excuse at 10", async () => {

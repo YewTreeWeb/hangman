@@ -1,4 +1,5 @@
 import {
+  FRIEND_TIMEOUT_MS,
   type HangUpReason,
   IDLE_LINE,
   IDLE_MS,
@@ -236,6 +237,9 @@ const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 // The models (or anything else) failed before the Friend picked up
 const noAnswer = () => Response.json({ error: "no-answer" }, { status: 503 });
 
+// Another message on this Call is still being answered
+const busyReply = () => Response.json({ error: "busy" }, { status: 409 });
+
 // The models (or anything else) failed or timed out mid-Call
 const connectionLost = () =>
   Response.json({ error: "connection-lost" }, { status: 503 });
@@ -374,7 +378,26 @@ export const friendHandler = ({
 
     if (!input || input.text.length > MAX_MESSAGE_CHARS) return badRequest();
 
-    const call = await findCall(input.callId);
+    // Checked first so a forged token can't write a busy: key
+    if (!verifyCallToken(secret, input.callId, now())) return notFound();
+
+    const busyKey = `busy:${input.callId}`;
+
+    // One message per Call at a time: two answers read side by side would
+    // each save over the other's exchange. The window outlasts the slowest
+    // answer (FRIEND_TIMEOUT_MS), so a crashed request can't hold it for long.
+    const busy = (await store.hit(busyKey, FRIEND_TIMEOUT_MS)) > 1;
+
+    try {
+      return busy ? busyReply() : await converse(input);
+    } finally {
+      await store.release(busyKey);
+    }
+  };
+
+  // The player's message, on a Call no other message is being answered on
+  const converse = async (input: Record<"callId" | "text", string>) => {
+    const call = await store.get(input.callId);
 
     if (!call) return notFound();
 
