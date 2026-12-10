@@ -9,6 +9,18 @@
 
   Refs #12
 
+- **smoke**: load varlock/auto-load in the Phone a Friend smoke script ([`1bdbcdd`](https://github.com/YewTreeWeb/hangman/commit/1bdbcdd053e69e1b2c9bff8eaa4622ff6111172b)) by Mathew Teague
+
+  Redacts secrets from its output even on an interactive terminal, where
+  `varlock run` passes output through raw. missingEnv moves to
+  smoke-friend-env.ts so its test no longer imports the entry (which would
+  resolve the real secrets inside bun test).
+
+- **env**: load varlock/auto-load first in the server entry ([`4fce920`](https://github.com/YewTreeWeb/hangman/commit/4fce9205774932155bb12883c2b01f6ac728a15f)) by Mathew Teague
+
+  Enables varlock's console redaction and Response leak detection for the
+  Bun server. Under `varlock run` it reuses the injected env.
+
 - **friend**: send Kev's API key as a bearer token ([`bdf1a2a`](https://github.com/YewTreeWeb/hangman/commit/bdf1a2a498e78711e631640f62f1ad54a0d97f3f)) by Mathew Teague
 - **friend**: rate-limit by the forwarded client IP when TRUST_PROXY is set ([`f277f4e`](https://github.com/YewTreeWeb/hangman/commit/f277f4efa0d3ea1c99b51977ffffe0b8c4c8ed5b)) by Mathew Teague
 - **friend**: send the Cloudflare Access service token to Kev and Ollama when set ([`281cb46`](https://github.com/YewTreeWeb/hangman/commit/281cb46dd5457a9c448e4d28943fd114dc6cea40)) by Mathew Teague
@@ -387,6 +399,15 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 
 ### Tests
+
+- **smoke**: drive the smoke script's steps with fakes ([`d083ac3`](https://github.com/YewTreeWeb/hangman/commit/d083ac3c875ba92bf5e18d2acf0b00451abfc81b)) by Mathew Teague
+
+  main moves to smoke-friend-main.ts with fetch, the Redis client and output
+  injected (production defaults) and returns the exit code; smoke-friend.ts
+  stays a thin entry with the varlock auto-load import. Tests cover the pass
+  path, missing env, and a failure in each step, checking order, PASS/FAIL
+  output, stopping at the first failure, the exit code and closing Redis.
+  A type guard replaces the cast after the env check.
 
 - **smoke**: require KEV_API_KEY and check Kev refuses requests without it ([`a37494e`](https://github.com/YewTreeWeb/hangman/commit/a37494e8580d008246d309a3a21bb1a996c5025e)) by Mathew Teague
 - add Phone a Friend end-to-end smoke script (#13) ([`edefc37`](https://github.com/YewTreeWeb/hangman/commit/edefc3787f088f68455eccbc26775920ce5250f7)) by Mathew Teague
