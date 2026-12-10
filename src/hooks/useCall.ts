@@ -32,17 +32,6 @@ const postFriend = async <Reply>(
   return res.json();
 };
 
-// The Friend's voice; if the browser blocks playback the text still shows
-const playVoice = (audio?: string) => {
-  if (!audio) return null;
-
-  const voice = new Audio(audio);
-
-  voice.play().catch(() => {});
-
-  return voice;
-};
-
 // Plays the Friend's lines, and silences them when the Call ends or the game unmounts
 function useFriendVoice() {
   const playing = useRef<HTMLAudioElement | null>(null);
@@ -54,7 +43,9 @@ function useFriendVoice() {
   return {
     play: (audio?: string) => {
       stop();
-      playing.current = playVoice(audio);
+      playing.current = audio ? new Audio(audio) : null;
+      // If the browser blocks playback the text still shows
+      playing.current?.play().catch(() => {});
     },
     stop,
   };

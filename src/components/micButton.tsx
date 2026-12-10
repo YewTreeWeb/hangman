@@ -52,18 +52,16 @@ function useSpeechInput({
     if (disabled) release.current();
   }, [disabled]);
 
-  const heard = (text: string) => {
-    const words = text.trim();
-
-    if (words) onText(words);
-  };
-
   const recognise = (Recognition: RecognitionConstructor) => {
     const recognition = new Recognition();
 
     recognition.lang = "en-GB";
-    recognition.onresult = (event) =>
-      heard(event.results[0]?.[0]?.transcript ?? "");
+    recognition.onresult = (event) => {
+      const words = event.results[0]?.[0]?.transcript.trim();
+
+      if (words) onText(words);
+    };
+
     recognition.onend = () => setListening(false);
 
     stop.current = () => recognition.stop();
