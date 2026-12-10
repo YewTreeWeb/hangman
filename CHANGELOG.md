@@ -2,6 +2,7 @@
 
 ### Features
 
+- **friend**: send Kev's API key as a bearer token ([`bdf1a2a`](https://github.com/YewTreeWeb/hangman/commit/bdf1a2a498e78711e631640f62f1ad54a0d97f3f)) by Mathew Teague
 - **friend**: rate-limit by the forwarded client IP when TRUST_PROXY is set ([`f277f4e`](https://github.com/YewTreeWeb/hangman/commit/f277f4efa0d3ea1c99b51977ffffe0b8c4c8ed5b)) by Mathew Teague
 - **friend**: send the Cloudflare Access service token to Kev and Ollama when set ([`281cb46`](https://github.com/YewTreeWeb/hangman/commit/281cb46dd5457a9c448e4d28943fd114dc6cea40)) by Mathew Teague
 - **friend**: keep Calls and rate limits in Redis when REDIS_URL is set ([`b23ccff`](https://github.com/YewTreeWeb/hangman/commit/b23ccffc546b0128577817092a1fbbcf89e58821)) by Mathew Teague
@@ -347,6 +348,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- **adr**: rename the llm hostname to ollama and note Kev's bearer key ([`04c6c01`](https://github.com/YewTreeWeb/hangman/commit/04c6c01ecd964844fd6e861d0cddcde39717459f)) by Mathew Teague
 - require proper fixes over workarounds ([`fa55c59`](https://github.com/YewTreeWeb/hangman/commit/fa55c590d933f5329f1a4540767db818506829a9)) by Mathew Teague
 - add glossary and ADR for Phone a Friend power ([`0db033a`](https://github.com/YewTreeWeb/hangman/commit/0db033ab72fcb42c5678b382777a86f301577279)) by Mathew Teague
 
@@ -378,6 +380,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- **smoke**: require KEV_API_KEY and check Kev refuses requests without it ([`a37494e`](https://github.com/YewTreeWeb/hangman/commit/a37494e8580d008246d309a3a21bb1a996c5025e)) by Mathew Teague
 - add Phone a Friend end-to-end smoke script (#13) ([`edefc37`](https://github.com/YewTreeWeb/hangman/commit/edefc3787f088f68455eccbc26775920ce5250f7)) by Mathew Teague
 
   bun run smoke:friend runs one real Call against a running server.
@@ -395,6 +398,12 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 
 ### Build
+
+- **env**: load env through varlock ([`e164a7e`](https://github.com/YewTreeWeb/hangman/commit/e164a7e2c4826f6ad5763a87f47195ed077f7bc4)) by Mathew Teague
+
+  Bun's own .env loading is off; dev, start and smoke:friend run under
+  varlock run, which resolves .env.schema plus the encrypted .env.local.
+  The generated env.d.ts is ignored, as varlock recommends.
 
 - **lint**: add oxlint with the vendored anti-slop plugin ([`41d8d1a`](https://github.com/YewTreeWeb/hangman/commit/41d8d1a71fc9e2e22feab329c311f9f630a8190b)) by Mathew Teague
 
