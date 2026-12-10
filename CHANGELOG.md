@@ -2,6 +2,12 @@
 
 ### Features
 
+- **friend**: require KEV_API_KEY at boot and pass it to kevClient ([`d0af708`](https://github.com/YewTreeWeb/hangman/commit/d0af708b450fc8703e7ea497799d4df9ec7336cf)) by Mathew Teague
+
+  kevClient takes the key as a required first argument and always sends it;
+  index.ts refuses to start without it, and the schema marks it @required so
+  varlock run fails first.
+
 - **smoke**: load varlock/auto-load in the Phone a Friend smoke script ([`1bdbcdd`](https://github.com/YewTreeWeb/hangman/commit/1bdbcdd053e69e1b2c9bff8eaa4622ff6111172b)) by Mathew Teague
 
   Redacts secrets from its output even on an interactive terminal, where
@@ -297,6 +303,23 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- **smoke**: check Kev through kevClient ([`3797a1c`](https://github.com/YewTreeWeb/hangman/commit/3797a1c8789fa8bba9bd41d63f65cf41a9e0d756)) by Mathew Teague
+
+  kevClient takes an injectable fetch (default globalThis.fetch), so the smoke
+  script's reachability step reuses its bearer and Access headers instead of
+  building them again.
+
+- **env**: let code own the optional defaults ([`0ab883a`](https://github.com/YewTreeWeb/hangman/commit/0ab883aa010e786ed829536a1bc33b0c2bf4e906)) by Mathew Teague
+
+  OLLAMA_MODEL, the Kev thresholds, TRUST_PROXY and SMOKE_URL were stated in
+  both .env.schema and code. The schema now leaves them empty and names the
+  code's default; the smoke script shares ollamaChat's default model.
+
+- **friend**: always ask Fish for the free s3-pro-free model ([`84aed8a`](https://github.com/YewTreeWeb/hangman/commit/84aed8a758208d7d24f43213aa895780aac2f9b2)) by Mathew Teague
+
+  Drop the FISH_TTS_MODEL override: Fish must cost nothing, and any other model
+  spends API credit.
+
 - **smoke**: use the shared Cloudflare Access headers helper ([`00f4ba8`](https://github.com/YewTreeWeb/hangman/commit/00f4ba8a0e0b7fc1e8e1a0ce772c6f8e767d0d92)) by Mathew Teague
 - **powers**: split clue, shield and won-power state out of usePowers ([`63e3e2f`](https://github.com/YewTreeWeb/hangman/commit/63e3e2fae339bb69668c0005879d0733fd13c322)) by Mathew Teague
 - **friend**: share Call constants and reply types between server and client ([`3a5ae32`](https://github.com/YewTreeWeb/hangman/commit/3a5ae32c18190d917d700ff98294690ba3f8ec94)) by Mathew Teague
@@ -382,6 +405,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- **adr**: record loading env through varlock ([`34ac96c`](https://github.com/YewTreeWeb/hangman/commit/34ac96c46eeeb7a5962eff08bede4b294e15e365)) by Mathew Teague
 - **adr**: record Web Speech-only speech input and Fish's free TTS model ([`047ad0a`](https://github.com/YewTreeWeb/hangman/commit/047ad0aba25887ccb66a1c6f37c09ee50300c6af)) by Mathew Teague
 - **adr**: record Upstash free plan and Cloudflare rate limiting for Phone a Friend ([`bc83bc6`](https://github.com/YewTreeWeb/hangman/commit/bc83bc64856fe80346942e5e7d20fdbafac79dd2)) by Mathew Teague
 - **adr**: rename the llm hostname to ollama and note Kev's bearer key ([`04c6c01`](https://github.com/YewTreeWeb/hangman/commit/04c6c01ecd964844fd6e861d0cddcde39717459f)) by Mathew Teague
