@@ -9,6 +9,7 @@ import {
   memoryCallStore,
   trustProxyFrom,
   type TtsClient,
+  voices,
 } from "./friend";
 import { kevClient } from "./kevClient";
 import { ollamaChat } from "./ollamaChat";
@@ -168,7 +169,7 @@ test("starting a Call returns a Friend from the voice list and their opening lin
   const { res, body } = await startCall();
 
   expect(res.status).toBe(200);
-  expect(body.friend).toBe("Ellie");
+  expect(body.friend).toBe(voices[0].name);
   expect(body.reply).toBe("Friend line 1");
   expect(body.callId).toBeString();
 });
@@ -178,7 +179,7 @@ test("the random source picks the Friend", async () => {
 
   const { body } = await startCall();
 
-  expect(body.friend).toBe("Oscar");
+  expect(body.friend).toBe(voices.at(-1)?.name);
 });
 
 test("the player's message gets a reply from the chat model", async () => {
@@ -439,10 +440,8 @@ test("the Friend's opening line and replies are spoken in the Call's voice", asy
 
   const res = await post("message", { callId: body.callId, text: "Hint?" });
 
-  expect(body.audio).toBe(audioOf("provisional-ellie", "Friend line 1"));
-  expect((await res.json()).audio).toBe(
-    audioOf("provisional-ellie", "Friend line 2"),
-  );
+  expect(body.audio).toBe(audioOf(voices[0].id, "Friend line 1"));
+  expect((await res.json()).audio).toBe(audioOf(voices[0].id, "Friend line 2"));
 });
 
 test("if the voice fails, the Call carries on as text only", async () => {
@@ -478,7 +477,7 @@ test("Fish Audio is asked for the reply in the Call's voice, and its key stays o
   expect(requests[0]?.headers.get("Authorization")).toBe("Bearer secret-key");
   expect(await requests[0]?.json()).toMatchObject({
     text: "Friend line 1",
-    reference_id: "provisional-ellie",
+    reference_id: voices[0].id,
   });
   expect(body.audio).toBe(`data:audio/mpeg;base64,${btoa("mp3")}`);
   expect(JSON.stringify(body)).not.toContain("secret-key");

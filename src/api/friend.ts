@@ -101,14 +101,18 @@ const CALLS_PER_IP = 5;
 
 const RATE_WINDOW_MS = 60 * 60_000;
 
-// ponytail: provisional voices until the curated Fish Audio list lands (#12).
-// These ids are not real, so TTS fails and Calls are text only until then.
-const voices = [
-  { id: "provisional-ellie", name: "Ellie" },
-  { id: "provisional-marcus", name: "Marcus" },
-  { id: "provisional-priya", name: "Priya" },
-  { id: "provisional-oscar", name: "Oscar" },
-];
+// The Friend's voices: Fish Audio official English voices, chosen in #12
+export const voices = [
+  { id: "933563129e564b19a115bedd57b7406a", name: "Sarah" },
+  { id: "bf322df2096a46f18c579d0baa36f41d", name: "Adrian" },
+  { id: "536d3a5e000945adb7038665781a4aca", name: "Ethan" },
+  { id: "b347db033a6549378b48d00acb0d06cd", name: "Selene" },
+  { id: "9a9cf47702da476aa4629e2506d4a857", name: "Hannah" },
+  { id: "79d0bd3e4e5444b18f7b6d89b5927bf1", name: "Jordan" },
+  { id: "e3cd384158934cc9a01029cd7d278634", name: "Laura" },
+  { id: "f3a2b90078d54a65af4b95f63bc7798e", name: "Sheila" },
+  { id: "0db6e93af420470b9d9b9a886dbaa954", name: "Kai" },
+] as const;
 
 // ponytail: in-memory and lost on restart, for local dev and tests; Calls
 // rely on token expiry. Set REDIS_URL to use redisCallStore instead.
@@ -320,10 +324,7 @@ export const friendHandler = ({
 
     if (!input) return badRequest();
 
-    const voice = voices[Math.floor(random() * voices.length)] ?? {
-      id: "",
-      name: "Ellie",
-    };
+    const voice = voices[Math.floor(random() * voices.length)] ?? voices[0];
 
     const friend = voice.name;
 
