@@ -902,14 +902,25 @@ test("behind a trusted proxy, Calls are counted per forwarded client IP", async 
       `10.0.0.${i}`,
     );
 
-  const sixth = await startVia(handle, {
-    "x-forwarded-for": "203.0.113.9, 10.0.0.1",
-  });
+  const sixth = await startVia(handle, { "cf-connecting-ip": "203.0.113.9" });
 
   const other = await startVia(handle, { "cf-connecting-ip": "203.0.113.10" });
 
   expect(sixth.status).toBe(429);
   expect(other.status).toBe(200);
+});
+
+// Cloudflare sets cf-connecting-ip itself, but X-Forwarded-For's left-most
+// entry is whatever the client sent
+test("behind a trusted proxy, X-Forwarded-For can't dodge the per-IP limit", async () => {
+  const { handle } = setup(0, fakeTts, { trustProxy: true });
+
+  for (let i = 0; i < 5; i++)
+    await startVia(handle, { "x-forwarded-for": `203.0.113.${i}` });
+
+  const sixth = await startVia(handle, { "x-forwarded-for": "203.0.113.99" });
+
+  expect(sixth.status).toBe(429);
 });
 
 test("forwarded IP headers are ignored unless the proxy is trusted", async () => {

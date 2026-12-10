@@ -81,8 +81,8 @@ export type FriendDeps = {
   thresholds: { rude: number; jailbreak: number };
   // Signs Call tokens; keep it out of the repo
   secret: string;
-  // Behind Cloudflare or Vercel the socket is the proxy, so read the client
-  // IP from its headers. Leave off when exposed directly: anyone can set them.
+  // Behind Cloudflare the socket is the proxy, so read the client IP from
+  // cf-connecting-ip. Leave off when exposed directly: anyone can set it.
   trustProxy?: boolean;
 };
 
@@ -478,11 +478,11 @@ export const friendHandler = ({
 export const trustProxyFrom = (value = "") =>
   ["1", "true"].includes(value.trim().toLowerCase());
 
-// Missing server/IP shares one "unknown" bucket
+// Missing server/IP shares one "unknown" bucket. Only Cloudflare's own header
+// counts: X-Forwarded-For's left-most entry is whatever the client sent.
 const clientIp = (req: Request, server?: ClientAddress, trustProxy = false) => {
   const forwarded = trustProxy
-    ? (req.headers.get("cf-connecting-ip") ??
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim())
+    ? req.headers.get("cf-connecting-ip")?.trim()
     : undefined;
 
   return forwarded || (server?.requestIP(req)?.address ?? "unknown");
