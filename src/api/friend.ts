@@ -248,27 +248,37 @@ export const friendHandler = ({
   const findCall = async (callId: string) =>
     verifyCallToken(secret, callId, now()) ? store.get(callId) : undefined;
 
-  // A Random game sends "Random", so fall back to the list holding the word
+  // The category's words, only if the word is one of them, so nothing but a
+  // game's own word reaches the Friend's prompt. A Random game sends
+  // "Random", so its list is whichever one holds the word.
   const categoryWords = ({
     word,
     category,
-  }: Record<"word" | "category", string>) =>
-    words[category] ??
-    Object.values(words).find((list) => list.includes(word)) ??
-    [];
+  }: Record<"word" | "category", string>) => {
+    const list =
+      category === "Random"
+        ? Object.values(words).find((list) => list.includes(word))
+        : Object.hasOwn(words, category)
+          ? words[category]
+          : undefined;
 
-  // What the Friend believes the word is: the real one, or a Decoy.
-  // Undefined when there is no Phone a Friend at this difficulty or no Decoy.
+    return list?.includes(word) ? list : undefined;
+  };
+
+  // What the Friend believes the word is: the real one, or a Decoy. Undefined
+  // when there is no Phone a Friend at this difficulty, the word isn't the
+  // category's, or there is no Decoy.
   const believedWord = (
     input: Record<"word" | "category" | "difficulty", string>,
   ) => {
     const odds = knowsOdds.get(input.difficulty);
+    const pool = categoryWords(input);
 
-    if (odds === undefined) return undefined;
+    if (odds === undefined || !pool) return undefined;
 
     if (random() < odds) return input.word;
 
-    return pickDecoy(input.word, categoryWords(input), random);
+    return pickDecoy(input.word, pool, random);
   };
 
   // The reply with its audio, or text only when TTS fails
