@@ -30,16 +30,18 @@ const fakeFriendApi = (
   message = async (_init?: RequestInit) =>
     Response.json({ reply: "It purrs." }),
 ) => {
-  const paths: string[] = [];
+  const requests: { path: string; init?: RequestInit }[] = [];
 
   const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
 
-    paths.push(path);
+    requests.push({ path, init });
 
     if (path.endsWith("/start")) return start();
 
     if (path.endsWith("/message")) return message(init);
+
+    if (path.endsWith("/activity")) return new Response(null, { status: 204 });
 
     return Response.json({ ended: true });
   };
@@ -49,7 +51,7 @@ const fakeFriendApi = (
     Object.assign(respond, { preconnect: fetch.preconnect }),
   );
 
-  return paths;
+  return requests;
 };
 
 const answered = async () =>
@@ -217,7 +219,7 @@ test("a reply that lands after the player hangs up is ignored", async () => {
 });
 
 test("hanging up closes the Call, resumes the timer and keeps the Power used", async () => {
-  const paths = fakeFriendApi(answered);
+  const requests = fakeFriendApi(answered);
 
   const { result } = startCall();
 
@@ -227,7 +229,7 @@ test("hanging up closes the Call, resumes the timer and keeps the Power used", a
   expect(result.current.open).toBe(false);
   expect(useGameStore.getState().round.timerPaused).toBe(false);
   expect(useUserStore.getState().activePowers).toEqual(["Phone a Friend"]);
-  expect(paths.at(-1)).toEndWith("/api/friend/hang-up");
+  expect(requests.at(-1)?.path).toEndWith("/api/friend/hang-up");
 });
 
 test("hanging up before the Friend answers leaves the Power available", () => {
@@ -291,7 +293,7 @@ const startCallOnFakeTimers = async () => {
 };
 
 test("the Friend hangs up after 45 seconds without a message", async () => {
-  const paths = fakeFriendApi(answered);
+  const requests = fakeFriendApi(answered);
 
   const { result } = await startCallOnFakeTimers();
 
@@ -301,7 +303,7 @@ test("the Friend hangs up after 45 seconds without a message", async () => {
 
   act(() => jest.advanceTimersByTime(1));
   expect(result.current.transcript.at(-1)?.from).toBe("friend");
-  expect(paths.at(-1)).toEndWith("/api/friend/hang-up");
+  expect(requests.at(-1)?.path).toEndWith("/api/friend/hang-up");
 
   act(() => jest.advanceTimersByTime(3000));
   expect(result.current.open).toBe(false);
@@ -425,4 +427,19 @@ test("the Friend's voice plays while their line is shown as text", async () => {
   expect(result.current.transcript).toEqual([
     { from: "friend", text: "Hiya!" },
   ]);
+});
+
+test("the Friend API is sent JSON", async () => {
+  const requests = fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.friend).toBe("Ellie"));
+  await act(() => result.current.send("Does it bark?"));
+
+  for (const { init } of requests)
+    expect(new Headers(init?.headers).get("Content-Type")).toBe(
+      "application/json",
+    );
+  expect(requests).toHaveLength(2);
 });

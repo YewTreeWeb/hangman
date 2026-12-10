@@ -23,6 +23,7 @@ const postFriend = async <Reply>(
 ): Promise<Reply> => {
   const res = await fetch(`/api/friend/${operation}`, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(FRIEND_TIMEOUT_MS),
   });
