@@ -2,6 +2,13 @@
 
 ### Features
 
+- **friend**: use the chosen Fish Audio voices ([`e84da72`](https://github.com/YewTreeWeb/hangman/commit/e84da72d62774c98d85dd38c648422c9b59061a8)) by Mathew Teague
+
+  Replace the provisional voice list with nine Fish Audio official English
+  voices, and have the tests read the list instead of hard-coding ids.
+
+  Refs #12
+
 - **friend**: send Kev's API key as a bearer token ([`bdf1a2a`](https://github.com/YewTreeWeb/hangman/commit/bdf1a2a498e78711e631640f62f1ad54a0d97f3f)) by Mathew Teague
 - **friend**: rate-limit by the forwarded client IP when TRUST_PROXY is set ([`f277f4e`](https://github.com/YewTreeWeb/hangman/commit/f277f4efa0d3ea1c99b51977ffffe0b8c4c8ed5b)) by Mathew Teague
 - **friend**: send the Cloudflare Access service token to Kev and Ollama when set ([`281cb46`](https://github.com/YewTreeWeb/hangman/commit/281cb46dd5457a9c448e4d28943fd114dc6cea40)) by Mathew Teague
