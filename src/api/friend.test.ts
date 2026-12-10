@@ -1092,6 +1092,34 @@ test("a Call that can't be saved doesn't use up one of the IP's Calls", async ()
     expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
 });
 
+test("when the Call store is down, every operation answers with the error the Call dialog expects", async () => {
+  const store = memoryCallStore();
+  const { post, startCall } = setup(0, fakeTts, { store });
+  const { body } = await startCall();
+
+  const down = async () => {
+    throw new Error("Redis is down");
+  };
+
+  store.get = down;
+  store.hit = down;
+
+  const replies = await Promise.all([
+    post("start", { word: "cat", category: "Animals", difficulty: "easy" }),
+    post("message", { callId: body.callId, text: "Hint?" }),
+    post("activity", { callId: body.callId }),
+    post("hang-up", { callId: body.callId }),
+  ]);
+
+  expect(replies.map((res) => res.status)).toEqual([503, 503, 503, 503]);
+  expect(await Promise.all(replies.map((res) => res.json()))).toEqual([
+    { error: "no-answer" },
+    { error: "connection-lost" },
+    { error: "connection-lost" },
+    { error: "connection-lost" },
+  ]);
+});
+
 test("the per-IP Call limit resets after an hour", async () => {
   const { post, wait } = setup();
 

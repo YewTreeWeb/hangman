@@ -521,9 +521,17 @@ export const friendHandler = ({
       POST: (req: Request, server?: ClientAddress) =>
         start(req, server).catch(noAnswer),
     },
-    "/api/friend/message": { POST: message },
-    "/api/friend/activity": { POST: activity },
-    "/api/friend/hang-up": { POST: hangUp },
+    // Anything else failing mid-Call (the store, say) is a lost connection,
+    // not a bare 500 the Call dialog can't read
+    "/api/friend/message": {
+      POST: (req: Request) => message(req).catch(connectionLost),
+    },
+    "/api/friend/activity": {
+      POST: (req: Request) => activity(req).catch(connectionLost),
+    },
+    "/api/friend/hang-up": {
+      POST: (req: Request) => hangUp(req).catch(connectionLost),
+    },
   };
 };
 
