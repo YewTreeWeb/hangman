@@ -26,7 +26,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { MAX_MESSAGE_CHARS } from "@/lib/friendApi";
 import { cn, endGame } from "@/lib/utils";
-import type { CallLine } from "@/types/game-types";
+import type { Call, CallLine } from "@/types/game-types";
 
 function LoadingNextWord() {
   return (
@@ -231,15 +231,17 @@ export function ShieldDialog({ open }: { open: boolean }) {
   );
 }
 
-// Shown briefly when a Call can't connect; closes on its own
-export function NoAnswerDialog({ open }: { open: boolean }) {
+type NoAnswerDialogProps = { open: boolean; onClose: () => void };
+
+// Shown briefly when a Call can't connect; closes on its own or with Escape
+export function NoAnswerDialog({ open, onClose }: NoAnswerDialogProps) {
   return (
-    <Dialog open={open}>
+    <Dialog open={open} onOpenChange={(stillOpen) => stillOpen || onClose()}>
       <DialogContent
         className="flex flex-col items-center justify-center gap-6 border-2 border-sky-500 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-sky-500">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-sky-700 dark:text-sky-500">
           <FontAwesomeIcon icon={faPhoneSlash} size="5x" />
           <DialogTitle className="uppercase">No Answer</DialogTitle>
         </DialogHeader>
@@ -388,60 +390,52 @@ const lineStyle: Record<CallLine["from"], string> = {
   notice: "self-center text-red-600 italic dark:text-red-400",
 };
 
-type CallDialogProps = {
-  open: boolean;
-  // Empty until the Friend answers
-  friend: string;
-  // Empty until the Friend answers; a new one gives the mic a fresh start
-  callId: string;
-  transcript: CallLine[];
-  onSend: (text: string) => void;
-  onHangUp: () => void;
-  onRecording?: (on: boolean) => void;
-  // The Friend has hung up; their last line shows briefly before the Call closes
-  ended: boolean;
-  // The player's message is on its way and the Friend hasn't replied yet
-  waiting: boolean;
-};
+// Each new line scrolls itself into view once, as it appears
+const scrollIntoView = (line: HTMLLIElement | null) =>
+  line?.scrollIntoView({ block: "nearest" });
 
-export function CallDialog({
-  open,
-  friend,
-  callId,
-  transcript,
-  onSend,
-  onHangUp,
-  onRecording,
-  ended,
-  waiting,
-}: CallDialogProps) {
+export function CallDialog({ call }: { call: Call }) {
+  const { open, friend, callId, transcript, ended, waiting, messagesLeft } =
+    call;
+
   const [draft, setDraft] = useState("");
   const canType = friend !== "" && !ended;
   // The player can type ahead while the Friend thinks, but not send
   const canSend = canType && !waiting;
 
+  // A lost message goes back in the box, unless the player has typed since
+  const send = async (text: string) => {
+    if (!(await call.send(text))) setDraft((typed) => typed || text);
+  };
+
   return (
-    <Dialog open={open}>
+    <Dialog
+      open={open}
+      onOpenChange={(stillOpen) => stillOpen || call.hangUp()}
+    >
       <DialogContent
-        className="flex flex-col gap-4 border-2 border-sky-500"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 border-2 border-sky-500"
         showCloseButton={false}
+        // Only Escape or Hang up end the Call, not a stray tap outside it
+        onInteractOutside={(event) => event.preventDefault()}
       >
-        <DialogHeader className="flex flex-col items-center gap-2 text-sky-500">
+        <DialogHeader className="flex flex-col items-center gap-2 text-sky-700 dark:text-sky-500">
           <FontAwesomeIcon icon={faPhone} size="3x" shake={!friend} />
           <DialogTitle className="uppercase">
-            {friend || "Ringing..."}
+            {friend || "Ringing…"}
           </DialogTitle>
           <DialogDescription>
             Ask your Friend about the word. They might not be right.
           </DialogDescription>
         </DialogHeader>
         <ol
-          className="flex max-h-80 flex-col gap-2 overflow-y-auto text-sm"
+          className="flex max-h-80 min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm"
           aria-live="polite"
         >
           {transcript.map((line, i) => (
             <li
               key={i}
+              ref={scrollIntoView}
               className={cn(
                 "max-w-4/5 rounded-md px-3 py-2",
                 lineStyle[line.from],
@@ -451,7 +445,10 @@ export function CallDialog({
             </li>
           ))}
         </ol>
-        <p role="status" className="min-h-5 text-sm text-gray-500 italic">
+        <p
+          role="status"
+          className="text-muted-foreground min-h-5 text-sm italic"
+        >
           {waiting && `${friend} is typing…`}
         </p>
         <form
@@ -463,13 +460,14 @@ export function CallDialog({
 
             if (!text || !canSend) return;
 
-            onSend(text);
             setDraft("");
+            void send(text);
           }}
         >
           <input
             aria-label="Message"
-            className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm"
+            placeholder="Ask about the word"
+            className="min-w-0 flex-1 rounded-md border border-gray-500 px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:outline-none sm:text-sm dark:border-gray-400 dark:focus-visible:ring-sky-400"
             maxLength={MAX_MESSAGE_CHARS}
             disabled={!canType}
             value={draft}
@@ -478,17 +476,29 @@ export function CallDialog({
           {callId && !ended && (
             <MicButton
               key={callId}
-              onText={onSend}
-              onListening={onRecording}
+              onText={send}
+              onListening={call.setRecording}
+              onNotice={call.notice}
               disabled={waiting}
             />
           )}
-          <Button type="submit" disabled={!canSend}>
+          <Button type="submit" className="max-sm:h-11" disabled={!canSend}>
             Send
           </Button>
         </form>
+        {canType && (
+          <p className="text-muted-foreground -mt-2 text-xs">
+            {messagesLeft === 1
+              ? "1 message left"
+              : `${messagesLeft} messages left`}
+          </p>
+        )}
         <DialogFooter className="flex flex-row justify-center">
-          <Button variant="destructive" onClick={onHangUp}>
+          <Button
+            variant="destructive"
+            className="max-sm:h-11"
+            onClick={call.hangUp}
+          >
             <FontAwesomeIcon icon={faPhoneSlash} />
             Hang up
           </Button>

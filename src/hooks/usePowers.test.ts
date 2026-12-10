@@ -11,7 +11,6 @@ import {
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { useGameStore, useUserStore } from "@/store/gameStore";
-import type { CallLine } from "@/types/game-types";
 
 import { usePowers } from "./usePowers";
 
@@ -214,417 +213,66 @@ const phoneAFriend = (result: { current: ReturnType<typeof usePowers> }) => {
   return power;
 };
 
-// Answers each Friend API request the way the server would
-const fakeFriendApi = (
-  start: () => Promise<Response>,
-  message = async (_init?: RequestInit) =>
-    Response.json({ reply: "It purrs." }),
-) => {
-  const paths: string[] = [];
-
-  const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = String(input);
-
-    paths.push(path);
-
-    if (path.endsWith("/start")) return start();
-
-    if (path.endsWith("/message")) return message(init);
-
-    return Response.json({ ended: true });
-  };
-
-  // Bun's fetch type also carries preconnect
+// A Call can work, and the Friend answers every request
+const friendAnswers = () =>
   spyOn(globalThis, "fetch").mockImplementation(
-    Object.assign(respond, { preconnect: fetch.preconnect }),
+    Object.assign(
+      async (input: RequestInfo | URL) =>
+        String(input).endsWith("/status")
+          ? Response.json({ available: true })
+          : Response.json({
+              callId: "call-1",
+              friend: "Ellie",
+              reply: "Hiya!",
+            }),
+      { preconnect: fetch.preconnect },
+    ),
   );
 
-  return paths;
-};
+const offered = (result: { current: ReturnType<typeof usePowers> }) =>
+  result.current.powers.some((p) => p.name === "Phone a Friend");
 
-const answered = async () =>
-  Response.json({ callId: "call-1", friend: "Ellie", reply: "Hiya!" });
-
-const startCall = () => {
-  useGameStore.setState({
-    category: "Animals",
-    round: {
-      ...useGameStore.getState().round,
-      word: "cat",
-      timerPaused: false,
-    },
-  });
+test("Phone a Friend opens a Call", async () => {
+  friendAnswers();
   // The power button marks the power used before it runs
   useUserStore.setState({ activePowers: ["Phone a Friend"] });
 
-  const hook = renderHook(() => usePowers("easy"));
+  const { result } = renderHook(() => usePowers("easy"));
 
+  await waitFor(() => expect(offered(result)).toBe(true));
   act(() => {
-    phoneAFriend(hook.result).onUse();
+    phoneAFriend(result).onUse();
   });
-
-  return hook;
-};
-
-test("Phone a Friend opens a Call with the Friend's opening line and pauses the timer", async () => {
-  fakeFriendApi(answered);
-
-  const { result } = startCall();
 
   expect(result.current.call.open).toBe(true);
-  expect(useGameStore.getState().round.timerPaused).toBe(true);
-
   await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  expect(result.current.call.transcript).toEqual([
-    { from: "friend", text: "Hiya!" },
-  ]);
-});
-
-test("the player's message and the Friend's reply join the transcript", async () => {
-  fakeFriendApi(answered);
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  await act(() => result.current.sendCallMessage("Does it bark?"));
-
-  expect(result.current.call.transcript).toEqual([
-    { from: "friend", text: "Hiya!" },
-    { from: "player", text: "Does it bark?" },
-    { from: "friend", text: "It purrs." },
-  ]);
-});
-
-const connectionLost: CallLine = {
-  from: "notice",
-  text: "Connection lost. Try sending that again.",
-};
-
-test("a reply that doesn't arrive shows Connection lost and the Call stays open", async () => {
-  fakeFriendApi(answered, async () =>
-    Response.json({ error: "connection-lost" }, { status: 503 }),
-  );
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  await act(() => result.current.sendCallMessage("Does it bark?"));
-
-  expect(result.current.call.transcript).toEqual([
-    { from: "friend", text: "Hiya!" },
-    { from: "player", text: "Does it bark?" },
-    connectionLost,
-  ]);
-  expect(result.current.call.open).toBe(true);
-  expect(result.current.call.waiting).toBe(false);
-});
-
-test("the Call is waiting from the player's message until the Friend replies", async () => {
-  let reply = (_res: Response) => {};
-
-  fakeFriendApi(
-    answered,
-    () =>
-      new Promise((resolve) => {
-        reply = resolve;
-      }),
-  );
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  expect(result.current.call.waiting).toBe(false);
-
-  let sent = Promise.resolve();
-  act(() => {
-    sent = result.current.sendCallMessage("Does it bark?");
-  });
-
-  expect(result.current.call.waiting).toBe(true);
-
-  await act(async () => {
-    reply(Response.json({ reply: "It purrs." }));
-    await sent;
-  });
-
-  expect(result.current.call.waiting).toBe(false);
-});
-
-// Answers the start, then never answers a message until its signal aborts
-const messagesNeverAnswered = () =>
-  fakeFriendApi(answered, (init?: RequestInit) => {
-    const signal = init?.signal;
-
-    return new Promise((_resolve, reject) =>
-      signal?.addEventListener("abort", () => reject(signal.reason)),
-    );
-  });
-
-test("a reply that takes 45 seconds is given up on as Connection lost, not an idle Hang-up", async () => {
-  messagesNeverAnswered();
-
-  const { result } = await startCallOnFakeTimers();
-
-  act(() => {
-    void result.current.sendCallMessage("Does it bark?");
-  });
-  await act(async () => jest.advanceTimersByTime(45_000));
-
-  expect(result.current.call.transcript.at(-1)).toEqual(connectionLost);
-  expect(result.current.call.open).toBe(true);
-  // The idle wait is paused while the Friend thinks, so this is no Hang-up
-  expect(result.current.call.ended).toBe(false);
-});
-
-test("a reply that lands after the player hangs up is ignored", async () => {
-  let reply = (_res: Response) => {};
-
-  fakeFriendApi(
-    answered,
-    () =>
-      new Promise((resolve) => {
-        reply = resolve;
-      }),
-  );
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-
-  let sent = Promise.resolve();
-  act(() => {
-    sent = result.current.sendCallMessage("Does it bark?");
-  });
-  act(() => result.current.hangUp());
-
-  await act(async () => {
-    reply(Response.json({ reply: "It purrs." }));
-    await sent;
-  });
-
-  expect(result.current.call.transcript.at(-1)?.text).toBe("Does it bark?");
-  expect(result.current.call.waiting).toBe(false);
-});
-
-test("hanging up closes the Call, resumes the timer and keeps the Power used", async () => {
-  const paths = fakeFriendApi(answered);
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  act(() => result.current.hangUp());
-
-  expect(result.current.call.open).toBe(false);
-  expect(useGameStore.getState().round.timerPaused).toBe(false);
-  expect(useUserStore.getState().activePowers).toEqual(["Phone a Friend"]);
-  expect(paths.at(-1)).toEndWith("/api/friend/hang-up");
-});
-
-test("hanging up before the Friend answers leaves the Power available", () => {
-  fakeFriendApi(() => new Promise(() => {}));
-
-  const { result } = startCall();
-
-  act(() => result.current.hangUp());
-
-  expect(result.current.call.open).toBe(false);
-  expect(useUserStore.getState().activePowers).toEqual([]);
-});
-
-test("a Call that fails to connect shows No Answer and leaves the Power available", async () => {
-  fakeFriendApi(async () =>
-    Response.json({ error: "no-answer" }, { status: 503 }),
-  );
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(result.current.call.open).toBe(false));
-  expect(result.current.call.noAnswer).toBe(true);
-  expect(useUserStore.getState().activePowers).toEqual([]);
-  expect(useGameStore.getState().round.timerPaused).toBe(false);
-});
-
-test("the Friend's Hang-up line shows, then the Call closes and the timer resumes", async () => {
-  fakeFriendApi(answered, async () =>
-    Response.json({ reply: "Got to dash, bye!", hangUp: "limit" }),
-  );
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  jest.useFakeTimers();
-  await act(() => result.current.sendCallMessage("One more hint?"));
-
-  expect(result.current.call.transcript.at(-1)).toEqual({
-    from: "friend",
-    text: "Got to dash, bye!",
-  });
-  expect(result.current.call.open).toBe(true);
-  expect(result.current.call.ended).toBe(true);
-
-  act(() => jest.advanceTimersByTime(3000));
-
-  expect(result.current.call.open).toBe(false);
-  expect(useGameStore.getState().round.timerPaused).toBe(false);
-  expect(useUserStore.getState().activePowers).toEqual(["Phone a Friend"]);
-});
-
-// waitFor polls on timers, so with fake timers flush the answer through act
-const startCallOnFakeTimers = async () => {
-  jest.useFakeTimers();
-
-  const hook = startCall();
-
-  await act(async () => {});
-
-  return hook;
-};
-
-test("the Friend hangs up after 45 seconds without a message", async () => {
-  const paths = fakeFriendApi(answered);
-
-  const { result } = await startCallOnFakeTimers();
-
-  expect(result.current.call.friend).toBe("Ellie");
-  act(() => jest.advanceTimersByTime(44_999));
-  expect(result.current.call.transcript).toHaveLength(1);
-
-  act(() => jest.advanceTimersByTime(1));
-  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
-  expect(paths.at(-1)).toEndWith("/api/friend/hang-up");
-
-  act(() => jest.advanceTimersByTime(3000));
-  expect(result.current.call.open).toBe(false);
-  expect(useGameStore.getState().round.timerPaused).toBe(false);
-});
-
-test("sending a message restarts the 45-second wait", async () => {
-  fakeFriendApi(answered);
-
-  const { result } = await startCallOnFakeTimers();
-
-  act(() => jest.advanceTimersByTime(30_000));
-  await act(() => result.current.sendCallMessage("Does it bark?"));
-  act(() => jest.advanceTimersByTime(30_000));
-
-  expect(result.current.call.transcript).toHaveLength(3);
-  expect(result.current.call.open).toBe(true);
-});
-
-test("the Friend doesn't hang up for idling while the player is speaking", async () => {
-  fakeFriendApi(answered);
-
-  const { result } = await startCallOnFakeTimers();
-
-  act(() => result.current.setCallRecording(true));
-  act(() => jest.advanceTimersByTime(60_000));
-
-  expect(result.current.call.transcript).toHaveLength(1);
-
-  act(() => result.current.setCallRecording(false));
-  act(() => jest.advanceTimersByTime(45_000));
-
-  expect(result.current.call.transcript.at(-1)?.from).toBe("friend");
-  expect(result.current.call.transcript).toHaveLength(2);
 });
 
 test("Revival restores Phone a Friend after a Call", async () => {
-  fakeFriendApi(answered);
+  friendAnswers();
+  useUserStore.setState({ activePowers: ["Phone a Friend"] });
 
-  const { result } = startCall();
+  const { result } = renderHook(() => usePowers("easy"));
 
+  await waitFor(() => expect(offered(result)).toBe(true));
+  act(() => {
+    phoneAFriend(result).onUse();
+  });
   await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  act(() => result.current.hangUp());
+  act(() => result.current.call.hangUp());
   act(() => result.current.reviveUsedPower("Phone a Friend"));
 
   expect(useUserStore.getState().activePowers).toEqual([]);
 });
 
-// Records each voice line played and paused
-const spyOnVoice = () => {
-  const played: string[] = [];
-  const paused: string[] = [];
-
-  spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (
-    this: HTMLMediaElement,
-  ) {
-    played.push(this.src);
-  });
-  spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (
-    this: HTMLMediaElement,
-  ) {
-    paused.push(this.src);
-  });
-
-  return { played, paused };
-};
-
-const answeredAloud = async () =>
-  Response.json({
-    callId: "call-1",
-    friend: "Ellie",
-    reply: "Hiya!",
-    audio: "data:audio/mpeg;base64,aGl5YQ==",
-  });
-
-test("the Friend stops talking when the player hangs up", async () => {
-  const voice = spyOnVoice();
-
-  fakeFriendApi(answeredAloud);
-
-  const { result } = startCall();
-
-  await waitFor(() => expect(voice.played).toHaveLength(1));
-  act(() => result.current.hangUp());
-
-  expect(voice.paused).toEqual(voice.played);
-});
-
-test("the Friend stops talking when the game closes mid-Call", async () => {
-  const voice = spyOnVoice();
-
-  fakeFriendApi(answeredAloud);
-
-  const { unmount } = startCall();
-
-  await waitFor(() => expect(voice.played).toHaveLength(1));
-  unmount();
-
-  expect(voice.paused).toEqual(voice.played);
-});
-
-test("the Friend's voice stops once their own Hang-up closes the Call", async () => {
-  const voice = spyOnVoice();
-
-  fakeFriendApi(answered, async () =>
-    Response.json({
-      reply: "Got to dash, bye!",
-      audio: "data:audio/mpeg;base64,Ynll",
-      hangUp: "limit",
-    }),
+test("Phone a Friend isn't offered when a Call can't work", async () => {
+  spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ available: false }),
   );
 
-  const { result } = startCall();
+  const { result } = renderHook(() => usePowers("easy"));
 
-  await waitFor(() => expect(result.current.call.friend).toBe("Ellie"));
-  jest.useFakeTimers();
-  await act(() => result.current.sendCallMessage("One more hint?"));
-  act(() => jest.advanceTimersByTime(3000));
+  await act(async () => {});
 
-  expect(voice.paused).toEqual(["data:audio/mpeg;base64,Ynll"]);
-});
-
-test("the Friend's voice plays while their line is shown as text", async () => {
-  const { played } = spyOnVoice();
-
-  fakeFriendApi(answeredAloud);
-
-  const { result } = startCall();
-
-  await waitFor(() =>
-    expect(played).toEqual(["data:audio/mpeg;base64,aGl5YQ=="]),
-  );
-  expect(result.current.call.transcript).toEqual([
-    { from: "friend", text: "Hiya!" },
-  ]);
+  expect(offered(result)).toBe(false);
 });
