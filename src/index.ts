@@ -1,3 +1,7 @@
+// First import: patches console and Response for redaction and leak detection.
+// Under `varlock run` it reuses the injected env rather than resolving again.
+import "varlock/auto-load";
+
 import { RedisClient, serve } from "bun";
 
 import { fishAsr } from "./api/fishAsr";
