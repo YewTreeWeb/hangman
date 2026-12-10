@@ -7,6 +7,7 @@ import {
   friendHandler,
   type Judgement,
   memoryCallStore,
+  thresholdFrom,
   trustProxyFrom,
   type TtsClient,
   voices,
@@ -1031,3 +1032,21 @@ test.each([
 ])("TRUST_PROXY=%p trusts the proxy: %p", (value, trusted) => {
   expect(trustProxyFrom(value)).toBe(trusted);
 });
+
+test.each([
+  [undefined, 0.7],
+  ["", 0.7],
+  [" ", 0.7],
+  ["0", 0],
+  ["0.85", 0.85],
+  ["1", 1],
+])("a Kev threshold of %p is read as %p", (value, threshold) => {
+  expect(thresholdFrom(value)).toBe(threshold);
+});
+
+test.each(["high", "1.5", "-0.1", "NaN"])(
+  "a Kev threshold of %p is refused rather than guessed at",
+  (value) => {
+    expect(() => thresholdFrom(value)).toThrow("between 0 and 1");
+  },
+);

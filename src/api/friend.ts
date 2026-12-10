@@ -478,6 +478,22 @@ export const friendHandler = ({
 export const trustProxyFrom = (value = "") =>
   ["1", "true"].includes(value.trim().toLowerCase());
 
+// Kev scores above this count as rude or a jailbreak, unless the env overrides it
+const defaultThreshold = 0.7;
+
+// Empty uses the default; 0 is a real setting, and anything that isn't a
+// probability stops the server rather than being guessed at
+export const thresholdFrom = (value = "") => {
+  if (!value.trim()) return defaultThreshold;
+
+  const threshold = Number(value);
+
+  if (!(threshold >= 0 && threshold <= 1))
+    throw new Error(`Kev threshold "${value}" must be between 0 and 1`);
+
+  return threshold;
+};
+
 // Missing server/IP shares one "unknown" bucket. Only Cloudflare's own header
 // counts: X-Forwarded-For's left-most entry is whatever the client sent.
 const clientIp = (req: Request, server?: ClientAddress, trustProxy = false) => {
