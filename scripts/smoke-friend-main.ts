@@ -79,7 +79,6 @@ export const main = async (
   };
 
   let callId = "";
-  let audio = "";
 
   const steps: [string, () => Promise<string>][] = [
     [
@@ -136,9 +135,11 @@ export const main = async (
         });
 
         if (!start.audio)
-          throw new Error(`no audio, TTS failed: "${start.reply}"`);
+          throw new Error(
+            `no audio, TTS failed (reason in the server log): "${start.reply}"`,
+          );
 
-        ({ callId, audio } = start);
+        ({ callId } = start);
 
         return `${start.friend}: ${start.reply}`;
       },
@@ -168,32 +169,12 @@ export const main = async (
 
         if (hangUp) throw new Error(`Friend hung up (${hangUp}): "${reply}"`);
 
-        if (!replyAudio) throw new Error(`no audio, TTS failed: "${reply}"`);
+        if (!replyAudio)
+          throw new Error(
+            `no audio, TTS failed (reason in the server log): "${reply}"`,
+          );
 
         return reply;
-      },
-    ],
-    [
-      "Transcribe a sample clip",
-      async () => {
-        // The opening line's mp3 doubles as the sample clip
-        const form = new FormData();
-
-        form.append("callId", callId);
-        form.append("audio", await (await fetch(audio)).blob(), "sample.mp3");
-
-        const res = await fetch(`${server}/api/friend/transcribe`, {
-          method: "POST",
-          body: form,
-        });
-
-        await expectOk(res, "transcribe");
-
-        const { text }: { text: string } = await res.json();
-
-        if (!text.trim()) throw new Error("empty transcript");
-
-        return text;
       },
     ],
     [

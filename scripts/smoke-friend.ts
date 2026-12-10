@@ -1,8 +1,8 @@
 /**
  * Phone a Friend smoke test: one real Call against the real services
- * (Kev and Ollama on Rindr through the tunnel, Fish Audio TTS and ASR, Redis).
- * Not part of `bun test`, and it spends Fish Audio credits and one of the
- * five Calls per IP per hour.
+ * (Kev and Ollama on Rindr through the tunnel, Fish Audio TTS, Redis).
+ * Not part of `bun test`, and it uses some of Fish Audio's fair-use TTS
+ * allowance and one of the five Calls per IP per hour.
  *
  *   bun run dev          # in one terminal
  *   bun run smoke:friend # in another, from the same directory

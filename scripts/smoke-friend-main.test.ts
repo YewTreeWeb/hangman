@@ -81,7 +81,7 @@ const fakeWorld = () => {
 
         return Response.json({
           callId: "c1",
-          audio: "http://app.example/opening.mp3",
+          audio: "data:audio/mpeg;base64,",
           friend: "Gran",
           reply: "Hello, dear",
         });
@@ -91,11 +91,6 @@ const fakeWorld = () => {
       "http://app.example/api/friend/message",
       () =>
         Response.json({ reply: "It purrs", audio: "data:audio/mpeg;base64," }),
-    ],
-    ["http://app.example/opening.mp3", () => new Response("mp3")],
-    [
-      "http://app.example/api/friend/transcribe",
-      () => Response.json({ text: "Is it a cat?" }),
     ],
     [
       "http://app.example/api/friend/hang-up",
@@ -126,7 +121,6 @@ const passLines = [
   "PASS Start a Call (reply with audio): Gran: Hello, dear",
   "PASS Call stored in Redis: call:<token> present",
   "PASS Send a message (reply with audio): It purrs",
-  "PASS Transcribe a sample clip: Is it a cat?",
   "PASS Hang up: Call deleted",
 ];
 
@@ -228,7 +222,7 @@ const failures: [string, number, (world: World) => void, string][] = [
         Response.json({ callId: "c1", audio: "", reply: "Hello, dear" }),
       );
     },
-    'no audio, TTS failed: "Hello, dear"',
+    'no audio, TTS failed (reason in the server log): "Hello, dear"',
   ],
   [
     "Call stored in Redis",
@@ -256,7 +250,7 @@ const failures: [string, number, (world: World) => void, string][] = [
         Response.json({ reply: "It purrs" }),
       );
     },
-    'no audio, TTS failed: "It purrs"',
+    'no audio, TTS failed (reason in the server log): "It purrs"',
   ],
   [
     "Hang up",

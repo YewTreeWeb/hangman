@@ -56,8 +56,6 @@ export type CallStore = {
   // Writes only while the Call still exists, so a reply that lands after a
   // Hang-up can't bring the Call back
   update: (callId: string, call: CallRecord) => Promise<void>;
-  // Moves lastActivity on without rewriting the rest of the Call
-  touch: (callId: string, at: number) => Promise<void>;
   delete: (callId: string) => Promise<void>;
   // Counts one more hit on key and returns the count in this window
   hit: (key: string, windowMs: number) => Promise<number>;
@@ -70,14 +68,9 @@ type ClientAddress = {
   requestIP: (req: Request) => { address: string } | null;
 };
 
-export type AsrClient = {
-  transcribe: (audio: Blob) => Promise<string>;
-};
-
 export type FriendDeps = {
   chat: ChatClient;
   tts: TtsClient;
-  asr: AsrClient;
   store: CallStore;
   now: () => number;
   random: () => number;
@@ -96,7 +89,7 @@ export type FriendDeps = {
 // How long a Call token, and its stored Call, lasts
 export const CALL_TTL_MS = 10 * 60_000;
 
-// Calls each IP may start per hour; protects the Fish Audio credits
+// Calls each IP may start per hour; keeps within Fish Audio's fair-use limits
 const CALLS_PER_IP = 5;
 
 const RATE_WINDOW_MS = 60 * 60_000;
@@ -127,11 +120,6 @@ export const memoryCallStore = (now: () => number = Date.now): CallStore => {
     },
     update: async (callId, call) => {
       if (calls.has(callId)) calls.set(callId, call);
-    },
-    touch: async (callId, at) => {
-      const call = calls.get(callId);
-
-      if (call) calls.set(callId, { ...call, lastActivity: at });
     },
     delete: async (callId) => {
       calls.delete(callId);
@@ -237,16 +225,12 @@ const badRequest = () =>
 
 const notFound = () => Response.json({ error: "not-found" }, { status: 404 });
 
-// About a minute of browser speech; keeps a forged upload off the Fish bill
-const MAX_AUDIO_BYTES = 1_048_576;
-
 // The models (or anything else) failed before the Friend picked up
 const noAnswer = () => Response.json({ error: "no-answer" }, { status: 503 });
 
 export const friendHandler = ({
   chat,
   tts,
-  asr,
   store,
   now,
   random,
@@ -291,7 +275,11 @@ export const friendHandler = ({
         (mp3) =>
           `data:audio/mpeg;base64,${Buffer.from(mp3).toString("base64")}`,
       )
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        console.error("TTS failed, replying in text:", error.message);
+
+        return undefined;
+      });
 
     return { reply, audio };
   };
@@ -433,31 +421,6 @@ export const friendHandler = ({
     return messageCount >= MESSAGE_LIMIT ? "limit" : undefined;
   };
 
-  // Any ASR failure answers 503 so the client switches to Web Speech
-  const transcribe = async (req: Request) => {
-    const form = await req.formData().catch(() => null);
-    const callId = String(form?.get("callId") ?? "");
-    const audio = form?.get("audio");
-
-    if (!callId || !(audio instanceof Blob)) return badRequest();
-
-    if (audio.size > MAX_AUDIO_BYTES)
-      return Response.json({ error: "too-large" }, { status: 413 });
-
-    const call = await findCall(callId);
-
-    if (!call) return notFound();
-
-    await store.touch(callId, now());
-
-    const text = await asr.transcribe(audio).catch(() => null);
-
-    if (text === null)
-      return Response.json({ error: "asr-failed" }, { status: 503 });
-
-    return Response.json({ text });
-  };
-
   const hangUp = async (req: Request) => {
     const input = await readFields(req, ["callId"]);
 
@@ -477,7 +440,6 @@ export const friendHandler = ({
         start(req, server).catch(noAnswer),
     },
     "/api/friend/message": { POST: message },
-    "/api/friend/transcribe": { POST: transcribe },
     "/api/friend/hang-up": { POST: hangUp },
   };
 };
