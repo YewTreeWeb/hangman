@@ -2,7 +2,7 @@
 
 Phone a Friend needs two different things from AI: judgements about each player message (is it rude, is it a jailbreak attempt, what is the player asking for), and natural replies spoken in character. Kev is a decision model. It returns typed answers with probabilities, but it cannot write replies. So Kev makes the judgements, and a small local chat model (Ollama) writes the Friend's lines from Kev's answers and the Call state. Fish Audio's cloud API handles voice (TTS) and speech input (ASR). Browser Web Speech is the fallback for speech input, and the Call carries on as text only if TTS fails.
 
-Both models run on Rindr, an always-on M2 Pro Mac mini (MLX for Kev, Metal for Ollama). The app will be deployed on Vercel, where functions cannot host GPU models, so Rindr is exposed to Vercel through Cloudflare Tunnel under `teamteaguehomelab.uk` (`kev.` and `llm.` hostnames), and Cloudflare Access service tokens block every request that lacks them. Call state and per-IP rate limits live in Upstash Redis, because Vercel functions are stateless and the Message Limit must be enforced on the server to protect Fish Audio credits.
+Both models run on Rindr, an always-on M2 Pro Mac mini (MLX for Kev, Metal for Ollama). The app will be deployed on Vercel, where functions cannot host GPU models, so Rindr is exposed to Vercel through Cloudflare Tunnel under `teamteaguehomelab.uk` (`kev.` and `ollama.` hostnames), and Cloudflare Access service tokens block every request that lacks them. Kev is additionally protected by its own bearer key (`KEV_API_KEY`). Call state and per-IP rate limits live in Upstash Redis, because Vercel functions are stateless and the Message Limit must be enforced on the server to protect Fish Audio credits.
 
 ## Considered options
 
