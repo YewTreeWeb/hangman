@@ -782,6 +782,34 @@ test("Kev requests carry the Cloudflare Access service token", async () => {
   expect(requests).toHaveLength(2);
 });
 
+test("Kev requests carry Kev's API key alongside the service token", async () => {
+  const requests = fakeKevServer();
+  const kev = kevClient("http://kev.test", access, "kev-key");
+
+  await kev.ping();
+  await kev.judge("Hi");
+
+  for (const req of requests) {
+    expect(req.headers.get("Authorization")).toBe("Bearer kev-key");
+    expect(req.headers.get("CF-Access-Client-Id")).toBe("id.access");
+  }
+
+  expect(requests).toHaveLength(2);
+});
+
+test("Kev requests send no Authorization header without an API key", async () => {
+  const requests = fakeKevServer();
+  const kev = kevClient("http://kev.test", access, "");
+
+  await kev.ping();
+  await kev.judge("Hi");
+
+  for (const req of requests)
+    expect(req.headers.has("Authorization")).toBe(false);
+
+  expect(requests).toHaveLength(2);
+});
+
 test("Ollama requests carry the Cloudflare Access service token", async () => {
   const requests: Request[] = [];
 

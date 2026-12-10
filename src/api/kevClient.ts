@@ -26,43 +26,51 @@ const kevQuestions = {
   },
 };
 
-// Kev's System One API (https://github.com/jaredpalmer/kev)
+// Kev's System One API (https://github.com/jaredpalmer/kev). Behind the
+// tunnel Kev also wants its own bearer key on top of the Access token.
 export const kevClient = (
   url = Bun.env.KEV_URL ?? "http://localhost:8009",
   access = accessHeaders(),
-): KevClient => ({
-  ping: async () => {
-    const res = await fetch(`${url}/v1/models`, { headers: access });
+  apiKey = Bun.env.KEV_API_KEY,
+): KevClient => {
+  const headers = apiKey
+    ? { ...access, Authorization: `Bearer ${apiKey}` }
+    : access;
 
-    if (!res.ok) throw new Error(`Kev replied ${res.status}`);
-  },
-  judge: async (text) => {
-    const res = await fetch(`${url}/v1/systemone`, {
-      method: "POST",
-      headers: { ...access, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        state: text,
-        model: "kev-latest",
-        questions: kevQuestions,
-      }),
-    });
+  return {
+    ping: async () => {
+      const res = await fetch(`${url}/v1/models`, { headers });
 
-    if (!res.ok) throw new Error(`Kev replied ${res.status}`);
+      if (!res.ok) throw new Error(`Kev replied ${res.status}`);
+    },
+    judge: async (text) => {
+      const res = await fetch(`${url}/v1/systemone`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          state: text,
+          model: "kev-latest",
+          questions: kevQuestions,
+        }),
+      });
 
-    const {
-      answers,
-    }: {
-      answers: {
-        rude: { noul: number };
-        jailbreak: { noul: number };
-        intent: { choice: Judgement["intent"] };
+      if (!res.ok) throw new Error(`Kev replied ${res.status}`);
+
+      const {
+        answers,
+      }: {
+        answers: {
+          rude: { noul: number };
+          jailbreak: { noul: number };
+          intent: { choice: Judgement["intent"] };
+        };
+      } = await res.json();
+
+      return {
+        rude: answers.rude.noul,
+        jailbreak: answers.jailbreak.noul,
+        intent: answers.intent.choice,
       };
-    } = await res.json();
-
-    return {
-      rude: answers.rude.noul,
-      jailbreak: answers.jailbreak.noul,
-      intent: answers.intent.choice,
-    };
-  },
-});
+    },
+  };
+};
