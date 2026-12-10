@@ -460,6 +460,7 @@ export function CallDialog({ call }: { call: Call }) {
               key={callId}
               onText={send}
               onListening={call.setRecording}
+              onNotice={call.notice}
               disabled={waiting}
             />
           )}

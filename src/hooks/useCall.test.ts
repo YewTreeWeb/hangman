@@ -483,3 +483,17 @@ test("a Call the server no longer knows about ignores the mic's activity", async
 
   expect(result.current.open).toBe(true);
 });
+
+test("a notice from the game joins the transcript", async () => {
+  fakeFriendApi(answered);
+
+  const { result } = startCall();
+
+  await waitFor(() => expect(result.current.friend).toBe("Ellie"));
+  act(() => result.current.notice("Didn't catch that."));
+
+  expect(result.current.transcript.at(-1)).toEqual({
+    from: "notice",
+    text: "Didn't catch that.",
+  });
+});

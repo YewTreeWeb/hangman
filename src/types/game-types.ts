@@ -39,6 +39,8 @@ export type Call = {
   send: (text: string) => Promise<boolean>;
   hangUp: () => void;
   setRecording: (on: boolean) => void;
+  // Tells the player something about the Call, such as why speech wasn't sent
+  notice: (text: string) => void;
 };
 
 export type Shields = { shield: boolean; superShield: boolean };

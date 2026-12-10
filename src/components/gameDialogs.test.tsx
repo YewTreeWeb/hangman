@@ -260,6 +260,7 @@ describe("call dialog", () => {
           },
           hangUp: () => hungUp.push(true),
           setRecording: () => {},
+          notice: () => {},
           ended: false,
           waiting: false,
           ...overrides,

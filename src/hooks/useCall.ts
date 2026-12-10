@@ -174,6 +174,7 @@ export function useCall(difficulty: LevelKey) {
     send: (text: string) => message.send(callId, text),
     hangUp,
     setRecording: record,
+    notice: (text: string) => say({ from: "notice", text }),
   };
 }
 
