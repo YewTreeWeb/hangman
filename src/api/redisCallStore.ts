@@ -10,8 +10,11 @@ type Redis = {
   ) => Promise<string | null>;
   del: (key: string) => Promise<number>;
   incr: (key: string) => Promise<number>;
-  decr: (key: string) => Promise<number>;
-  pexpire: (key: string, ms: number) => Promise<number>;
+  eval: (
+    script: string,
+    keys: number,
+    ...keysAndArgs: string[]
+  ) => Promise<number>;
 };
 
 // Call records and per-IP counters in Redis (Upstash in production), so the
@@ -38,16 +41,21 @@ export const redisCallStore = (redis: Redis): CallStore => ({
   delete: async (callId) => {
     await redis.del(`call:${callId}`);
   },
-  // ponytail: fixed window; a crash between incr and pexpire leaves a counter
-  // with no TTL. Use a Lua script or SET NX PX first if that ever bites.
+  // Fixed window: the counter is created with its TTL, and INCR keeps it
   hit: async (key, windowMs) => {
-    const count = await redis.incr(key);
+    await redis.set(key, "0", "PX", String(windowMs), "NX");
 
-    if (count === 1) await redis.pexpire(key, windowMs);
-
-    return count;
+    return redis.incr(key);
   },
+  // A bare DECR on a counter whose window has ended would create one at -1
+  // with no TTL, so this only decrements a counter that still exists
   release: async (key) => {
-    await redis.decr(key);
+    await redis.eval(releaseScript, 1, key);
   },
 });
+
+const releaseScript = `
+if redis.call("EXISTS", KEYS[1]) == 1 then
+  return redis.call("DECR", KEYS[1])
+end
+return 0`;
