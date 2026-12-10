@@ -8,11 +8,14 @@ import {
 
 import { useAutoClose } from "@/hooks/useRoundTimers";
 import {
+  FRIEND_STATUS_PATH,
   FRIEND_TIMEOUT_MS,
   IDLE_LINE,
   IDLE_MS,
+  MESSAGE_LIMIT,
   type MessageReply,
   type StartReply,
+  type StatusReply,
 } from "@/lib/friendApi";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { CallLine, LevelKey } from "@/types/game-types";
@@ -193,9 +196,6 @@ function useNoAnswer() {
   };
 }
 
-// The server's Message Limit; at the last one the Friend hangs up
-const MESSAGE_LIMIT = 10;
-
 // Shown when a reply fails or times out; the Call stays open so they can retry
 const CONNECTION_LOST: CallLine = {
   from: "notice",
@@ -263,17 +263,14 @@ function useCallMessage(
   };
 }
 
-// 200 from GET /api/friend/status (kept here until friendApi.ts has it)
-type FriendStatus = { available: boolean };
-
 const checkFriend = async () => {
-  const res = await fetch("/api/friend/status", {
+  const res = await fetch(FRIEND_STATUS_PATH, {
     signal: AbortSignal.timeout(FRIEND_TIMEOUT_MS),
   });
 
   if (!res.ok) return false;
 
-  const status: FriendStatus = await res.json();
+  const status: StatusReply = await res.json();
 
   return status.available === true;
 };
