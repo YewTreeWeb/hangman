@@ -92,7 +92,7 @@ type MicButtonProps = {
   onText: (text: string) => void;
   // Told when listening starts and stops, so the Call doesn't go idle meanwhile
   onListening?: (on: boolean) => void;
-  // While the Friend is thinking, so the player can't stack messages
+  // While the Friend is typing, so the player can't stack messages
   disabled?: boolean;
 };
 

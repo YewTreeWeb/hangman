@@ -359,7 +359,7 @@ describe("call dialog", () => {
     renderCall("Ellie", false, true);
     Reflect.deleteProperty(window, "SpeechRecognition");
 
-    expect(screen.getByRole("status").textContent).toBe("Ellie is thinking…");
+    expect(screen.getByRole("status").textContent).toBe("Ellie is typing…");
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled,
     ).toBe(true);

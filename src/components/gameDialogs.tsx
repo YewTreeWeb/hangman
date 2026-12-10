@@ -452,7 +452,7 @@ export function CallDialog({
           ))}
         </ol>
         <p role="status" className="min-h-5 text-sm text-gray-500 italic">
-          {waiting && `${friend} is thinking…`}
+          {waiting && `${friend} is typing…`}
         </p>
         <form
           className="flex gap-2"
