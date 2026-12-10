@@ -221,6 +221,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **call**: say the Friend is typing while a reply is on its way ([`dd4e31e`](https://github.com/YewTreeWeb/hangman/commit/dd4e31efb06589d4fa81e1a95775724d3bba6325)) by Mathew Teague
 - **game**: stop the game keyboard guessing letters typed into text boxes ([`638d9b1`](https://github.com/YewTreeWeb/hangman/commit/638d9b11712415495a27e17a73a16e6d693efff7)) by Mathew Teague
 
   The document-level keypress handler in useGuess guessed every letter key
