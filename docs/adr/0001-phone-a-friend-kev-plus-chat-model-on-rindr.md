@@ -15,4 +15,5 @@ Both models run on Rindr, an always-on M2 Pro Mac mini (MLX for Kev, Metal for O
 
 - If Rindr or the tunnel is down, every Call gets No Answer (the Power is not used up). The rest of the game is unaffected.
 - Kev and the chat model are separate network services, so a player message costs two model round trips.
+- Every model call has a timeout, so a stalled service can't leave the player waiting: Kev 10 s, the chat model 20 s (it may first have to load the model) and Fish TTS 8 s. A slow voice falls back to text only. A slow Kev or chat model is No Answer when starting a Call. Mid-Call, a slow chat model is Connection lost, while a slow Kev fails open as any Kev outage does. The browser waits 45 s, longer than the server's slowest path, so the server answers first whenever it can.
 - If the Upstash free allowance runs out, Phone a Friend gives No Answer for the rest of the month. Nothing is charged.

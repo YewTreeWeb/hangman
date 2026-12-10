@@ -27,6 +27,9 @@ The most messages the player can send in one Call: 10.
 **No Answer**
 A Call that could not connect. The Power is not used up.
 
+**Connection lost**
+A message the Friend never replied to, because the reply failed or took too long. The Call stays open, the message does not count towards the Message Limit, and the player can send it again.
+
 ## Development
 
 **Proper fix**
