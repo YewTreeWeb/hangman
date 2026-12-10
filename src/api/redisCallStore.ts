@@ -21,6 +21,8 @@ type Redis = {
 // Where a Call's record lives; the smoke test looks for it too
 export const callKey = (callId: string) => `call:${callId}`;
 
+const activeKey = (callId: string) => `active:${callId}`;
+
 // Call records and per-IP counters in Redis (Upstash in production), so the
 // Message Limit and rate limit hold across stateless server instances.
 // touch() writes lastActivity to its own active: key, so it never overwrites
@@ -32,7 +34,7 @@ export const redisCallStore = (redis: Redis): CallStore => ({
   get: async (callId) => {
     const [json, active] = await Promise.all([
       redis.get(callKey(callId)),
-      redis.get(`active:${callId}`),
+      redis.get(activeKey(callId)),
     ]);
 
     if (!json) return undefined;
@@ -58,10 +60,10 @@ export const redisCallStore = (redis: Redis): CallStore => ({
     await redis.set(callKey(callId), JSON.stringify(call), "XX", "KEEPTTL");
   },
   touch: async (callId, at) => {
-    await redis.set(`active:${callId}`, String(at), "PX", String(CALL_TTL_MS));
+    await redis.set(activeKey(callId), String(at), "PX", String(CALL_TTL_MS));
   },
   delete: async (callId) => {
-    await redis.del(callKey(callId), `active:${callId}`);
+    await redis.del(callKey(callId), activeKey(callId));
   },
   // Fixed window: the counter is created with its TTL, and INCR keeps it
   hit: async (key, windowMs) => {
