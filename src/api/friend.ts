@@ -5,6 +5,7 @@ import {
   IDLE_LINE,
   IDLE_MS,
   MAX_MESSAGE_CHARS,
+  MESSAGE_LIMIT,
   type MessageReply,
   type StartReply,
   type StatusReply,
@@ -52,8 +53,6 @@ export type KevClient = {
   ping: () => Promise<void>;
   judge: (text: string) => Promise<Judgement>;
 };
-
-const MESSAGE_LIMIT = 10;
 
 export type CallStore = {
   // Throws when the store can't be reached

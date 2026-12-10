@@ -11,6 +11,10 @@ export const IDLE_MS = 45_000;
 // gives up and answers first whenever it can.
 export const FRIEND_TIMEOUT_MS = 45_000;
 
+// The most messages the player can send in one Call; at the last one the
+// Friend hangs up
+export const MESSAGE_LIMIT = 10;
+
 // Keeps prompts small and cheap; the Call input has the same maxLength
 export const MAX_MESSAGE_CHARS = 200;
 
