@@ -27,6 +27,7 @@ beforeEach(() => {
       hint: "Purrs",
       guessedLetters: [],
       status: "in-progress",
+      timeLeft: null,
     },
   });
   useUserStore.setState({ score: 0, streak: 0, lives: 3, activePowers: [] });
@@ -131,4 +132,21 @@ test("Phone a Friend that can't connect shows No Answer without flashing the Cal
 
   expect(screen.getByText("No Answer")).toBeDefined();
   expect(rang).toBe(false);
+});
+
+test("running out of time loses the round and a life", () => {
+  jest.useFakeTimers();
+  useGameStore.setState((s) => ({ round: { ...s.round, timeLeft: 2 } }));
+
+  render(
+    <TooltipProvider>
+      <GamePage difficulty="medium" />
+    </TooltipProvider>,
+  );
+
+  act(() => jest.advanceTimersByTime(2000));
+
+  expect(useGameStore.getState().round.status).toBe("lost");
+  expect(useUserStore.getState().lives).toBe(2);
+  jest.useRealTimers();
 });
