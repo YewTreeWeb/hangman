@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "95dde57aa8ff0f7844faf8538b4d73fc1607a94e",
-  "generatedAt": "2026-12-10T21:26:35.036Z",
+  "gitCommitHash": "59d30769c3c8185f745bbc89c47902a02c6cb714",
+  "generatedAt": "2026-12-15T12:57:18.921Z",
   "files": {
     ".cz.toml": {
       "filePath": ".cz.toml",
@@ -273,12 +273,12 @@
     },
     "package.json": {
       "filePath": "package.json",
-      "contentHash": "322193a313aaf2129536761c476be0a1916b0b25a66badd0b70e7904ceef3317",
+      "contentHash": "0590b9d52000bbd0053ad1d0efb39e826cd4cf46cb7f05ead9a39ba85b84e5cd",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 72,
+      "totalLines": 74,
       "hasStructuralAnalysis": false
     },
     "scripts/smoke-friend-main.test.ts": {
@@ -937,13 +937,13 @@
     },
     "src/components/HangmanDrawing.tsx": {
       "filePath": "src/components/HangmanDrawing.tsx",
-      "contentHash": "fee2447ebc5a7006c2266e705df273a9bbfbab1320088657bc3e9a6be67fdfe6",
+      "contentHash": "3206c268a60682d16b591add71d04cafa6abdb2cb18c5a09fd51c6faa24ae743",
       "functions": [
         {
           "name": "HangmanDrawing",
           "params": ["{ wrongGuesses, difficulty }"],
           "exported": true,
-          "lineCount": 94
+          "lineCount": 108
         }
       ],
       "classes": [],
@@ -954,7 +954,7 @@
         }
       ],
       "exports": ["HangmanDrawing"],
-      "totalLines": 102,
+      "totalLines": 116,
       "hasStructuralAnalysis": true
     },
     "src/components/difficultyLevel.test.tsx": {
@@ -1181,7 +1181,7 @@
     },
     "src/components/gameBoard.tsx": {
       "filePath": "src/components/gameBoard.tsx",
-      "contentHash": "37b61bc5506b11f89c19884215030669f8b041797d603d2c613d28cede0bc179",
+      "contentHash": "7ee37c7ecfa1d3522068ba011de11b23cd78f7d436e761979d2e256f3cc61180",
       "functions": [
         {
           "name": "heartColour",
@@ -1192,10 +1192,10 @@
         {
           "name": "Stats",
           "params": [
-            "{\n  score,\n  streak,\n  lives,\n  shield,\n  extraLife,\n  poisoned,\n}"
+            "{\n  score,\n  streak,\n  lives,\n  shield,\n  extraLife,\n  poisoned,\n  timeLeft = null,\n}"
           ],
           "exported": true,
-          "lineCount": 49
+          "lineCount": 64
         },
         {
           "name": "WordDisplay",
@@ -1252,7 +1252,7 @@
         }
       ],
       "exports": ["Stats", "WordDisplay", "Keyboard", "PowerBar"],
-      "totalLines": 214,
+      "totalLines": 231,
       "hasStructuralAnalysis": true
     },
     "src/components/gameDialogs.test.tsx": {
@@ -2558,7 +2558,7 @@
     },
     "src/hooks/useGuess.ts": {
       "filePath": "src/hooks/useGuess.ts",
-      "contentHash": "4cabd7b5a13810f7712f070ab4d20522ad6dbc94dade4aa6f0c52e2ac19a69fb",
+      "contentHash": "41c9adc0e7a91733c341f1f8c8ef979596fcfad6c89adf1061caf9d31428d650",
       "functions": [
         {
           "name": "isTyping",
@@ -2570,7 +2570,7 @@
           "name": "useGuess",
           "params": ["difficulty", "zapped", "shields"],
           "exported": true,
-          "lineCount": 50
+          "lineCount": 54
         }
       ],
       "classes": [],
@@ -2597,7 +2597,7 @@
         }
       ],
       "exports": ["useGuess"],
-      "totalLines": 67,
+      "totalLines": 71,
       "hasStructuralAnalysis": true
     },
     "src/hooks/usePowers.test.ts": {
@@ -2668,7 +2668,7 @@
     },
     "src/hooks/usePowers.ts": {
       "filePath": "src/hooks/usePowers.ts",
-      "contentHash": "b3423170efe22fca2d9093d0469585d6105c1e5ba84e9e7df3635571bd1a0d05",
+      "contentHash": "63675b3841683e6e870154fbe5e9cc2eeac6f0f30529a250747eb14393ac14eb",
       "functions": [
         {
           "name": "shieldKindOf",
@@ -2681,7 +2681,7 @@
           "name": "usePowers",
           "params": ["difficulty"],
           "exported": true,
-          "lineCount": 106
+          "lineCount": 103
         },
         {
           "name": "useClue",
@@ -2705,7 +2705,7 @@
           "name": "useRiskyPowers",
           "params": ["hardMode"],
           "exported": false,
-          "lineCount": 46
+          "lineCount": 51
         },
         {
           "name": "useBomb",
@@ -2742,7 +2742,7 @@
         },
         {
           "source": "@/lib/utils",
-          "specifiers": ["getWord", "revealWord", "settleLoss"]
+          "specifiers": ["newRound", "revealWord", "settleLoss"]
         },
         {
           "source": "@/store/gameStore",
@@ -2754,12 +2754,12 @@
         }
       ],
       "exports": ["usePowers"],
-      "totalLines": 290,
+      "totalLines": 292,
       "hasStructuralAnalysis": true
     },
     "src/hooks/useRoundTimers.test.ts": {
       "filePath": "src/hooks/useRoundTimers.test.ts",
-      "contentHash": "8762d4c94404c3dedc4a0c21ce46cc9a1bd0a547dc6a75dd9cea6c84b06dbc0c",
+      "contentHash": "66900c1d99e276e3ed222676259c406f38e19f0d0b7786da648290bb5f4787c1",
       "functions": [],
       "classes": [],
       "imports": [
@@ -2772,17 +2772,26 @@
           "specifiers": ["act", "renderHook"]
         },
         {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
+        },
+        {
           "source": "./useRoundTimers",
-          "specifiers": ["AUTO_CLOSE_MS", "useAutoAdvance", "useAutoClose"]
+          "specifiers": [
+            "AUTO_CLOSE_MS",
+            "useAutoAdvance",
+            "useAutoClose",
+            "useRoundTimer"
+          ]
         }
       ],
       "exports": [],
-      "totalLines": 49,
+      "totalLines": 81,
       "hasStructuralAnalysis": true
     },
     "src/hooks/useRoundTimers.ts": {
       "filePath": "src/hooks/useRoundTimers.ts",
-      "contentHash": "97cab39f0265fcd85dd87646bcbe2285a21ccb15bdee22e9beed533a4d06ea7a",
+      "contentHash": "d24e45fd98f5eadce0a16b1b2e1e6feab6a00e200b15e1a12a2aeb5a752c62ab",
       "functions": [
         {
           "name": "useAutoAdvance",
@@ -2795,6 +2804,12 @@
           "params": ["open", "close"],
           "exported": true,
           "lineCount": 11
+        },
+        {
+          "name": "useRoundTimer",
+          "params": ["running", "onTimeUp"],
+          "exported": true,
+          "lineCount": 20
         }
       ],
       "classes": [],
@@ -2802,10 +2817,19 @@
         {
           "source": "react",
           "specifiers": ["useEffect", "useEffectEvent", "useState"]
+        },
+        {
+          "source": "@/store/gameStore",
+          "specifiers": ["useGameStore"]
         }
       ],
-      "exports": ["useAutoAdvance", "AUTO_CLOSE_MS", "useAutoClose"],
-      "totalLines": 48,
+      "exports": [
+        "useAutoAdvance",
+        "AUTO_CLOSE_MS",
+        "useAutoClose",
+        "useRoundTimer"
+      ],
+      "totalLines": 75,
       "hasStructuralAnalysis": true
     },
     "src/index.css": {
@@ -3061,7 +3085,7 @@
     },
     "src/lib/powerList.tsx": {
       "filePath": "src/lib/powerList.tsx",
-      "contentHash": "97694bae2b060283cfce8d298166fe0a1206e8c440d494f6204d289722a05a20",
+      "contentHash": "674ce6bb199e5042ef4c08e54156c5b70d96620130399975f561791399b0253e",
       "functions": [
         {
           "name": "power",
@@ -3171,7 +3195,7 @@
     },
     "src/lib/utils.ts": {
       "filePath": "src/lib/utils.ts",
-      "contentHash": "ed92fe43cfa0b4b86d4a89d60f7dd39dca94157cff443612bdc68a0f94c93832",
+      "contentHash": "75121d62eac6c0457b06ddae11a36998e243cef933193b26ae9eca231ebd8238",
       "functions": [
         {
           "name": "cn",
@@ -3194,7 +3218,7 @@
         {
           "name": "getWord",
           "params": ["cat", "lvl"],
-          "exported": true,
+          "exported": false,
           "lineCount": 15
         },
         {
@@ -3232,6 +3256,12 @@
           "params": ["points", "streak"],
           "exported": true,
           "lineCount": 9
+        },
+        {
+          "name": "newRound",
+          "params": ["cat", "lvl"],
+          "exported": true,
+          "lineCount": 6
         }
       ],
       "classes": [],
@@ -3261,20 +3291,20 @@
         "cn",
         "resetGame",
         "levelOptions",
-        "getWord",
         "wordPoints",
         "roundPoints",
         "endGame",
         "settleWin",
         "settleLoss",
-        "revealWord"
+        "revealWord",
+        "newRound"
       ],
-      "totalLines": 154,
+      "totalLines": 161,
       "hasStructuralAnalysis": true
     },
     "src/pages/GamePage.test.tsx": {
       "filePath": "src/pages/GamePage.test.tsx",
-      "contentHash": "0ddaa11ed530710f866e7082f07934298c527d8b7a2d0a2683f5decf83f4afc8",
+      "contentHash": "504e03e15eb036bb1d2e46936b296eed90185597d0650c5fccd9c02f9a807b69",
       "functions": [
         {
           "name": "renderGame",
@@ -3325,18 +3355,18 @@
         }
       ],
       "exports": [],
-      "totalLines": 135,
+      "totalLines": 153,
       "hasStructuralAnalysis": true
     },
     "src/pages/GamePage.tsx": {
       "filePath": "src/pages/GamePage.tsx",
-      "contentHash": "a064147639e8fe1123da30dca925eaea4401254628c06d13018a27ef0806ad88",
+      "contentHash": "2523809b76c9c496c6da453e051dc69b0187833f874202d0ad4a5d77a301bd47",
       "functions": [
         {
           "name": "GamePage",
           "params": ["{ difficulty }"],
           "exported": true,
-          "lineCount": 123
+          "lineCount": 132
         }
       ],
       "classes": [],
@@ -3381,7 +3411,7 @@
         },
         {
           "source": "@/hooks/useRoundTimers",
-          "specifiers": ["useAutoAdvance"]
+          "specifiers": ["useAutoAdvance", "useRoundTimer"]
         },
         {
           "source": "@/lib/guess",
@@ -3389,7 +3419,7 @@
         },
         {
           "source": "@/lib/utils",
-          "specifiers": ["getWord", "wordPoints"]
+          "specifiers": ["newRound", "wordPoints"]
         },
         {
           "source": "@/store/gameStore",
@@ -3401,18 +3431,18 @@
         }
       ],
       "exports": ["GamePage"],
-      "totalLines": 147,
+      "totalLines": 156,
       "hasStructuralAnalysis": true
     },
     "src/pages/HomePage.tsx": {
       "filePath": "src/pages/HomePage.tsx",
-      "contentHash": "2fb4c04b8af221587116f89daf8cb9cffcd0ede862ec9a29a6ffa6338745450f",
+      "contentHash": "f5a9efe7c181d9e01edd51f06d5444a7da5da81f65e61afeb0a9c35ed0886626",
       "functions": [
         {
           "name": "HomePage",
           "params": [],
           "exported": true,
-          "lineCount": 97
+          "lineCount": 96
         }
       ],
       "classes": [],
@@ -3443,7 +3473,7 @@
         },
         {
           "source": "@/lib/utils",
-          "specifiers": ["cn", "getWord", "levelOptions", "resetGame"]
+          "specifiers": ["cn", "levelOptions", "newRound", "resetGame"]
         },
         {
           "source": "@/store/gameStore",
@@ -3455,7 +3485,7 @@
         }
       ],
       "exports": ["HomePage"],
-      "totalLines": 109,
+      "totalLines": 108,
       "hasStructuralAnalysis": true
     },
     "src/store/gameStore.ts": {
