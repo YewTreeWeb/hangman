@@ -685,6 +685,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Chores
 
+- added understand-anything ([`47dd84a`](https://github.com/YewTreeWeb/hangman/commit/47dd84a53287505d59b41c8a2dde7cfe3f566cfb)) by Mathew Teague
 - **fallow**: prune health baseline entries the refactor cleared ([`d9d4193`](https://github.com/YewTreeWeb/hangman/commit/d9d4193af364dc57766e33e39ea15d26e4c00ede)) by Mathew Teague
 - **fallow**: prune health baseline entries the refactor cleared ([`4f09412`](https://github.com/YewTreeWeb/hangman/commit/4f09412ea65bfaaf571a6467d54261d3788b553e)) by Mathew Teague
 - untrack the stale words-json worktree and ignore local Claude state ([`71d360f`](https://github.com/YewTreeWeb/hangman/commit/71d360f3762cfa06cbcdd12f9a5d1aa4ce2da736)) by Mathew Teague
