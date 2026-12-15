@@ -269,6 +269,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- give each hangman drawing part a unique key ([`59d3076`](https://github.com/YewTreeWeb/hangman/commit/59d30769c3c8185f745bbc89c47902a02c6cb714)) by Mathew Teague
 - **dialogs**: keep brief notices on screen for 5 seconds ([`90081d1`](https://github.com/YewTreeWeb/hangman/commit/90081d1bd0e7a2bed776f99a9ae3cc8cfda72a35)) by Mathew Teague
 - **call**: show No Answer without flashing the Call dialog ([`9929468`](https://github.com/YewTreeWeb/hangman/commit/992946887b872b9f8a343d2ab774d960ce09a039)) by Mathew Teague
 - **friend**: let .env.schema alone own the Kev and Ollama URLs ([`55c4f43`](https://github.com/YewTreeWeb/hangman/commit/55c4f432214f6549ea004b4f0eff116336696d5e)) by Mathew Teague
@@ -577,6 +578,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 - store words in lowercase ([`8d5b79c`](https://github.com/YewTreeWeb/hangman/commit/8d5b79c300a5838e358e1c2b2a3118c458ff7ca0)) by Mathew Teague
 
 ### Documentation
+
+- **understand**: rebuild knowledge graph from scratch ([`28f4865`](https://github.com/YewTreeWeb/hangman/commit/28f4865d5faa74e1ce2f3ee8b2a2786a505fb9c4)) by Mathew Teague
+
+  The incremental update was blocked by a stale AUTO_CLOSE_MS symbol entry
+  that the validator could not map. A full rebuild drops it and covers the
+  round timer and Bernard's Watch work: 214 nodes, 427 edges, 7 layers,
+  13 tour steps and 41 detailed code lessons.
 
 - **understand**: update knowledge graph for the No Answer flash fix ([`95dde57`](https://github.com/YewTreeWeb/hangman/commit/95dde57aa8ff0f7844faf8538b4d73fc1607a94e)) by Mathew Teague
 - **understand**: refresh knowledge graph metadata ([`e2fa9ce`](https://github.com/YewTreeWeb/hangman/commit/e2fa9cebee26da71ee4ae8c7ab1360f0b9861de7)) by Mathew Teague
