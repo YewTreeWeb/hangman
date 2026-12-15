@@ -16,8 +16,8 @@
     ],
     "frameworks": ["Bun", "React", "Tailwind CSS", "Zustand", "GitHub Actions"],
     "description": "A hangman word game with one-off Powers, including Phone a Friend (a voiced Call with a Friend backed by Kev, Ollama and Fish Audio), built with Bun, React, Zustand and Tailwind CSS (shadcn/ui).",
-    "analyzedAt": "2026-12-10T21:26:19.340Z",
-    "gitCommitHash": "1fa594879d5e661bfcbddc94ed77492e8a18614c"
+    "analyzedAt": "2026-12-10T21:26:35.034Z",
+    "gitCommitHash": "95dde57aa8ff0f7844faf8538b4d73fc1607a94e"
   },
   "nodes": [
     {
