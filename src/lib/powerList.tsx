@@ -220,7 +220,7 @@ export const getSpecialPowers = (
       : {
           ...power(
             "Bernard's Watch",
-            "Pause the timer for two rounds",
+            `Pause the timer for two rounds.${chance(20, "not working")}`,
             faClock,
             actions.bernardsWatch,
           ),

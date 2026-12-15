@@ -5,7 +5,7 @@ import { useCall, useFriendAvailable } from "@/hooks/useCall";
 import { useAutoClose } from "@/hooks/useRoundTimers";
 import { pickZapped } from "@/lib/guess";
 import { getPowers, getSpecialPowers } from "@/lib/powerList";
-import { getWord, revealWord, settleLoss } from "@/lib/utils";
+import { newRound, revealWord, settleLoss } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey, PowerTypes, Shields } from "@/types/game-types";
 
@@ -51,11 +51,7 @@ export function usePowers(difficulty: LevelKey) {
 
   const skip = () =>
     setTimeout(() => {
-      setRound({
-        ...getWord(category, difficulty),
-        guessedLetters: [],
-        status: "in-progress",
-      });
+      setRound(newRound(category, difficulty));
       resetPowers(false);
     }, 1000);
 
@@ -90,7 +86,7 @@ export function usePowers(difficulty: LevelKey) {
       revival: risky.revival,
       superZap: () => zappedLetters(10),
       superShield: shields.raiseSuperShield,
-      bernardsWatch: () => {},
+      bernardsWatch: risky.bernardsWatch,
       magicStar: clue.magicStar,
       bomb: bomb.armBomb,
     },
@@ -126,6 +122,7 @@ export function usePowers(difficulty: LevelKey) {
     ...bomb,
     call,
     resetPowers,
+    watchFrozen: risky.watchFrozen,
   };
 }
 
@@ -202,7 +199,7 @@ function useWonPowers(difficulty: LevelKey) {
 }
 
 /**
- * Potions and Revival. On hard levels each has a chance to fail, and a red
+ * Potions, Revival and Bernard's Watch. On hard levels each has a chance to fail, and a red
  * potion can poison the player instead of healing.
  */
 function useRiskyPowers(hardMode: boolean) {
@@ -212,6 +209,7 @@ function useRiskyPowers(hardMode: boolean) {
   const [extraLife, setExtraLife] = useState(false);
   const [poisoned, setPoisoned] = useState(false);
   const [failedPower, setFailedPower] = useState(false);
+  const [watchRounds, setWatchRounds] = useState(0);
 
   const sideEffect = (chance: number) => hardMode && Math.random() < chance;
   const canHeal = lives > 0 && lives < MAX_LIVES;
@@ -232,9 +230,11 @@ function useRiskyPowers(hardMode: boolean) {
     failedPower,
     closeFailedPower: () => setFailedPower(false),
     stopReviving: () => setReviving(false),
+    watchFrozen: watchRounds > 0,
     reset: () => {
       setExtraLife(false);
       setReviving(false);
+      setWatchRounds((r: number) => Math.max(r - 1, 0));
     },
     bluePotion: () => {
       if (sideEffect(0.1)) return setFailedPower(true);
@@ -249,6 +249,8 @@ function useRiskyPowers(hardMode: boolean) {
       setExtraLife(true);
     },
     revival: () => (sideEffect(0.2) ? setFailedPower(true) : setReviving(true)),
+    bernardsWatch: () =>
+      sideEffect(0.2) ? setFailedPower(true) : setWatchRounds(2),
   };
 }
 

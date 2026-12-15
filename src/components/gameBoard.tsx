@@ -30,6 +30,8 @@ type StatsProps = {
   shield: ShieldKind;
   extraLife: boolean;
   poisoned: boolean;
+  // Seconds left in the round; null on levels without a timer
+  timeLeft?: number | null;
 };
 
 export function Stats({
@@ -39,6 +41,7 @@ export function Stats({
   shield,
   extraLife,
   poisoned,
+  timeLeft = null,
 }: StatsProps) {
   return (
     <div className="flex w-full flex-row items-center justify-between gap-2">
@@ -60,6 +63,20 @@ export function Stats({
             {streak}
           </span>
         </div>
+        {timeLeft !== null && (
+          <div className="flex flex-col gap-1 text-sm">
+            <span>Time</span>
+            <span
+              role="timer"
+              className={cn(
+                "text-lg font-bold tabular-nums",
+                timeLeft <= 10 && "text-red-700 dark:text-red-400",
+              )}
+            >
+              {timeLeft}s
+            </span>
+          </div>
+        )}
       </div>
       <div
         className="flex flex-col gap-1 text-sm"

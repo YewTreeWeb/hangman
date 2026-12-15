@@ -15,9 +15,9 @@ import { HangmanDrawing } from "@/components/HangmanDrawing";
 import { HeaderMenu } from "@/components/headerMenu";
 import { useGuess } from "@/hooks/useGuess";
 import { usePowers } from "@/hooks/usePowers";
-import { useAutoAdvance } from "@/hooks/useRoundTimers";
+import { useAutoAdvance, useRoundTimer } from "@/hooks/useRoundTimers";
 import { wrongGuesses } from "@/lib/guess";
-import { getWord, wordPoints } from "@/lib/utils";
+import { newRound, wordPoints } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
@@ -28,20 +28,28 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
 
   const power = usePowers(difficulty);
 
-  const { guessedLetter } = useGuess(difficulty, power.zapped, power.shields);
+  const { guessedLetter, timeUp } = useGuess(
+    difficulty,
+    power.zapped,
+    power.shields,
+  );
 
   const gameWon = status === "won";
   const gameLost = status === "lost";
   const roundOver = gameWon || gameLost;
 
   const loading = useAutoAdvance(roundOver, lives, () => {
-    setRound({
-      ...getWord(category, difficulty),
-      guessedLetters: [],
-      status: "in-progress",
-    });
+    setRound(newRound(category, difficulty));
     power.resetPowers(gameLost);
   });
+
+  useRoundTimer(
+    round.timeLeft !== null &&
+      status === "in-progress" &&
+      !round.timerPaused &&
+      !power.watchFrozen,
+    timeUp,
+  );
 
   return (
     <div className="relative z-10 mx-auto flex w-dvh flex-col gap-4 p-4 text-center">
@@ -54,6 +62,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
           shield={power.shieldKind}
           extraLife={power.extraLife && !gameLost}
           poisoned={power.poisoned}
+          timeLeft={round.timeLeft}
         />
       </div>
       <section className="my-3 grid grid-cols-2 items-center justify-center gap-14">
