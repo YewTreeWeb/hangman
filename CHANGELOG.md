@@ -2,6 +2,19 @@
 
 ### Features
 
+- add round timer and Bernard's Watch power ([`e5ccf72`](https://github.com/YewTreeWeb/hangman/commit/e5ccf72c6a55dc4744d91809ff01c15ce7177334)) by Mathew Teague
+
+  Each timed level now counts down per word (medium 60s, hard 30s,
+  executioner 20s) and running out loses the round like a wrong guess,
+  shields included. The timer holds during a Call and while Bernard's
+  Watch is active; the watch freezes it for the current and next round
+  and, on hard levels, has a 20% chance of not working.
+
+  - useRoundTimer counts timeLeft down and calls timeUp at 0
+  - useGuess shares endRound between guessing and time running out
+  - newRound builds every new word with a full clock
+  - Stats shows the countdown, red at 10s or less
+
 - **friend**: add GET /api/friend/status so the game can hide Phone a Friend ([`e113417`](https://github.com/YewTreeWeb/hangman/commit/e113417db18490bdeee691744b947be6bf521dff)) by Mathew Teague
 
   Answers { available } from Kev's ping (false without its key), the chat
@@ -685,6 +698,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Chores
 
+- add lint and lint:fix scripts ([`b9c0840`](https://github.com/YewTreeWeb/hangman/commit/b9c0840da974efa525970a3b2d633c9853513eff)) by Mathew Teague
 - added understand-anything ([`47dd84a`](https://github.com/YewTreeWeb/hangman/commit/47dd84a53287505d59b41c8a2dde7cfe3f566cfb)) by Mathew Teague
 - **fallow**: prune health baseline entries the refactor cleared ([`d9d4193`](https://github.com/YewTreeWeb/hangman/commit/d9d4193af364dc57766e33e39ea15d26e4c00ede)) by Mathew Teague
 - **fallow**: prune health baseline entries the refactor cleared ([`4f09412`](https://github.com/YewTreeWeb/hangman/commit/4f09412ea65bfaaf571a6467d54261d3788b553e)) by Mathew Teague
