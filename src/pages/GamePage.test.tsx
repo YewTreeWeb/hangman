@@ -145,5 +145,4 @@ test("running out of time loses the round and a life", () => {
 
   expect(useGameStore.getState().round.status).toBe("lost");
   expect(useUserStore.getState().lives).toBe(2);
-  jest.useRealTimers();
 });

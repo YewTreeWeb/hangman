@@ -73,5 +73,4 @@ test("round timer counts down, holds while stopped and fires once at 0", () => {
   act(() => jest.advanceTimersByTime(2000));
   expect(timeLeft()).toBe(0);
   expect(timeUps).toBe(1);
-  jest.useRealTimers();
 });
