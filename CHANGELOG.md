@@ -244,18 +244,19 @@
   feat: added commit lint
 
 - added page folder
-  refactor: moved content from app into page
-  feat: added commit lint ([`15d1fc6`](https://github.com/YewTreeWeb/hangman/commit/15d1fc6a9063aeee555547addaaf24412d4aa88d)) by Mathew Teague
+refactor: moved content from app into page
+feat: added commit lint ([`15d1fc6`](https://github.com/YewTreeWeb/hangman/commit/15d1fc6a9063aeee555547addaaf24412d4aa88d)) by Mathew Teague
 - created home layout ([`ffc1295`](https://github.com/YewTreeWeb/hangman/commit/ffc129583de4dea01afd604825ab82d1ea50aa89)) by Mathew Teague
 
   feat: added zustand set values
   feat: imported shadcn components
 
 - added zustand set values
-  feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hangman/commit/ffc129583de4dea01afd604825ab82d1ea50aa89)) by Mathew Teague
+feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hangman/commit/ffc129583de4dea01afd604825ab82d1ea50aa89)) by Mathew Teague
 
 ### Bug Fixes
 
+- **types**: stop exporting LevelTypes (#23) ([`cb8c0f5`](https://github.com/YewTreeWeb/hangman/commit/cb8c0f534d0c58df852a5635c5b3ff34c84be531)) by Mathew Teague
 - **powers**: cap red potion healing at MAX_LIVES (#19) ([`2ec7651`](https://github.com/YewTreeWeb/hangman/commit/2ec7651c375f1da76ac6cd8ec9d7ce508f4a2990)) by Mathew Teague
 - **store**: drop undeclared wrongGuesses from starting round state (#17) ([`ef2175c`](https://github.com/YewTreeWeb/hangman/commit/ef2175ca4dcc97f69e06b10e561b6490a680a8cf)) by Mathew Teague
 - **drawing**: give hangman legs their own data-id values (#18) ([`9efadbb`](https://github.com/YewTreeWeb/hangman/commit/9efadbbc3008f3dd572522375fcdca01397dee12)) by Mathew Teague
@@ -356,7 +357,6 @@
 - **friend**: verify the Call token before a Hang-up ([`9136a8b`](https://github.com/YewTreeWeb/hangman/commit/9136a8bbfbf8b1d6f0c4d3452675b51ecbbb2100)) by Mathew Teague
 - **friend**: only count Calls that connect against the per-IP limit ([`b98b37a`](https://github.com/YewTreeWeb/hangman/commit/b98b37a277d27893468ccb43de7025061c038529)) by Mathew Teague
 - **friend**: count each message atomically so concurrent sends can't pass the Message Limit ([`95e88d4`](https://github.com/YewTreeWeb/hangman/commit/95e88d49e408ed022b7f71788b518de88f0dcb66)) by Mathew Teague
-- **types**: stop exporting LevelTypes (#23) ([`cb8c0f5`](https://github.com/YewTreeWeb/hangman/commit/cb8c0f534d0c58df852a5635c5b3ff34c84be531)) by Mathew Teague
 - remove the empty image from difficulty levels ([`c178d2a`](https://github.com/YewTreeWeb/hangman/commit/c178d2a2d6769ef5e71c6a3a53ffd7aba88d75d5)) by Mathew Teague
 
   An <img> with no src or alt rendered a broken, unlabelled image in each
@@ -600,6 +600,7 @@
     getWord length fallback and the wordPoints scoring formula instead
   - Remove the endGame block and the hmr comment, which narrated the code
 
+
 ### Styling
 
 - **dialogs**: use a Tailwind fraction for transcript bubble width ([`f1c3683`](https://github.com/YewTreeWeb/hangman/commit/f1c36837b0f37567829ac69dbcce6d5809958d84)) by Mathew Teague
@@ -611,6 +612,7 @@
 - adding style ([`0286122`](https://github.com/YewTreeWeb/hangman/commit/0286122d656b3d121185073ef087c9247e55219f)) by Mathew Teague
 
   feat: added hint
+
 
 ### Tests
 
@@ -645,15 +647,16 @@
     DialogDescription, which renders a <p>; React warned about invalid HTML.
     Their header text is now the description and the body is a div
 
+
 ### Build
 
+- **deps**: pin fallow to 3.56.0 (#23) ([`74c3625`](https://github.com/YewTreeWeb/hangman/commit/74c36258825d572075bf35abc36c1f944d9a9360)) by Mathew Teague
 - **env**: load env through varlock ([`e164a7e`](https://github.com/YewTreeWeb/hangman/commit/e164a7e2c4826f6ad5763a87f47195ed077f7bc4)) by Mathew Teague
 
   Bun's own .env loading is off; dev, start and smoke:friend run under
   varlock run, which resolves .env.schema plus the encrypted .env.local.
   The generated env.d.ts is ignored, as varlock recommends.
 
-- **deps**: pin fallow to 3.56.0 (#23) ([`74c3625`](https://github.com/YewTreeWeb/hangman/commit/74c36258825d572075bf35abc36c1f944d9a9360)) by Mathew Teague
 - **lint**: add oxlint with the vendored anti-slop plugin ([`41d8d1a`](https://github.com/YewTreeWeb/hangman/commit/41d8d1a71fc9e2e22feab329c311f9f630a8190b)) by Mathew Teague
 
   Vendor dmmulroy/anti-slop at 13909c9 into tools/oxlint/anti-slop and
@@ -665,6 +668,7 @@
   - Ignore agent tooling directories and the vendored plugin in oxlint
   - Exclude the vendored plugin from tsconfig and bun fmt so it stays
     byte-identical to upstream
+
 
 ### CI
 
@@ -687,6 +691,7 @@
   - fallow: audit changed code on pull requests, full analysis against the
     saved baselines on pushes to main
   - changelog: regenerate CHANGELOG.md with commitizen on pushes to main
+
 
 ### Chores
 
@@ -721,3 +726,4 @@
   - Fill in the AGENTS.md commands for bun and note the vendored plugin
   - Drop the duplicate RTK instructions block from CLAUDE.md; the global
     config already loads them
+
