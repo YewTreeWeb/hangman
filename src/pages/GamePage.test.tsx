@@ -57,7 +57,6 @@ test("winning a round scores it and loads the next word", () => {
   act(() => jest.advanceTimersByTime(4000));
   expect(useGameStore.getState().round.status).toBe("in-progress");
   expect(useGameStore.getState().round.guessedLetters).toEqual([]);
-  jest.useRealTimers();
 });
 
 test("losing a round shows the word and costs a life", () => {
@@ -92,12 +91,10 @@ test("the shield power shows its dialog and saves a life", () => {
 
   expect(screen.getByText("You were saved!")).toBeDefined();
   expect(useUserStore.getState().lives).toBe(3);
-  jest.useRealTimers();
 });
 
 afterEach(() => {
   mock.restore();
-  jest.useRealTimers();
 });
 
 test("Phone a Friend that can't connect shows No Answer without flashing the Call", async () => {

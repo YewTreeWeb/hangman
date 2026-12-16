@@ -1,12 +1,4 @@
-import {
-  afterEach,
-  beforeEach,
-  expect,
-  jest,
-  mock,
-  spyOn,
-  test,
-} from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 
@@ -32,7 +24,6 @@ beforeEach(() => {
 
 afterEach(() => {
   mock.restore();
-  jest.useRealTimers();
 });
 
 test("blue potion heals one life on easy", () => {

@@ -19,7 +19,6 @@ import { ollamaChat } from "./ollamaChat";
 
 afterEach(() => {
   mock.restore();
-  jest.useRealTimers();
 });
 
 // Replies with a numbered line so each test can tell replies apart
