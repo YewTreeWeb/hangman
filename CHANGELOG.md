@@ -616,6 +616,16 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- flush pending fake timers before restoring real ones ([`a96d067`](https://github.com/YewTreeWeb/hangman/commit/a96d06725742e771ba3d886e0be7253087b3ec8c)) by Mathew Teague
+
+  Bun's fake timers also take React's scheduler. A test that switched back
+  to real timers with scheduler work still queued stranded it, so every
+  later render in the run stalled. On CI's file order GamePage ran before
+  the Call tests and 22 of them timed out.
+
+  The happy-dom preload now runs the pending timers and restores real ones
+  after each test, in one place, instead of each test file restoring them.
+
 - **store**: expect timerPaused in a reset round ([`419eedc`](https://github.com/YewTreeWeb/hangman/commit/419eedcbe6f13d621cb69c4151890971e1bbb8a3)) by Mathew Teague
 
   The reset round test predates the Phone a Friend merge that added
