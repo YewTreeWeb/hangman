@@ -2,6 +2,19 @@
 
 ### Features
 
+- add round timer and Bernard's Watch power ([`e5ccf72`](https://github.com/YewTreeWeb/hangman/commit/e5ccf72c6a55dc4744d91809ff01c15ce7177334)) by Mathew Teague
+
+  Each timed level now counts down per word (medium 60s, hard 30s,
+  executioner 20s) and running out loses the round like a wrong guess,
+  shields included. The timer holds during a Call and while Bernard's
+  Watch is active; the watch freezes it for the current and next round
+  and, on hard levels, has a 20% chance of not working.
+
+  - useRoundTimer counts timeLeft down and calls timeUp at 0
+  - useGuess shares endRound between guessing and time running out
+  - newRound builds every new word with a full clock
+  - Stats shows the countdown, red at 10s or less
+
 - **friend**: add GET /api/friend/status so the game can hide Phone a Friend ([`e113417`](https://github.com/YewTreeWeb/hangman/commit/e113417db18490bdeee691744b947be6bf521dff)) by Mathew Teague
 
   Answers { available } from Kev's ping (false without its key), the chat
@@ -260,6 +273,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 - **powers**: cap red potion healing at MAX_LIVES (#19) ([`2ec7651`](https://github.com/YewTreeWeb/hangman/commit/2ec7651c375f1da76ac6cd8ec9d7ce508f4a2990)) by Mathew Teague
 - **store**: drop undeclared wrongGuesses from starting round state (#17) ([`ef2175c`](https://github.com/YewTreeWeb/hangman/commit/ef2175ca4dcc97f69e06b10e561b6490a680a8cf)) by Mathew Teague
 - **drawing**: give hangman legs their own data-id values (#18) ([`9efadbb`](https://github.com/YewTreeWeb/hangman/commit/9efadbbc3008f3dd572522375fcdca01397dee12)) by Mathew Teague
+- give each hangman drawing part a unique key ([`59d3076`](https://github.com/YewTreeWeb/hangman/commit/59d30769c3c8185f745bbc89c47902a02c6cb714)) by Mathew Teague
 - **dialogs**: keep brief notices on screen for 5 seconds ([`90081d1`](https://github.com/YewTreeWeb/hangman/commit/90081d1bd0e7a2bed776f99a9ae3cc8cfda72a35)) by Mathew Teague
 - **call**: show No Answer without flashing the Call dialog ([`9929468`](https://github.com/YewTreeWeb/hangman/commit/992946887b872b9f8a343d2ab774d960ce09a039)) by Mathew Teague
 - **friend**: let .env.schema alone own the Kev and Ollama URLs ([`55c4f43`](https://github.com/YewTreeWeb/hangman/commit/55c4f432214f6549ea004b4f0eff116336696d5e)) by Mathew Teague
@@ -616,6 +630,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- leave restoring real timers to the shared preload ([`291d25c`](https://github.com/YewTreeWeb/hangman/commit/291d25c2274c8b98521938c67649d8a25f948faf)) by Mathew Teague
+
+  The round timer tests restored real timers themselves, which strands
+  React's queued scheduler work and stalls later renders. The happy-dom
+  preload already flushes pending timers and restores real ones after
+  every test.
+
 - flush pending fake timers before restoring real ones ([`a96d067`](https://github.com/YewTreeWeb/hangman/commit/a96d06725742e771ba3d886e0be7253087b3ec8c)) by Mathew Teague
 
   Bun's fake timers also take React's scheduler. A test that switched back
@@ -631,6 +652,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
   The reset round test predates the Phone a Friend merge that added
   timerPaused to RoundTypes, so its strict equality check failed.
 
+- cover running out of time losing the round and a life ([`c892887`](https://github.com/YewTreeWeb/hangman/commit/c8928874df766807871416e061ae758b0ca147f9)) by Mathew Teague
 - use AUTO_CLOSE_MS instead of a hard-coded delay ([`1fa5948`](https://github.com/YewTreeWeb/hangman/commit/1fa594879d5e661bfcbddc94ed77492e8a18614c)) by Mathew Teague
 - **smoke**: drive the smoke script's steps with fakes ([`d083ac3`](https://github.com/YewTreeWeb/hangman/commit/d083ac3c875ba92bf5e18d2acf0b00451abfc81b)) by Mathew Teague
 
@@ -705,6 +727,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Chores
 
+- add lint and lint:fix scripts ([`b9c0840`](https://github.com/YewTreeWeb/hangman/commit/b9c0840da974efa525970a3b2d633c9853513eff)) by Mathew Teague
 - added understand-anything ([`47dd84a`](https://github.com/YewTreeWeb/hangman/commit/47dd84a53287505d59b41c8a2dde7cfe3f566cfb)) by Mathew Teague
 - **fallow**: prune health baseline entries the refactor cleared ([`d9d4193`](https://github.com/YewTreeWeb/hangman/commit/d9d4193af364dc57766e33e39ea15d26e4c00ede)) by Mathew Teague
 - **fallow**: prune health baseline entries the refactor cleared ([`4f09412`](https://github.com/YewTreeWeb/hangman/commit/4f09412ea65bfaaf571a6467d54261d3788b553e)) by Mathew Teague

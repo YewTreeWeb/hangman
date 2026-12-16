@@ -10,7 +10,9 @@
     "typecheck": "bun check",
     "smoke:friend": "varlock run -- bun scripts/smoke-friend.ts",
     "prepare": "husky",
-    "commit": "cz"
+    "commit": "cz",
+    "lint": "bun check && oxlint && fallow check --no-create-config",
+    "lint:fix": "bun fmt --ignore-unknown && oxlint --fix --no-error-on-unmatched-pattern && fallow fix --yes --no-create-config --quiet"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.3.1",

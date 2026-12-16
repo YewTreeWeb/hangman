@@ -35,7 +35,7 @@ export const resetGame = () => {
 
 export const levelOptions: Record<
   LevelKey,
-  { tries: number; timer: boolean; powers: boolean | number }
+  { tries: number; timer: number | false; powers: boolean | number }
 > = {
   easy: {
     tries: 14,
@@ -44,17 +44,17 @@ export const levelOptions: Record<
   },
   medium: {
     tries: 10,
-    timer: true,
+    timer: 60,
     powers: 2,
   },
   hard: {
     tries: 8,
-    timer: true,
+    timer: 30,
     powers: 1,
   },
   executioner: {
     tries: 5,
-    timer: true,
+    timer: 20,
     powers: false,
   },
 };
@@ -80,7 +80,7 @@ const randomWord = <T>(w: T[]) => w[Math.floor(Math.random() * w.length)]!;
  * of them when `cat` is "Random". Falls back to any word in the pool when no
  * word fits the length range.
  */
-export const getWord = (cat: string, lvl: LevelKey) => {
+const getWord = (cat: string, lvl: LevelKey) => {
   // SAFETY: words.json maps each category name to an array of { word, hint } objects
   const lists = words as Record<string, WordsObjType[]>;
 
@@ -151,3 +151,10 @@ export const revealWord = (points = 0, streak = 0) => {
   });
   settleWin(points, streak);
 };
+
+export const newRound = (cat: string, lvl: LevelKey) => ({
+  ...getWord(cat, lvl),
+  guessedLetters: [],
+  status: "in-progress" as const,
+  timeLeft: levelOptions[lvl].timer || null,
+});

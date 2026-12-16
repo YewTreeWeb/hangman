@@ -5,7 +5,7 @@ import "@/index.css";
 import { faGamepad } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-import { cn, getWord, levelOptions, resetGame } from "@/lib/utils";
+import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
@@ -15,9 +15,7 @@ export function HomePage() {
 
   const startGame = () => {
     if (!difficulty) return;
-    setRound({
-      ...getWord(category, difficulty),
-    });
+    setRound(newRound(category, difficulty));
     resetGame();
     setPage("game");
   };
@@ -65,6 +63,7 @@ export function HomePage() {
               key={level}
               level={level}
               {...levelOptions[level]}
+              timer={!!levelOptions[level].timer}
             />
           ))}
         </CardContent>

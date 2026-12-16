@@ -23,6 +23,13 @@ export function useGuess(
 
   const { word, guessedLetters, status } = round;
 
+  const endRound = (outcome: "won" | "lost") => {
+    setMatch({ roundNumber: match.roundNumber + 1 });
+
+    if (outcome === "won") settleWin();
+    else settleLoss(shields);
+  };
+
   const canGuess = (letter: string) =>
     status === "in-progress" &&
     !guessedLetters.includes(letter) &&
@@ -36,17 +43,14 @@ export function useGuess(
 
     setRound({ guessedLetters: next, status: outcome });
 
-    if (outcome === "in-progress") return;
+    if (outcome !== "in-progress") endRound(outcome);
+  };
 
-    setMatch({ roundNumber: match.roundNumber + 1 });
+  const timeUp = () => {
+    if (status !== "in-progress") return;
 
-    if (outcome === "won") {
-      settleWin();
-
-      return;
-    }
-
-    settleLoss(shields);
+    setRound({ status: "lost" });
+    endRound("lost");
   };
 
   const onKeyPress = useEffectEvent((e: KeyboardEvent) => {
@@ -62,5 +66,5 @@ export function useGuess(
     return () => document.removeEventListener("keypress", onKeyPress);
   }, []);
 
-  return { guessedLetter };
+  return { guessedLetter, timeUp };
 }

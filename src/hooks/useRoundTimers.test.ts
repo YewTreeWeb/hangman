@@ -2,7 +2,14 @@ import { expect, jest, test } from "bun:test";
 
 import { act, renderHook } from "@testing-library/react";
 
-import { AUTO_CLOSE_MS, useAutoAdvance, useAutoClose } from "./useRoundTimers";
+import { useGameStore } from "@/store/gameStore";
+
+import {
+  AUTO_CLOSE_MS,
+  useAutoAdvance,
+  useAutoClose,
+  useRoundTimer,
+} from "./useRoundTimers";
 
 test("auto-advance shows loading at 2s and loads the next word at 4s", () => {
   jest.useFakeTimers();
@@ -42,4 +49,28 @@ test("auto-close fires once after the delay while open", () => {
 
   act(() => jest.advanceTimersByTime(1));
   expect(closed).toBe(1);
+});
+
+test("round timer counts down, holds while stopped and fires once at 0", () => {
+  jest.useFakeTimers();
+  useGameStore.getState().setRound({ timeLeft: 3 });
+  let timeUps = 0;
+  const timeLeft = () => useGameStore.getState().round.timeLeft;
+
+  const { rerender } = renderHook(
+    ({ running }) => useRoundTimer(running, () => timeUps++),
+    { initialProps: { running: true } },
+  );
+
+  act(() => jest.advanceTimersByTime(1000));
+  expect(timeLeft()).toBe(2);
+
+  rerender({ running: false });
+  act(() => jest.advanceTimersByTime(5000));
+  expect(timeLeft()).toBe(2);
+
+  rerender({ running: true });
+  act(() => jest.advanceTimersByTime(2000));
+  expect(timeLeft()).toBe(0);
+  expect(timeUps).toBe(1);
 });
