@@ -33,13 +33,27 @@ test("blue potion heals one life on easy", () => {
   expect(result.current.failedPower).toBe(false);
 });
 
-test("red potion adds two lives and marks the extra life", () => {
-  const { result } = renderHook(() => usePowers("medium"));
+test("red potion heals up to max lives and marks the extra life", () => {
+  spyOn(Math, "random").mockReturnValue(0.99);
+  const { result } = renderHook(() => usePowers("hard"));
 
   act(() => special(result, "Red Potion").onUse());
 
-  expect(useUserStore.getState().lives).toBe(4);
+  expect(useUserStore.getState().lives).toBe(3);
   expect(result.current.extraLife).toBe(true);
+});
+
+test("red potion at one life heals to max lives, blue potion heals one", () => {
+  spyOn(Math, "random").mockReturnValue(0.99);
+  useUserStore.setState({ lives: 1 });
+  const { result } = renderHook(() => usePowers("hard"));
+
+  act(() => special(result, "Red Potion").onUse());
+  expect(useUserStore.getState().lives).toBe(3);
+
+  act(() => useUserStore.setState({ lives: 1 }));
+  act(() => special(result, "Blue Potion").onUse());
+  expect(useUserStore.getState().lives).toBe(2);
 });
 
 test("potions can fail on hard levels", () => {
