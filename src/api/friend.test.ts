@@ -1065,7 +1065,7 @@ const startVia = (
   );
 
 test("behind a trusted proxy, Calls are counted per forwarded client IP", async () => {
-  const { handle } = setup(0, fakeTts, { trustProxy: true });
+  const { handle } = setup(0, fakeTts, { clientIpHeader: "cf-connecting-ip" });
 
   for (let i = 0; i < 5; i++)
     await startVia(
@@ -1085,7 +1085,7 @@ test("behind a trusted proxy, Calls are counted per forwarded client IP", async 
 // Cloudflare sets cf-connecting-ip itself, but X-Forwarded-For's left-most
 // entry is whatever the client sent
 test("behind a trusted proxy, X-Forwarded-For can't dodge the per-IP limit", async () => {
-  const { handle } = setup(0, fakeTts, { trustProxy: true });
+  const { handle } = setup(0, fakeTts, { clientIpHeader: "cf-connecting-ip" });
 
   for (let i = 0; i < 5; i++)
     await startVia(handle, { "x-forwarded-for": `203.0.113.${i}` });
@@ -1093,6 +1093,26 @@ test("behind a trusted proxy, X-Forwarded-For can't dodge the per-IP limit", asy
   const sixth = await startVia(handle, { "x-forwarded-for": "203.0.113.99" });
 
   expect(sixth.status).toBe(429);
+});
+
+test("on Vercel, Calls are counted per x-vercel-forwarded-for client IP", async () => {
+  const { handle } = setup(0, fakeTts, {
+    clientIpHeader: "x-vercel-forwarded-for",
+  });
+
+  for (let i = 0; i < 5; i++)
+    await startVia(handle, { "x-vercel-forwarded-for": "203.0.113.9" });
+
+  const sixth = await startVia(handle, {
+    "x-vercel-forwarded-for": "203.0.113.9",
+  });
+
+  const other = await startVia(handle, {
+    "x-vercel-forwarded-for": "203.0.113.10",
+  });
+
+  expect(sixth.status).toBe(429);
+  expect(other.status).toBe(200);
 });
 
 test("forwarded IP headers are ignored unless the proxy is trusted", async () => {

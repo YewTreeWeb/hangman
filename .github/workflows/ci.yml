@@ -55,3 +55,22 @@ jobs:
           baseline: ${{ github.event_name != 'pull_request' && 'fallow-baselines/dead-code.json' || '' }}
           health-baseline: ${{ github.event_name != 'pull_request' && 'fallow-baselines/health.json' || '' }}
           dupes-baseline: ${{ github.event_name != 'pull_request' && 'fallow-baselines/dupes.json' || '' }}
+
+  snyk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: sed -i 's#https://verdaccio.teamteaguehomelab.uk/#https://registry.npmjs.org/#g' bun.lock
+
+      # Snyk can't read bun.lock, so it scans the installed node_modules tree
+      - run: bun install --frozen-lockfile
+
+      - uses: snyk/actions/setup@v1
+
+      - name: Snyk test
+        run: snyk test --org=06115226-1d82-4c5d-8c39-f66516f1d23a --severity-threshold=high
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

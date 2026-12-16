@@ -3,7 +3,8 @@ import path from "node:path";
 
 import tailwind from "bun-plugin-tailwind";
 
-const outdir = path.join(process.cwd(), "dist");
+// public/ is where Vercel serves static files from
+const outdir = path.join(process.cwd(), "public");
 
 await rm(outdir, { recursive: true, force: true });
 
@@ -16,6 +17,8 @@ const result = await Bun.build({
   minify: true,
   target: "browser",
   sourcemap: "linked",
+  // Inlines BUN_PUBLIC_* variables, as the dev server does (bunfig.toml)
+  env: "BUN_PUBLIC_*",
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
   },

@@ -435,6 +435,8 @@ export function CallDialog({ call }: { call: Call }) {
         <ol
           className="flex max-h-80 min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm"
           aria-live="polite"
+          // Kept out of LogRocket recordings: it holds what the player and Friend say
+          data-private
         >
           {transcript.map((line, i) => (
             <li
@@ -470,6 +472,7 @@ export function CallDialog({ call }: { call: Call }) {
         >
           <input
             aria-label="Message"
+            data-private
             placeholder="Ask about the word"
             className="min-w-0 flex-1 rounded-md border border-gray-500 px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:outline-none sm:text-sm dark:border-gray-400 dark:focus-visible:ring-sky-400"
             maxLength={MAX_MESSAGE_CHARS}
