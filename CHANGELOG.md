@@ -255,7 +255,7 @@ feat: added commit lint ([`15d1fc6`](https://github.com/YewTreeWeb/hangman/commi
 feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hangman/commit/ffc129583de4dea01afd604825ab82d1ea50aa89)) by Mathew Teague
 
 ### Bug Fixes
-
+  
 - **dialogs**: keep brief notices on screen for 5 seconds ([`90081d1`](https://github.com/YewTreeWeb/hangman/commit/90081d1bd0e7a2bed776f99a9ae3cc8cfda72a35)) by Mathew Teague
 - **call**: show No Answer without flashing the Call dialog ([`9929468`](https://github.com/YewTreeWeb/hangman/commit/992946887b872b9f8a343d2ab774d960ce09a039)) by Mathew Teague
 - **friend**: let .env.schema alone own the Kev and Ollama URLs ([`55c4f43`](https://github.com/YewTreeWeb/hangman/commit/55c4f432214f6549ea004b4f0eff116336696d5e)) by Mathew Teague
@@ -353,6 +353,9 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 - **friend**: verify the Call token before a Hang-up ([`9136a8b`](https://github.com/YewTreeWeb/hangman/commit/9136a8bbfbf8b1d6f0c4d3452675b51ecbbb2100)) by Mathew Teague
 - **friend**: only count Calls that connect against the per-IP limit ([`b98b37a`](https://github.com/YewTreeWeb/hangman/commit/b98b37a277d27893468ccb43de7025061c038529)) by Mathew Teague
 - **friend**: count each message atomically so concurrent sends can't pass the Message Limit ([`95e88d4`](https://github.com/YewTreeWeb/hangman/commit/95e88d49e408ed022b7f71788b518de88f0dcb66)) by Mathew Teague
+- **powers**: cap red potion healing at MAX_LIVES (#19) ([`2ec7651`](https://github.com/YewTreeWeb/hangman/commit/2ec7651c375f1da76ac6cd8ec9d7ce508f4a2990)) by Mathew Teague
+- **store**: drop undeclared wrongGuesses from starting round state (#17) ([`ef2175c`](https://github.com/YewTreeWeb/hangman/commit/ef2175ca4dcc97f69e06b10e561b6490a680a8cf)) by Mathew Teague
+- **drawing**: give hangman legs their own data-id values (#18) ([`9efadbb`](https://github.com/YewTreeWeb/hangman/commit/9efadbbc3008f3dd572522375fcdca01397dee12)) by Mathew Teague
 - remove the empty image from difficulty levels ([`c178d2a`](https://github.com/YewTreeWeb/hangman/commit/c178d2a2d6769ef5e71c6a3a53ffd7aba88d75d5)) by Mathew Teague
 
   An <img> with no src or alt rendered a broken, unlabelled image in each
