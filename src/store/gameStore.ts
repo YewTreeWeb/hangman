@@ -19,6 +19,8 @@ type RoundTypes = {
   status: RoundStatus;
   timeLeft: number | null;
   timerSpeed: number | null;
+  // Held while a Phone a Friend Call is open
+  timerPaused: boolean;
   revealedSlots: number;
 };
 
@@ -85,6 +87,7 @@ export const useGameStore = create<GameState>()(
         status: "in-progress",
         timeLeft: null,
         timerSpeed: null,
+        timerPaused: false,
         revealedSlots: 0,
       },
       record: null,

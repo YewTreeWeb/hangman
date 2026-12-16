@@ -82,7 +82,7 @@ export function FeelingLucky({
           </DialogDescription>
         </DialogHeader>
         {rolling ? (
-          <div className="flex justify-center py-4 text-amber-400">
+          <div className="flex justify-center py-4 text-amber-700 dark:text-amber-400">
             <FontAwesomeIcon icon={faDice} size="5x" shake />
           </div>
         ) : rolled ? (
@@ -101,7 +101,7 @@ export function FeelingLucky({
           </Button>
           {!rolled && (
             <Button
-              className="bg-amber-400 uppercase hover:bg-amber-500"
+              className="bg-amber-400 text-amber-950 uppercase hover:bg-amber-500"
               onClick={roll}
               disabled={rolling || score < cost || rollBlocked}
             >
@@ -116,11 +116,11 @@ export function FeelingLucky({
 
 function RollResult({ name }: { name: string | null }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-amber-400 bg-amber-50 px-4 py-2">
-      <p className="text-sm font-bold text-amber-400 uppercase">
+    <div className="flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-amber-400 bg-amber-50 px-4 py-2 dark:bg-amber-950">
+      <p className="text-sm font-bold text-amber-800 uppercase dark:text-amber-400">
         {name ? "You won" : "No luck"}
       </p>
-      <p className="text-lg font-bold text-amber-500 uppercase">
+      <p className="text-lg font-bold text-amber-800 uppercase dark:text-amber-500">
         {name ?? "Better luck next time"}
       </p>
     </div>
@@ -131,14 +131,18 @@ type RollCostProps = { cost: number; score: number; rollBlocked: boolean };
 
 function RollCost({ cost, score, rollBlocked }: RollCostProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-amber-400 bg-amber-50 px-4 py-2 text-white">
-      <p className="text-sm font-bold text-amber-400 uppercase">Cost to roll</p>
-      <p className="text-lg font-bold text-amber-300 uppercase">{cost} pts</p>
-      <span className="text-xs text-amber-400 uppercase">
+    <div className="flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-amber-400 bg-amber-50 px-4 py-2 dark:bg-amber-950">
+      <p className="text-sm font-bold text-amber-800 uppercase dark:text-amber-400">
+        Cost to roll
+      </p>
+      <p className="text-lg font-bold text-amber-800 uppercase dark:text-amber-300">
+        {cost} pts
+      </p>
+      <span className="text-xs text-amber-800 uppercase dark:text-amber-400">
         You have {score} to spend
       </span>
       {rollBlocked && (
-        <span className="text-xs text-red-500">
+        <span className="text-xs text-red-700 dark:text-red-400">
           Use your special power before rolling again
         </span>
       )}
