@@ -2,6 +2,35 @@
 
 ### Features
 
+- deploy to Vercel with the Bun runtime ([`edbc27d`](https://github.com/YewTreeWeb/hangman/commit/edbc27d12bad8311ac27173dce1fd0054679b403)) by Mathew Teague
+
+  Vercel's Bun preset can't serve HTML imports, so the build now writes the
+  game to public/, which Vercel serves from its CDN, and src/server.ts runs
+  only the Friend API. Both servers build those routes from the environment
+  through friendRoutes.
+
+  The client IP for the per-IP Call limit now comes from a named proxy
+  header: cf-connecting-ip behind Cloudflare (TRUST_PROXY), and Vercel's
+  x-vercel-forwarded-for, which Vercel overwrites so clients can't spoof it.
+
+  vercel.json installs from npm instead of the LAN-only Verdaccio mirror and
+  uploads source maps to Sentry after the build.
+
+- add Sentry, LogRocket and Snyk ([`fca3640`](https://github.com/YewTreeWeb/hangman/commit/fca3640232bf8778302f5ad7ba5c8d2849f9cce9)) by Mathew Teague
+
+  Sentry reports browser errors (hangman-frontend) and server errors and
+  warnings (hangman-server), with every trace in development and 10% in
+  production. The server preloads src/instrument.ts so Sentry starts first.
+
+  LogRocket records production sessions only. Friend API requests are
+  dropped from its network log, and the Call transcript and message box
+  are marked data-private, so what the player and Friend say is never
+  recorded. Each Sentry error is tagged with its LogRocket session URL.
+
+  The build now runs under varlock so BUN_PUBLIC_* values are inlined, as
+  the dev server already does. A Snyk job in CI fails on high or critical
+  dependency vulnerabilities.
+
 - add round timer and Bernard's Watch power ([`e5ccf72`](https://github.com/YewTreeWeb/hangman/commit/e5ccf72c6a55dc4744d91809ff01c15ce7177334)) by Mathew Teague
 
   Each timed level now counts down per word (medium 60s, hard 30s,
@@ -681,6 +710,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 
 ### Build
+
+- add a script that uploads source maps to Sentry ([`fa31389`](https://github.com/YewTreeWeb/hangman/commit/fa31389643309839627609a1327278cd4d32d682)) by Mathew Teague
+
+  Production stack traces come from minified bundles. sourcemaps:upload
+  sends dist's source maps to the hangman-frontend project, so Sentry shows
+  the original source. Run it after bun run build where SENTRY_AUTH_TOKEN
+  is set, such as the Vercel build.
 
 - **deps**: pin fallow to 3.56.0 (#23) ([`74c3625`](https://github.com/YewTreeWeb/hangman/commit/74c36258825d572075bf35abc36c1f944d9a9360)) by Mathew Teague
 - **env**: load env through varlock ([`e164a7e`](https://github.com/YewTreeWeb/hangman/commit/e164a7e2c4826f6ad5763a87f47195ed077f7bc4)) by Mathew Teague
