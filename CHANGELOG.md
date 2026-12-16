@@ -615,6 +615,11 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- **store**: expect timerPaused in a reset round ([`419eedc`](https://github.com/YewTreeWeb/hangman/commit/419eedcbe6f13d621cb69c4151890971e1bbb8a3)) by Mathew Teague
+
+  The reset round test predates the Phone a Friend merge that added
+  timerPaused to RoundTypes, so its strict equality check failed.
+
 - use AUTO_CLOSE_MS instead of a hard-coded delay ([`1fa5948`](https://github.com/YewTreeWeb/hangman/commit/1fa594879d5e661bfcbddc94ed77492e8a18614c)) by Mathew Teague
 - **smoke**: drive the smoke script's steps with fakes ([`d083ac3`](https://github.com/YewTreeWeb/hangman/commit/d083ac3c875ba92bf5e18d2acf0b00451abfc81b)) by Mathew Teague
 
