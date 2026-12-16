@@ -298,6 +298,21 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **vercel**: serve the game statically and boot the API from frozen env ([`930565a`](https://github.com/YewTreeWeb/hangman/commit/930565a9c5e2b1b50500d9789bedac3a71c0a648)) by Mathew Teague
+
+  Production returned 500 for every request. varlock/auto-load needs the
+  varlock CLI, which Vercel's function doesn't ship, and the built game in
+  public/ wasn't served as static files.
+
+  The Friend API is now the api/server.ts Vercel Function, which /api/friend/*
+  rewrites to, and Vercel serves public/ from its CDN. The build runs
+  varlock freeze, and the function boots from that encrypted file
+  (_VARLOCK_ENV_KEY is set in Vercel). The function also ships src/ and
+  tsconfig.json, which its imports and the @/ alias need.
+
+  Source maps upload only on production builds. .vercelignore keeps local
+  secrets out of CLI deploys.
+
 - **vercel**: move the Vercel entry to the root server.ts ([`1016302`](https://github.com/YewTreeWeb/hangman/commit/1016302d58f7bb4bef33a32c62aed78006495b89)) by Mathew Teague
 
   Vercel's Bun builder takes the first of app, index, server, src/app,

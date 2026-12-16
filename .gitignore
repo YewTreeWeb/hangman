@@ -45,3 +45,9 @@ env.d.ts
 .ua/intermediate/
 .ua/tmp/
 .ua/.trash-*/
+
+# varlock freeze output (built on Vercel)
+.varlock-frozen-env
+
+# Vercel CLI project link
+.vercel

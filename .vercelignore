@@ -1,0 +1,12 @@
+# Never upload local secrets or tooling state from a CLI deploy
+.env*.local
+.env.local
+.varlock-frozen-env
+.claude
+.tokensave
+.ua
+.vercel
+node_modules
+public
+dist
+coverage
