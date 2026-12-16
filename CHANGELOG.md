@@ -298,6 +298,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **vercel**: move the Vercel entry to the root server.ts ([`1016302`](https://github.com/YewTreeWeb/hangman/commit/1016302d58f7bb4bef33a32c62aed78006495b89)) by Mathew Teague
+
+  Vercel's Bun builder takes the first of app, index, server, src/app,
+  src/index and src/server that exists. It picked src/index.ts, the local
+  server, whose HTML import it can't bundle, so the production build failed.
+  A root server.ts comes before src/index and is chosen instead.
+
 - **types**: stop exporting LevelTypes (#23) ([`cb8c0f5`](https://github.com/YewTreeWeb/hangman/commit/cb8c0f534d0c58df852a5635c5b3ff34c84be531)) by Mathew Teague
 - **powers**: cap red potion healing at MAX_LIVES (#19) ([`2ec7651`](https://github.com/YewTreeWeb/hangman/commit/2ec7651c375f1da76ac6cd8ec9d7ce508f4a2990)) by Mathew Teague
 - **store**: drop undeclared wrongGuesses from starting round state (#17) ([`ef2175c`](https://github.com/YewTreeWeb/hangman/commit/ef2175ca4dcc97f69e06b10e561b6490a680a8cf)) by Mathew Teague

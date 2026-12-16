@@ -1,5 +1,5 @@
 // The Friend API routes, built from the environment. Shared by the local
-// server (index.ts) and the Vercel entry (server.ts).
+// server (index.ts) and the Vercel entry (../server.ts).
 import { RedisClient } from "bun";
 
 import { fishTts } from "./api/fishTts";

@@ -1,10 +1,12 @@
-// Vercel entry (Bun framework preset). Vercel serves the built game from
+// Vercel entry (Bun framework preset). It sits in the root because Vercel
+// takes the first of app, index, server, src/app, src/index, src/server, and
+// src/index.ts is the local server. Vercel serves the built game from
 // public/ itself, so this server only answers the Friend API.
 // varlock loads .env.schema first: it holds the DSN and model URLs.
 import "varlock/auto-load";
-import "./instrument";
+import "./src/instrument";
 
-import { friendRoutes } from "./friendRoutes";
+import { friendRoutes } from "./src/friendRoutes";
 
 Bun.serve({
   // Vercel overwrites this header with the real client IP, so it can't be spoofed
