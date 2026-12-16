@@ -2,6 +2,8 @@ import {
   faBomb,
   faCircleXmark,
   faFaceGrinStars,
+  faPhone,
+  faPhoneSlash,
   faRepeat,
   faShield,
   faShieldHeart,
@@ -11,6 +13,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 
+import { MicButton } from "@/components/micButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +24,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { MAX_MESSAGE_CHARS } from "@/lib/friendApi";
 import { cn, endGame } from "@/lib/utils";
+import type { Call, CallLine } from "@/types/game-types";
 
 function LoadingNextWord() {
   return (
@@ -90,13 +95,15 @@ export function RoundLostDialog({
         <DialogHeader
           className={cn(
             "flex flex-col items-center justify-center gap-4",
-            text.saved ? "text-blue-500" : "text-red-600",
+            text.saved
+              ? "text-blue-700 dark:text-blue-500"
+              : "text-red-700 dark:text-red-400",
           )}
         >
           <FontAwesomeIcon icon={text.icon} size="5x" />
           <DialogTitle className="uppercase">{text.title}</DialogTitle>
         </DialogHeader>
-        <DialogDescription className="text-black">
+        <DialogDescription className="text-foreground">
           The word was:{" "}
           <span className="uppercase underline underline-offset-3">{word}</span>
         </DialogDescription>
@@ -124,7 +131,7 @@ export function RoundWonDialog({ open, earned, loading }: RoundWonDialogProps) {
         className="flex flex-col items-center justify-center gap-6 border-2 border-lime-600 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-lime-600">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-lime-700 dark:text-lime-600">
           <FontAwesomeIcon icon={faFaceGrinStars} size="5x" />
           <DialogTitle className="uppercase">You won!</DialogTitle>
         </DialogHeader>
@@ -175,7 +182,7 @@ export function RevealDialog({
         className="flex flex-col items-center justify-center gap-6 border-2 border-purple-600 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-purple-600">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-purple-600 dark:text-purple-400">
           <DialogTitle className="uppercase">Reveal a letter</DialogTitle>
           <DialogDescription>
             Choose a position — that letter will be uncovered.
@@ -184,7 +191,7 @@ export function RevealDialog({
         <div className="flex flex-col items-center gap-2">
           {hidden.map(({ position }) => (
             <div key={position} className="w-6">
-              <hr className="border-b border-black" />
+              <hr className="border-foreground border-b" />
             </div>
           ))}
           <p className="uppercase">hidden positions</p>
@@ -214,12 +221,34 @@ export function ShieldDialog({ open }: { open: boolean }) {
         className="flex flex-col items-center justify-center gap-6 border-2 border-blue-400 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-blue-400">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-blue-700 dark:text-blue-400">
           <FontAwesomeIcon icon={faShield} size="5x" />
           <DialogTitle className="uppercase">Shield Activated</DialogTitle>
         </DialogHeader>
         <DialogDescription>
           You have activated your shield. Protection awaits you.
+        </DialogDescription>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type NoAnswerDialogProps = { open: boolean; onClose: () => void };
+
+// Shown briefly when a Call can't connect; closes on its own or with Escape
+export function NoAnswerDialog({ open, onClose }: NoAnswerDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={(stillOpen) => stillOpen || onClose()}>
+      <DialogContent
+        className="flex flex-col items-center justify-center gap-6 border-2 border-sky-500 text-center"
+        showCloseButton={false}
+      >
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-sky-700 dark:text-sky-500">
+          <FontAwesomeIcon icon={faPhoneSlash} size="5x" />
+          <DialogTitle className="uppercase">No Answer</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          Your Friend didn't pick up. Phone a Friend is still yours to use.
         </DialogDescription>
       </DialogContent>
     </Dialog>
@@ -245,7 +274,7 @@ export function RevivalDialog({
         className="flex flex-col items-center justify-center gap-6 border-2 border-indigo-400 text-center"
         showCloseButton={false}
       >
-        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-indigo-400">
+        <DialogHeader className="flex flex-col items-center justify-center gap-4 text-indigo-700 dark:text-indigo-400">
           <FontAwesomeIcon icon={faRepeat} size="5x" />
           <DialogTitle className="uppercase">Restore a used power</DialogTitle>
           <DialogDescription className="text-center text-sm">
@@ -324,7 +353,9 @@ export function FailedPowerDialog({
         <DialogHeader
           className={cn(
             "flex flex-col items-center justify-center gap-4",
-            poisoned ? "text-green-700 dark:text-green-600" : "text-red-400",
+            poisoned
+              ? "text-green-700 dark:text-green-600"
+              : "text-red-700 dark:text-red-400",
           )}
         >
           <FontAwesomeIcon
@@ -346,9 +377,134 @@ export function FailedPowerDialog({
           <Button
             onClick={onClose}
             variant="destructive"
-            className={cn(poisoned && "bg-green-700!")}
+            className={cn(poisoned && "bg-green-700! dark:bg-green-600!")}
           >
             Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Friend left, player right, and the game's own notices centred between them
+const lineStyle: Record<CallLine["from"], string> = {
+  friend: "self-start bg-sky-100 dark:bg-sky-900",
+  player: "self-end bg-gray-100 dark:bg-gray-800",
+  notice: "self-center text-red-600 italic dark:text-red-400",
+};
+
+// Each new line scrolls itself into view once, as it appears
+const scrollIntoView = (line: HTMLLIElement | null) =>
+  line?.scrollIntoView({ block: "nearest" });
+
+export function CallDialog({ call }: { call: Call }) {
+  const { open, friend, callId, transcript, ended, waiting, messagesLeft } =
+    call;
+
+  const [draft, setDraft] = useState("");
+  const canType = friend !== "" && !ended;
+  // The player can type ahead while the Friend thinks, but not send
+  const canSend = canType && !waiting;
+
+  // A lost message goes back in the box, unless the player has typed since
+  const send = async (text: string) => {
+    if (!(await call.send(text))) setDraft((typed) => typed || text);
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(stillOpen) => stillOpen || call.hangUp()}
+    >
+      <DialogContent
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 border-2 border-sky-500"
+        showCloseButton={false}
+        // Only Escape or Hang up end the Call, not a stray tap outside it
+        onInteractOutside={(event) => event.preventDefault()}
+      >
+        <DialogHeader className="flex flex-col items-center gap-2 text-sky-700 dark:text-sky-500">
+          <FontAwesomeIcon icon={faPhone} size="3x" shake={!friend} />
+          <DialogTitle className="uppercase">
+            {friend || "Ringing…"}
+          </DialogTitle>
+          <DialogDescription>
+            Ask your Friend about the word. They might not be right.
+          </DialogDescription>
+        </DialogHeader>
+        <ol
+          className="flex max-h-80 min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm"
+          aria-live="polite"
+        >
+          {transcript.map((line, i) => (
+            <li
+              key={i}
+              ref={scrollIntoView}
+              className={cn(
+                "max-w-4/5 rounded-md px-3 py-2",
+                lineStyle[line.from],
+              )}
+            >
+              {line.text}
+            </li>
+          ))}
+        </ol>
+        <p
+          role="status"
+          className="text-muted-foreground min-h-5 text-sm italic"
+        >
+          {waiting && `${friend} is typing…`}
+        </p>
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+
+            const text = draft.trim();
+
+            if (!text || !canSend) return;
+
+            setDraft("");
+            void send(text);
+          }}
+        >
+          <input
+            aria-label="Message"
+            placeholder="Ask about the word"
+            className="min-w-0 flex-1 rounded-md border border-gray-500 px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:outline-none sm:text-sm dark:border-gray-400 dark:focus-visible:ring-sky-400"
+            maxLength={MAX_MESSAGE_CHARS}
+            disabled={!canType}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          {callId && !ended && (
+            <MicButton
+              key={callId}
+              onText={send}
+              onListening={call.setRecording}
+              onNotice={call.notice}
+              disabled={waiting}
+            />
+          )}
+          <Button type="submit" className="max-sm:h-11" disabled={!canSend}>
+            Send
+          </Button>
+        </form>
+        {canType && (
+          <p className="text-muted-foreground -mt-2 text-xs">
+            {messagesLeft === 1
+              ? "1 message left"
+              : `${messagesLeft} messages left`}
+          </p>
+        )}
+        <DialogFooter className="flex flex-row justify-center">
+          <Button
+            variant="destructive"
+            className="max-sm:h-11"
+            onClick={call.hangUp}
+          >
+            <FontAwesomeIcon icon={faPhoneSlash} />
+            Hang up
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -435,7 +591,7 @@ type BombConfirmProps = { onCancel: () => void; onAccept: () => void };
 function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
   return (
     <>
-      <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-500">
+      <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-700 dark:text-orange-500">
         <FontAwesomeIcon icon={faBomb} size="5x" />
         <DialogTitle className="uppercase">Light the fuse?</DialogTitle>
         <DialogDescription>
@@ -443,13 +599,17 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
         </DialogDescription>
       </DialogHeader>
       <div className="grid w-full grid-cols-2 gap-4 text-sm">
-        <div className="flex flex-col gap-2 rounded-md border-2 border-lime-600 bg-lime-50 p-4">
-          <p className="font-bold text-lime-600 uppercase">If you win</p>
+        <div className="flex flex-col gap-2 rounded-md border-2 border-lime-600 bg-lime-50 p-4 dark:bg-lime-950">
+          <p className="font-bold text-lime-700 uppercase dark:text-lime-600">
+            If you win
+          </p>
           <p>The word is revealed and the round is won.</p>
           <p>You get the word's points plus 1,000 bonus points.</p>
         </div>
-        <div className="flex flex-col gap-2 rounded-md border-2 border-red-600 bg-red-50 p-4">
-          <p className="font-bold text-red-600 uppercase">If you lose</p>
+        <div className="flex flex-col gap-2 rounded-md border-2 border-red-600 bg-red-50 p-4 dark:bg-red-950">
+          <p className="font-bold text-red-700 uppercase dark:text-red-400">
+            If you lose
+          </p>
           <p>You lose every life and the game ends.</p>
           <p>Only a super shield can save you.</p>
         </div>
@@ -459,7 +619,7 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
           Cancel
         </Button>
         <Button
-          className="bg-orange-500 uppercase hover:bg-orange-600"
+          className="bg-orange-700 uppercase hover:bg-orange-800 dark:bg-orange-500 dark:hover:bg-orange-600"
           onClick={onAccept}
         >
           Accept
@@ -471,7 +631,7 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
 
 function BombCountdown({ count }: { count: number }) {
   return (
-    <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-500">
+    <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-700 dark:text-orange-500">
       <FontAwesomeIcon icon={faBomb} size="5x" shake />
       <DialogTitle className="text-5xl font-bold" aria-live="assertive">
         {count}...
@@ -493,7 +653,9 @@ function BombResult({ won, superShield, onContinue }: BombResultProps) {
       <DialogHeader
         className={cn(
           "flex flex-col items-center justify-center gap-4",
-          won ? "text-lime-600" : "text-red-600",
+          won
+            ? "text-lime-700 dark:text-lime-600"
+            : "text-red-700 dark:text-red-400",
         )}
       >
         <FontAwesomeIcon icon={faBomb} size="5x" beatFade />

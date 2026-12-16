@@ -10,15 +10,15 @@ import type { PowerTypes } from "@/types/game-types";
 export type ShieldKind = "none" | "shield" | "super";
 
 const livesColour = {
-  none: "text-red-400",
-  shield: "text-blue-400",
-  super: "text-teal-400",
+  none: "text-red-700 dark:text-red-400",
+  shield: "text-blue-700 dark:text-blue-400",
+  super: "text-teal-700 dark:text-teal-400",
 };
 
 // First heart glows after a red potion and turns green while poisoned
 const heartColour = (extraLife: boolean, poisoned: boolean) => {
   if (extraLife)
-    return "text-yellow-400! drop-shadow-[0_0_0.25rem_var(--color-yellow-300)] dark:text-yellow-300!";
+    return "text-yellow-700! drop-shadow-[0_0_0.25rem_var(--color-yellow-300)] dark:text-yellow-300!";
 
   return poisoned ? "text-green-700! dark:text-green-600!" : "";
 };
@@ -52,7 +52,9 @@ export function Stats({
           <span
             className={cn(
               "text-lg font-bold",
-              shield === "super" ? "text-teal-400" : "text-black",
+              shield === "super"
+                ? "text-teal-700 dark:text-teal-400"
+                : "text-foreground",
             )}
           >
             {streak}
@@ -103,7 +105,7 @@ export function WordDisplay({
               className={cn(
                 "text-4xl font-bold uppercase",
                 guessed || status !== "in-progress" ? "visible" : "invisible",
-                missed ? "text-red-500" : "text-black",
+                missed ? "text-red-500" : "text-foreground",
               )}
             >
               {char}
@@ -111,7 +113,7 @@ export function WordDisplay({
             <hr
               className={cn(
                 "border-b",
-                missed ? "border-red-500/70" : "border-black/70",
+                missed ? "border-red-500/70" : "border-foreground/70",
               )}
             />
           </div>

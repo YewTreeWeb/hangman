@@ -2,7 +2,9 @@ import { FeelingLucky } from "@/components/feelingLucky";
 import { Keyboard, PowerBar, Stats, WordDisplay } from "@/components/gameBoard";
 import {
   BombDialog,
+  CallDialog,
   FailedPowerDialog,
+  NoAnswerDialog,
   RevealDialog,
   RevivalDialog,
   RoundLostDialog,
@@ -128,6 +130,11 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         open={power.reviving}
         usedPowers={activePowers}
         onRestore={power.reviveUsedPower}
+      />
+      <CallDialog call={power.call} />
+      <NoAnswerDialog
+        open={power.call.noAnswer}
+        onClose={power.call.closeNoAnswer}
       />
       <FailedPowerDialog
         open={power.failedPower}

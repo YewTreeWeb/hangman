@@ -43,7 +43,6 @@ test("rolling on executioner always wins and spends the cost", () => {
   fireEvent.click(screen.getByText("Close", { selector: "button" }));
   act(() => jest.advanceTimersByTime(1000));
   expect(screen.queryByText("You won")).toBeNull();
-  jest.useRealTimers();
 });
 
 test("the dialog's X button closes it", () => {

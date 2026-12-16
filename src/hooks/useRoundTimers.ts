@@ -31,14 +31,17 @@ export function useAutoAdvance(
   return loading;
 }
 
-export function useAutoClose(open: boolean, close: () => void, delay: number) {
+// How long a brief notice, or the Friend's last line, stays on screen
+export const AUTO_CLOSE_MS = 5000;
+
+export function useAutoClose(open: boolean, close: () => void) {
   const onTimeout = useEffectEvent(close);
 
   useEffect(() => {
     if (!open) return;
 
-    const timer = setTimeout(onTimeout, delay);
+    const timer = setTimeout(onTimeout, AUTO_CLOSE_MS);
 
     return () => clearTimeout(timer);
-  }, [open, delay]);
+  }, [open]);
 }
