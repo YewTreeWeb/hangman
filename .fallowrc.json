@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "entry": ["build.ts"],
+  "entry": ["build.ts", "src/server.ts"],
   "ignorePatterns": ["tools/oxlint/anti-slop/**"],
   "ignoreDependencies": ["@oxlint/plugins"],
   "audit": {

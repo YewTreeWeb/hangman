@@ -90,9 +90,10 @@ export type FriendDeps = {
   thresholds: { rude: number; jailbreak: number };
   // Signs Call tokens; keep it out of the repo
   secret: string;
-  // Behind Cloudflare the socket is the proxy, so read the client IP from
-  // cf-connecting-ip. Leave off when exposed directly: anyone can set it.
-  trustProxy?: boolean;
+  // Header the proxy in front sets to the client's IP, such as Cloudflare's
+  // cf-connecting-ip or Vercel's x-vercel-forwarded-for. Leave unset when
+  // exposed directly: anyone can send any header.
+  clientIpHeader?: string;
 };
 
 // How long a Call token, and its stored Call, lasts
@@ -263,7 +264,7 @@ export const friendHandler = ({
   kev,
   thresholds,
   secret,
-  trustProxy = false,
+  clientIpHeader,
 }: FriendDeps) => {
   // A forged or expired token finds nothing, without asking the store
   const findCall = async (callId: string) =>
@@ -355,7 +356,7 @@ export const friendHandler = ({
 
     if (!believes) return badRequest();
 
-    const ip = clientIp(req, server, trustProxy);
+    const ip = clientIp(req, server, clientIpHeader);
     const rateKey = `calls:${ip}`;
 
     // Checked before any model is asked; given back below if there's No Answer
@@ -585,11 +586,15 @@ export const thresholdFrom = (value = "") => {
   return threshold;
 };
 
-// Missing server/IP shares one "unknown" bucket. Only Cloudflare's own header
-// counts: X-Forwarded-For's left-most entry is whatever the client sent.
-const clientIp = (req: Request, server?: ClientAddress, trustProxy = false) => {
-  const forwarded = trustProxy
-    ? req.headers.get("cf-connecting-ip")?.trim()
+// Missing server/IP shares one "unknown" bucket. Only the proxy's own header
+// counts: a plain X-Forwarded-For's left-most entry is whatever the client sent.
+const clientIp = (
+  req: Request,
+  server?: ClientAddress,
+  clientIpHeader?: string,
+) => {
+  const forwarded = clientIpHeader
+    ? req.headers.get(clientIpHeader)?.split(",")[0]?.trim()
     : undefined;
 
   return forwarded || (server?.requestIP(req)?.address ?? "unknown");

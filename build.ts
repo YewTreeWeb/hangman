@@ -3,7 +3,8 @@ import path from "node:path";
 
 import tailwind from "bun-plugin-tailwind";
 
-const outdir = path.join(process.cwd(), "dist");
+// public/ is where Vercel serves static files from
+const outdir = path.join(process.cwd(), "public");
 
 await rm(outdir, { recursive: true, force: true });
 

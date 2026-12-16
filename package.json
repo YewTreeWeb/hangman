@@ -7,7 +7,7 @@
     "dev": "varlock run -- bun --preload ./src/instrument.ts --hot src/index.ts",
     "start": "NODE_ENV=production varlock run -- bun --preload ./src/instrument.ts src/index.ts",
     "build": "varlock run -- bun run build.ts",
-    "sourcemaps:upload": "SENTRY_ORG=mathew-teague SENTRY_PROJECT=hangman-frontend sentry sourcemap upload dist",
+    "sourcemaps:upload": "SENTRY_ORG=mathew-teague SENTRY_PROJECT=hangman-frontend sentry sourcemap upload public",
     "typecheck": "bun check",
     "smoke:friend": "varlock run -- bun scripts/smoke-friend.ts",
     "prepare": "husky",
