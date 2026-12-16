@@ -3,5 +3,11 @@
   "framework": "bun",
   "bunVersion": "1.x",
   "installCommand": "sed -i 's#https://verdaccio.teamteaguehomelab.uk/#https://registry.npmjs.org/#g' bun.lock && bun install --frozen-lockfile",
-  "buildCommand": "bun run build && bun run sourcemaps:upload"
+  "buildCommand": "bun run build && bun run sourcemaps:upload",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  }
 }
