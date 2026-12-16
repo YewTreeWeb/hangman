@@ -18,6 +18,7 @@ test("a reset round holds only the fields a round declares", () => {
     status: "in-progress",
     timeLeft: null,
     timerSpeed: null,
+    timerPaused: false,
     revealedSlots: 0,
   });
 });
