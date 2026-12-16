@@ -27,7 +27,6 @@ test("auto-advance shows loading at 2s and loads the next word at 4s", () => {
   act(() => jest.advanceTimersByTime(2000));
   expect(result.current).toBe(false);
   expect(advanced).toBe(1);
-  jest.useRealTimers();
 });
 
 test("auto-advance stops when the player has no lives", () => {
@@ -38,7 +37,6 @@ test("auto-advance stops when the player has no lives", () => {
   act(() => jest.advanceTimersByTime(5000));
 
   expect(advanced).toBe(0);
-  jest.useRealTimers();
 });
 
 test("auto-close fires once after the delay while open", () => {
@@ -51,7 +49,6 @@ test("auto-close fires once after the delay while open", () => {
 
   act(() => jest.advanceTimersByTime(1));
   expect(closed).toBe(1);
-  jest.useRealTimers();
 });
 
 test("round timer counts down, holds while stopped and fires once at 0", () => {

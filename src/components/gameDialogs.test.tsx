@@ -148,7 +148,6 @@ test("Escape closes No Answer", () => {
 describe("bomb dialog", () => {
   afterEach(() => {
     mock.restore();
-    jest.useRealTimers();
   });
 
   const press = (name: string) =>

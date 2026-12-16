@@ -257,19 +257,23 @@
   feat: added commit lint
 
 - added page folder
-refactor: moved content from app into page
-feat: added commit lint ([`15d1fc6`](https://github.com/YewTreeWeb/hangman/commit/15d1fc6a9063aeee555547addaaf24412d4aa88d)) by Mathew Teague
+  refactor: moved content from app into page
+  feat: added commit lint ([`15d1fc6`](https://github.com/YewTreeWeb/hangman/commit/15d1fc6a9063aeee555547addaaf24412d4aa88d)) by Mathew Teague
 - created home layout ([`ffc1295`](https://github.com/YewTreeWeb/hangman/commit/ffc129583de4dea01afd604825ab82d1ea50aa89)) by Mathew Teague
 
   feat: added zustand set values
   feat: imported shadcn components
 
 - added zustand set values
-feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hangman/commit/ffc129583de4dea01afd604825ab82d1ea50aa89)) by Mathew Teague
+  feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hangman/commit/ffc129583de4dea01afd604825ab82d1ea50aa89)) by Mathew Teague
 
 ### Bug Fixes
 
 - give each hangman drawing part a unique key ([`59d3076`](https://github.com/YewTreeWeb/hangman/commit/59d30769c3c8185f745bbc89c47902a02c6cb714)) by Mathew Teague
+- **types**: stop exporting LevelTypes (#23) ([`cb8c0f5`](https://github.com/YewTreeWeb/hangman/commit/cb8c0f534d0c58df852a5635c5b3ff34c84be531)) by Mathew Teague
+- **powers**: cap red potion healing at MAX_LIVES (#19) ([`2ec7651`](https://github.com/YewTreeWeb/hangman/commit/2ec7651c375f1da76ac6cd8ec9d7ce508f4a2990)) by Mathew Teague
+- **store**: drop undeclared wrongGuesses from starting round state (#17) ([`ef2175c`](https://github.com/YewTreeWeb/hangman/commit/ef2175ca4dcc97f69e06b10e561b6490a680a8cf)) by Mathew Teague
+- **drawing**: give hangman legs their own data-id values (#18) ([`9efadbb`](https://github.com/YewTreeWeb/hangman/commit/9efadbbc3008f3dd572522375fcdca01397dee12)) by Mathew Teague
 - **dialogs**: keep brief notices on screen for 5 seconds ([`90081d1`](https://github.com/YewTreeWeb/hangman/commit/90081d1bd0e7a2bed776f99a9ae3cc8cfda72a35)) by Mathew Teague
 - **call**: show No Answer without flashing the Call dialog ([`9929468`](https://github.com/YewTreeWeb/hangman/commit/992946887b872b9f8a343d2ab774d960ce09a039)) by Mathew Teague
 - **friend**: let .env.schema alone own the Kev and Ollama URLs ([`55c4f43`](https://github.com/YewTreeWeb/hangman/commit/55c4f432214f6549ea004b4f0eff116336696d5e)) by Mathew Teague
@@ -610,7 +614,6 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
     getWord length fallback and the wordPoints scoring formula instead
   - Remove the endGame block and the hmr comment, which narrated the code
 
-
 ### Styling
 
 - **dialogs**: use a Tailwind fraction for transcript bubble width ([`f1c3683`](https://github.com/YewTreeWeb/hangman/commit/f1c36837b0f37567829ac69dbcce6d5809958d84)) by Mathew Teague
@@ -623,10 +626,24 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
   feat: added hint
 
-
 ### Tests
 
 - cover running out of time losing the round and a life ([`c892887`](https://github.com/YewTreeWeb/hangman/commit/c8928874df766807871416e061ae758b0ca147f9)) by Mathew Teague
+- flush pending fake timers before restoring real ones ([`a96d067`](https://github.com/YewTreeWeb/hangman/commit/a96d06725742e771ba3d886e0be7253087b3ec8c)) by Mathew Teague
+
+  Bun's fake timers also take React's scheduler. A test that switched back
+  to real timers with scheduler work still queued stranded it, so every
+  later render in the run stalled. On CI's file order GamePage ran before
+  the Call tests and 22 of them timed out.
+
+  The happy-dom preload now runs the pending timers and restores real ones
+  after each test, in one place, instead of each test file restoring them.
+
+- **store**: expect timerPaused in a reset round ([`419eedc`](https://github.com/YewTreeWeb/hangman/commit/419eedcbe6f13d621cb69c4151890971e1bbb8a3)) by Mathew Teague
+
+  The reset round test predates the Phone a Friend merge that added
+  timerPaused to RoundTypes, so its strict equality check failed.
+
 - use AUTO_CLOSE_MS instead of a hard-coded delay ([`1fa5948`](https://github.com/YewTreeWeb/hangman/commit/1fa594879d5e661bfcbddc94ed77492e8a18614c)) by Mathew Teague
 - **smoke**: drive the smoke script's steps with fakes ([`d083ac3`](https://github.com/YewTreeWeb/hangman/commit/d083ac3c875ba92bf5e18d2acf0b00451abfc81b)) by Mathew Teague
 
@@ -653,9 +670,9 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
     DialogDescription, which renders a <p>; React warned about invalid HTML.
     Their header text is now the description and the body is a div
 
-
 ### Build
 
+- **deps**: pin fallow to 3.56.0 (#23) ([`74c3625`](https://github.com/YewTreeWeb/hangman/commit/74c36258825d572075bf35abc36c1f944d9a9360)) by Mathew Teague
 - **env**: load env through varlock ([`e164a7e`](https://github.com/YewTreeWeb/hangman/commit/e164a7e2c4826f6ad5763a87f47195ed077f7bc4)) by Mathew Teague
 
   Bun's own .env loading is off; dev, start and smoke:friend run under
@@ -673,7 +690,6 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
   - Ignore agent tooling directories and the vendored plugin in oxlint
   - Exclude the vendored plugin from tsconfig and bun fmt so it stays
     byte-identical to upstream
-
 
 ### CI
 
@@ -696,7 +712,6 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
   - fallow: audit changed code on pull requests, full analysis against the
     saved baselines on pushes to main
   - changelog: regenerate CHANGELOG.md with commitizen on pushes to main
-
 
 ### Chores
 
@@ -732,4 +747,3 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
   - Fill in the AGENTS.md commands for bun and note the vendored plugin
   - Drop the duplicate RTK instructions block from CLAUDE.md; the global
     config already loads them
-

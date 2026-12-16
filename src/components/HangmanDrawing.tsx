@@ -9,7 +9,7 @@ export function HangmanDrawing({ wrongGuesses, difficulty }: DrawingProps) {
   const LEFT_LEG = (
     <span
       key="left-leg"
-      data-id="left-arm"
+      data-id="left-leg"
       className="absolute top-52 right-5.5 h-18 w-1.5 rotate-38 self-end bg-black dark:bg-white"
     ></span>
   );
@@ -17,7 +17,7 @@ export function HangmanDrawing({ wrongGuesses, difficulty }: DrawingProps) {
   const RIGHT_LEG = (
     <span
       key="right-leg"
-      data-id="right-arm"
+      data-id="right-leg"
       className="absolute top-52 -right-5.5 h-18 w-1.5 -rotate-38 self-end bg-black dark:bg-white"
     ></span>
   );

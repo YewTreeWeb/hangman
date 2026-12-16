@@ -22,7 +22,6 @@ beforeEach(() => {
 
 afterEach(() => {
   mock.restore();
-  jest.useRealTimers();
 });
 
 // Answers each Friend API request the way the server would
