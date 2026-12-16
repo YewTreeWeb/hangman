@@ -711,6 +711,11 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Build
 
+- let Vercel deploy only main from GitHub ([`6942830`](https://github.com/YewTreeWeb/hangman/commit/694283079ca8cb6ef60cadb5a2e3e313407bbb2d)) by Mathew Teague
+
+  Pushes to other branches no longer build previews; main deploys to
+  production.
+
 - add a script that uploads source maps to Sentry ([`fa31389`](https://github.com/YewTreeWeb/hangman/commit/fa31389643309839627609a1327278cd4d32d682)) by Mathew Teague
 
   Production stack traces come from minified bundles. sourcemaps:upload
