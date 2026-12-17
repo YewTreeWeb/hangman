@@ -30,6 +30,23 @@ A Call that could not connect, although Phone a Friend was offered (a service fa
 **Connection lost**
 A message the Friend never replied to, because the reply failed or took too long. The Call stays open, the message does not count towards the Message Limit, and the player can send it again.
 
+## Scores
+
+**Player Name**
+The name a player enters on the home page. Letter case doesn't matter: "Mat" and "mat" are the same player. A Player Name exists once a Player Account claims it, which happens when a signed-in player presses Play. Guests can type any free name, but it is not claimed and nothing is saved.
+_Avoid_: username
+
+**Player Account**
+A player's sign-in. Playing doesn't need one, but only a Player Account keeps a Best Score and appears on the Leaderboard. Each Player Account has one Player Name and can change it, which frees the old name for someone else.
+_Avoid_: user, login
+
+**Best Score**
+A Player Account's highest score from any single game. It is shown with the account's Player Name. It is recorded when the game ends: when the player runs out of lives, goes back to the home page, or changes difficulty. A lower score never replaces it.
+
+**Leaderboard**
+The ten highest Best Scores across all players, shared by everyone.
+_Avoid_: high scores (for the shared list)
+
 ## Development
 
 **Proper fix**
