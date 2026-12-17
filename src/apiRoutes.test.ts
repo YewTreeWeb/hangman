@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 
-import { friendRoutes } from "./friendRoutes";
+import { apiRoutes } from "./apiRoutes";
 
 const keys = [
   "REDIS_URL",
@@ -28,33 +28,41 @@ afterEach(() => {
     else Bun.env[key] = saved[key];
 });
 
-test("serves every Friend API route", () => {
-  expect(Object.keys(friendRoutes()).sort()).toEqual([
+test("serves every Friend API route and the scores route", () => {
+  expect(Object.keys(apiRoutes()).sort()).toEqual([
     "/api/friend/activity",
     "/api/friend/hang-up",
     "/api/friend/message",
     "/api/friend/start",
     "/api/friend/status",
+    "/api/scores",
   ]);
+});
+
+test("serves scores from Redis alongside Calls when REDIS_URL is set", () => {
+  Bun.env.REDIS_URL = "redis://redis.test";
+  Bun.env.CALL_TOKEN_SECRET = "secret";
+
+  expect(Object.keys(apiRoutes())).toContain("/api/scores");
 });
 
 test("Calls in Redis need a shared CALL_TOKEN_SECRET", () => {
   Bun.env.REDIS_URL = "redis://redis.test";
 
-  expect(() => friendRoutes()).toThrow("CALL_TOKEN_SECRET");
+  expect(() => apiRoutes()).toThrow("CALL_TOKEN_SECRET");
 });
 
 test("stops without the model URLs", () => {
   Bun.env.OLLAMA_URL = "";
 
-  expect(() => friendRoutes()).toThrow("KEV_URL and OLLAMA_URL");
+  expect(() => apiRoutes()).toThrow("KEV_URL and OLLAMA_URL");
 });
 
 test("warns, but still serves, without a Kev key", () => {
   delete Bun.env.KEV_API_KEY;
   const warn = spyOn(console, "warn").mockImplementation(() => {});
 
-  expect(Object.keys(friendRoutes())).toContain("/api/friend/start");
+  expect(Object.keys(apiRoutes())).toContain("/api/friend/start");
   expect(warn).toHaveBeenCalledWith(expect.stringContaining("KEV_API_KEY"));
   warn.mockRestore();
 });

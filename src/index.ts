@@ -5,7 +5,7 @@ import "varlock/auto-load";
 import { serve } from "bun";
 
 import { trustProxyFrom } from "./api/friend";
-import { friendRoutes } from "./friendRoutes";
+import { apiRoutes } from "./apiRoutes";
 import index from "./index.html";
 
 const server = serve({
@@ -14,7 +14,7 @@ const server = serve({
     "/*": index,
 
     // Behind Cloudflare (TRUST_PROXY) the client IP is in cf-connecting-ip
-    ...friendRoutes(
+    ...apiRoutes(
       trustProxyFrom(Bun.env.TRUST_PROXY) ? "cf-connecting-ip" : undefined,
     ),
 
