@@ -74,6 +74,8 @@ export const redisScoreStore = (redis: Redis): ScoreStore => ({
   saveScore: async (sub, score) => {
     if (!(await redis.get(playerKey(sub)))) return false;
 
+    if (score <= 0) return true;
+
     await redis.zadd("highscores", "GT", score, sub);
 
     return true;

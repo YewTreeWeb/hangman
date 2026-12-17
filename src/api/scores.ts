@@ -102,6 +102,8 @@ export const memoryScoreStore = (
 
       if (!name) return false;
 
+      if (score <= 0) return true;
+
       players[sub] = { name, score: Math.max(players[sub]?.score ?? 0, score) };
 
       return true;

@@ -288,3 +288,19 @@ test("saves are rate-limited per client", async () => {
   expect(statuses.at(-2)).toBe(204);
   expect(statuses.at(-1)).toBe(429);
 });
+
+test("a game that scored 0 is not recorded", async () => {
+  const store = memoryScoreStore();
+  await store.claimName("a", "Mat");
+
+  const handler = scoresHandler({
+    store,
+    hit: memoryCallStore().hit,
+    verify: fakeVerify,
+  });
+
+  expect((await saveScore(0, "token-a", handler)).status).toBe(204);
+  expect(await (await handler[SCORES_PATH].GET()).json()).toEqual({
+    scores: [],
+  });
+});

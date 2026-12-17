@@ -187,3 +187,10 @@ test("an account without a Player Name saves no score", async () => {
   expect(await redisScoreStore(redis).saveScore("sub-mat", 80)).toBe(false);
   expect(redis.commands).toEqual(["GET player:sub-mat"]);
 });
+
+test("a game that scored 0 is not recorded", async () => {
+  const redis = fakeRedis({}, { "sub-mat": "Mat" });
+
+  expect(await redisScoreStore(redis).saveScore("sub-mat", 0)).toBe(true);
+  expect(redis.commands).toEqual(["GET player:sub-mat"]);
+});
