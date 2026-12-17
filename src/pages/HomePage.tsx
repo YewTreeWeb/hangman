@@ -1,4 +1,5 @@
 import { DifficultyLevel } from "@/components/difficultyLevel";
+import { Leaderboard } from "@/components/leaderboard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import "@/index.css";
@@ -102,6 +103,7 @@ export function HomePage() {
       >
         Play
       </Button>
+      <Leaderboard />
     </div>
   );
 }
