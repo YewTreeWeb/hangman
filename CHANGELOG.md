@@ -370,6 +370,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **scores**: don't record a game that scored 0 ([`f8e6c99`](https://github.com/YewTreeWeb/hangman/commit/f8e6c993985dd8f614262facec80b4b1858e85bc)) by Mathew Teague
+
+  A game that ends on 0 is never written to the Leaderboard, so a 0 can't
+  appear there. Both stores (Redis and in-memory) skip the write and
+  return true, so the API answers 204 in dev and production alike rather
+  than a misleading 409 no-name. Adds a store test for each.
+
 - **auth**: renew expired tokens with refresh tokens, else play as a guest ([`8d50dca`](https://github.com/YewTreeWeb/hangman/commit/8d50dca15c2e221e82fe315d7ee3a07a91cba71b)) by Mathew Teague
 - **home**: start a signed-in game only once its Player Name is claimed ([`eb63a07`](https://github.com/YewTreeWeb/hangman/commit/eb63a0708f0a794fd4dc7341dc6e0bf3cc1aec26)) by Mathew Teague
 - **api**: refuse to save a score for an account without a Player Name ([`625e4e9`](https://github.com/YewTreeWeb/hangman/commit/625e4e994bf10668e6b833c8ab7c3c8ee138b0b7)) by Mathew Teague
