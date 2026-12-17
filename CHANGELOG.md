@@ -2,6 +2,19 @@
 
 ### Features
 
+- **home**: check the Player Name as a guest types it ([`87cf65b`](https://github.com/YewTreeWeb/hangman/commit/87cf65b9f391cb3226688a13c47a36877634b821)) by Mathew Teague
+
+  The field checks a valid name once typing stops (400 ms) or focus moves
+  on, showing a spinner, an animated tick or a cross. Guests with a free
+  name get a link that starts sign-in. Only a valid name reaches
+  useUserStore, which now persists it, and Play stays disabled until then.
+
+- **scores**: check whether a Player Name is free with GET /api/players/:name ([`ff25d62`](https://github.com/YewTreeWeb/hangman/commit/ff25d6267da3bb78137fe51332f9f4d9d4fa1b5f)) by Mathew Teague
+
+  The score store gains nameOwner(name), which looks the lowercase name up
+  in the names hash. The route rejects names that break the naming rule and
+  is rate-limited per client IP with the Call store's hit() counter.
+
 - **auth**: sign in and out of a Player Account from the game header ([`11ce220`](https://github.com/YewTreeWeb/hangman/commit/11ce2206065b18a2b273f44804d839f389d44908)) by Mathew Teague
 
   Wrap the app in an OIDC provider (oidc-client-ts, react-oidc-context)
