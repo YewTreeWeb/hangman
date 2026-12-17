@@ -116,13 +116,21 @@ const claimedName = async (req: Request) => {
   return name && isPlayerName(name) ? name : undefined;
 };
 
-// The score from a save's JSON body, if it is a non-negative integer
+// The score from a save's JSON body, if it is a JSON number that is a
+// non-negative integer. Read directly, since readFields would turn "1e3",
+// "0x10" or [5] into strings that Number() accepts.
 const savedScore = async (req: Request) => {
-  const score = Number(
-    (await readFields<keyof SaveScoreRequest>(req, ["score"]))?.score,
-  );
+  // SAFETY: only score is read, and Number.isSafeInteger is false for
+  // anything that isn't a number, so a body of another shape is rejected
+  const body = (await req
+    .json()
+    .catch(() => null)) as Partial<SaveScoreRequest> | null;
 
-  return Number.isSafeInteger(score) && score >= 0 ? score : undefined;
+  const score = body?.score;
+
+  return score !== undefined && Number.isSafeInteger(score) && score >= 0
+    ? score
+    : undefined;
 };
 
 // A per-client rate limit: at most max requests per windowMs

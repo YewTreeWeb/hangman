@@ -207,7 +207,7 @@ test("claims are rate-limited per client", async () => {
 
 // Saves a score, as the end of a signed-in player's game does
 const saveScore = (
-  score: number | string | null,
+  score: number | string | null | number[],
   token: string | undefined,
   handler = handlerWith({ a: { name: "Mat", score: 50 } }),
 ) =>
@@ -249,7 +249,7 @@ test("a score has no upper cap", async () => {
 });
 
 test("a score that is not a non-negative integer is rejected", async () => {
-  for (const score of [-1, 1.5, "ten", null])
+  for (const score of [-1, 1.5, "ten", null, "80", "1e3", "0x10", [5]])
     expect((await saveScore(score, "token-a")).status).toBe(400);
 });
 
