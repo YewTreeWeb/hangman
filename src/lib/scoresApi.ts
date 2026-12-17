@@ -17,8 +17,9 @@ export type ScoresReply = { scores: LeaderboardEntry[] };
 // GET PLAYERS_PATH/<name> says whether a Player Name is free
 export const PLAYERS_PATH = "/api/players";
 
-// 200 from GET PLAYERS_PATH/<name>
-export type NameCheckReply = { status: "free" | "taken" };
+// 200 from GET PLAYERS_PATH/<name>. "yours": the name belongs to the
+// signed-in player whose access token came with the check.
+export type NameCheckReply = { status: "free" | "taken" | "yours" };
 
 // The Player Name rule (GLOSSARY.md): 3–16 letters, digits, _ or -
 export const isPlayerName = (name: string) =>

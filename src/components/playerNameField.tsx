@@ -28,8 +28,14 @@ type FieldState = "empty" | "invalid" | "typing" | "checking" | Verdict;
 
 type Answer = { name: string; verdict: Verdict };
 
-const checkName = async (name: string, signal: AbortSignal) => {
+// token: a signed-in player's access token, so the server can answer "yours"
+const checkName = async (
+  name: string,
+  token: string | undefined,
+  signal: AbortSignal,
+) => {
   const res = await fetch(`${PLAYERS_PATH}/${encodeURIComponent(name)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal,
   });
 
@@ -57,6 +63,7 @@ const fieldState = (
  * twice in a row about the same name.
  */
 function useNameCheck(input: string) {
+  const token = useAuth().user?.access_token;
   const [asked, setAsked] = useState(input);
   const [answer, setAnswer] = useState<Answer>();
 
@@ -71,14 +78,14 @@ function useNameCheck(input: string) {
 
     const controller = new AbortController();
 
-    checkName(asked, controller.signal)
+    checkName(asked, token, controller.signal)
       .catch(() => "unknown" as const)
       .then((verdict) => {
         if (!controller.signal.aborted) setAnswer({ name: asked, verdict });
       });
 
     return () => controller.abort();
-  }, [asked]);
+  }, [asked, token]);
 
   return {
     state: fieldState(input, asked, answer),
@@ -87,11 +94,11 @@ function useNameCheck(input: string) {
 }
 
 // Draws itself in through the .tick rule in index.css
-function Tick() {
+function Tick({ label }: { label: string }) {
   return (
     <svg
       role="img"
-      aria-label="Name is free"
+      aria-label={label}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -108,7 +115,9 @@ function Tick() {
 function StatusIcon({ state }: { state: FieldState }) {
   if (state === "checking") return <Spinner aria-label="Checking name" />;
 
-  if (state === "free") return <Tick />;
+  if (state === "free") return <Tick label="Name is free" />;
+
+  if (state === "yours") return <Tick label="Name is yours" />;
 
   if (state === "taken")
     return (
@@ -128,6 +137,8 @@ function Description({ state }: { state: FieldState }) {
   if (state === "invalid") return "Use 3 to 16 letters, numbers, _ or -.";
 
   if (state === "taken") return "Player name taken. Choose another.";
+
+  if (state === "yours") return "Welcome back";
 
   if (state !== "free") return "Choose a unique player name for your game.";
 

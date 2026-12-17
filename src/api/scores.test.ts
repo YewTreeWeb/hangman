@@ -3,12 +3,18 @@ import { expect, test } from "bun:test";
 import { PLAYERS_PATH, SCORES_PATH } from "@/lib/scoresApi";
 
 import { memoryCallStore } from "./friend";
+import type { VerifyToken } from "./playerToken";
 import { memoryScoreStore, NAME_CHECKS_PER_IP, scoresHandler } from "./scores";
+
+// Stands in for Zitadel: "token-<sub>" is a valid token for that sub
+const fakeVerify: VerifyToken = async (token) =>
+  token.startsWith("token-") ? token.slice("token-".length) : undefined;
 
 const handlerWith = (players: Parameters<typeof memoryScoreStore>[0]) =>
   scoresHandler({
     store: memoryScoreStore(players),
     hit: memoryCallStore().hit,
+    verify: fakeVerify,
   });
 
 const getScores = (players: Parameters<typeof memoryScoreStore>[0]) =>
@@ -55,15 +61,20 @@ test("an empty Leaderboard is an empty list", async () => {
 const checkName = (
   name: string,
   handler = handlerWith({ a: { name: "Mat", score: 10 } }),
+  token?: string,
 ) =>
   handler[`${PLAYERS_PATH}/:name`].GET(
     Object.assign(
       new Request(
         `http://localhost${PLAYERS_PATH}/${encodeURIComponent(name)}`,
+        token ? { headers: { Authorization: `Bearer ${token}` } } : {},
       ),
       { params: { name } },
     ),
   );
+
+const signedInCheck = async (name: string, token: string) =>
+  (await checkName(name, undefined, token)).json();
 
 test("a name nobody has claimed is free", async () => {
   const res = await checkName("Ann_9-x");
@@ -74,6 +85,22 @@ test("a name nobody has claimed is free", async () => {
 
 test("a claimed name is taken in any letter case", async () => {
   expect(await (await checkName("mAT")).json()).toEqual({ status: "taken" });
+});
+
+test("a signed-in player's own name is yours, in any letter case", async () => {
+  expect(await signedInCheck("mat", "token-a")).toEqual({ status: "yours" });
+});
+
+test("someone else's name is taken for a signed-in player", async () => {
+  expect(await signedInCheck("Mat", "token-b")).toEqual({ status: "taken" });
+});
+
+test("a free name is free for a signed-in player", async () => {
+  expect(await signedInCheck("Ann", "token-a")).toEqual({ status: "free" });
+});
+
+test("an invalid token is treated as a guest", async () => {
+  expect(await signedInCheck("Mat", "forged")).toEqual({ status: "taken" });
 });
 
 test("a name that breaks the naming rule is rejected", async () => {

@@ -41,11 +41,19 @@ type GuestAuth = Pick<AuthContextProps, "isAuthenticated" | "signinRedirect">;
 
 const guest: GuestAuth = { isAuthenticated: false, signinRedirect };
 
-const renderHome = () =>
+type PlayerAuth = Pick<AuthContextProps, "isAuthenticated" | "user">;
+
+const signedIn: PlayerAuth = {
+  isAuthenticated: true,
+  // SAFETY: the home page only reads the user's access token
+  user: { access_token: "player-token" } as AuthContextProps["user"],
+};
+
+const renderHome = (auth: GuestAuth | PlayerAuth = guest) =>
   render(
     <AuthContext.Provider
-      // SAFETY: the home page only reads isAuthenticated and signinRedirect
-      value={guest as AuthContextProps}
+      // SAFETY: the home page only reads isAuthenticated, user and signinRedirect
+      value={auth as AuthContextProps}
     >
       <HomePage />
     </AuthContext.Provider>,
@@ -114,6 +122,49 @@ test("a free name gets a tick, enables Play and offers guests sign-in", async ()
     }),
   );
   expect(signinRedirect).toHaveBeenCalledTimes(1);
+});
+
+test("a signed-in player's own name gets a tick and a welcome back", async () => {
+  const check = answer("yours");
+  renderHome(signedIn);
+
+  enterName("Mat");
+
+  expect(
+    await screen.findByRole("img", { name: "Name is yours" }),
+  ).toBeDefined();
+  expect(screen.getByText("Welcome back")).toBeDefined();
+  expect(playButton().hasAttribute("disabled")).toBe(false);
+  expect(check).toHaveBeenCalledWith(
+    "/api/players/Mat",
+    expect.objectContaining({
+      headers: { Authorization: "Bearer player-token" },
+    }),
+  );
+});
+
+test("a free name tells a signed-in player their scores are saved", async () => {
+  answer("free");
+  renderHome(signedIn);
+
+  enterName("Mat_1");
+
+  expect(
+    await screen.findByText("Your scores will be saved under this name."),
+  ).toBeDefined();
+});
+
+test("a guest's name check sends no token", async () => {
+  const check = answer("free");
+  renderHome();
+
+  enterName("Mat_1");
+
+  await screen.findByRole("img", { name: "Name is free" });
+  expect(check).toHaveBeenCalledWith(
+    "/api/players/Mat_1",
+    expect.objectContaining({ headers: {} }),
+  );
 });
 
 test("a taken name gets a cross and asks for another", async () => {
