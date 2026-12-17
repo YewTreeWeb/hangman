@@ -9,6 +9,7 @@ import {
 } from "@/lib/scoresApi";
 
 import { type CallStore, type ClientAddress, clientIp } from "./friend";
+import type { VerifyToken } from "./playerToken";
 
 /**
  * The scores API behind the Leaderboard and the Player Name check. The store
@@ -27,6 +28,8 @@ type ScoresDeps = {
   store: ScoreStore;
   // The Call store's fixed-window counter, shared so limits live in one place
   hit: CallStore["hit"];
+  // Checks a signed-in player's access token; a fake in tests
+  verify: VerifyToken;
   // The header the proxy in front sets to the client's IP
   clientIpHeader?: string;
 };
@@ -51,7 +54,27 @@ export const memoryScoreStore = (
     )?.[0],
 });
 
-export const scoresHandler = ({ store, hit, clientIpHeader }: ScoresDeps) => ({
+// The token from "Authorization: Bearer <token>", if the request has one
+const bearerToken = (req: Request) =>
+  req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+
+// "yours" only when a verified token's sub owns the name
+const nameStatus = async (
+  owner: string | undefined,
+  token: string | undefined,
+  verify: VerifyToken,
+): Promise<NameCheckReply["status"]> => {
+  if (!owner) return "free";
+
+  return token && (await verify(token)) === owner ? "yours" : "taken";
+};
+
+export const scoresHandler = ({
+  store,
+  hit,
+  verify,
+  clientIpHeader,
+}: ScoresDeps) => ({
   [SCORES_PATH]: {
     GET: async () =>
       Response.json({
@@ -74,7 +97,11 @@ export const scoresHandler = ({ store, hit, clientIpHeader }: ScoresDeps) => ({
         return Response.json({ error: "rate-limited" }, { status: 429 });
 
       return Response.json({
-        status: (await store.nameOwner(name)) ? "taken" : "free",
+        status: await nameStatus(
+          await store.nameOwner(name),
+          bearerToken(req),
+          verify,
+        ),
       } satisfies NameCheckReply);
     },
   },

@@ -3,6 +3,7 @@
 import { RedisClient } from "bun";
 
 import { memoryCallStore } from "./api/friend";
+import { zitadelVerifier } from "./api/playerToken";
 import { redisCallStore } from "./api/redisCallStore";
 import { redisScoreStore } from "./api/redisScoreStore";
 import { memoryScoreStore, scoresHandler } from "./api/scores";
@@ -14,6 +15,8 @@ export function apiRoutes(clientIpHeader?: string) {
   // unset keeps both in memory for dev
   const redisUrl = Bun.env.REDIS_URL;
   const redis = redisUrl ? new RedisClient(redisUrl) : undefined;
+  // The same Zitadel the browser signs in with
+  const issuer = Bun.env.BUN_PUBLIC_ZITADEL_ISSUER;
 
   return {
     ...friendRoutes(redis, clientIpHeader),
@@ -21,6 +24,8 @@ export function apiRoutes(clientIpHeader?: string) {
       store: redis ? redisScoreStore(redis) : memoryScoreStore(),
       // The Call store's per-IP counter, under its own names: keys
       hit: (redis ? redisCallStore(redis) : memoryCallStore()).hit,
+      // Unset (no Zitadel in dev) treats every player as a guest
+      verify: issuer ? zitadelVerifier(issuer) : async () => undefined,
       clientIpHeader,
     }),
   };
