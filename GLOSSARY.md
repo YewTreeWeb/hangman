@@ -41,7 +41,7 @@ A player's sign-in. Playing doesn't need one, but only a Player Account keeps a 
 _Avoid_: user, login
 
 **Best Score**
-A Player Account's highest score from any single game. It is shown with the account's Player Name. It is recorded when the game ends: when the player runs out of lives, goes back to the home page, or changes difficulty. A lower score never replaces it.
+A Player Account's highest score from any single game. It is shown with the account's Player Name. It is recorded whenever a game ends: when the player runs out of lives, goes back to the home page, changes difficulty, restarts or signs out. A lower score never replaces it.
 
 **Leaderboard**
 The ten highest Best Scores across all players, shared by everyone.
