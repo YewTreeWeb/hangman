@@ -13,6 +13,20 @@
 
   Closes #32
 
+- **leaderboard**: open the Leaderboard from the home page ([`0b2a0b7`](https://github.com/YewTreeWeb/hangman/commit/0b2a0b76ebb175b0c0f160a49f735876467e365e)) by Mathew Teague
+
+  A Leaderboard button opens a modal that fetches the top 10 when it
+  opens and shows rank, Player Name and Best Score, with empty and error
+  states.
+
+- **scores**: serve the Leaderboard from GET /api/scores ([`6b2d1fb`](https://github.com/YewTreeWeb/hangman/commit/6b2d1fb8410e98cb8d9688d5c88c69634636b8c0)) by Mathew Teague
+
+  Share one Redis client between the Call store and the new score store
+  through apiRoutes. The score store reads the top n with one ZRANGE REV
+  WITHSCORES and one MGET of player: names, or keeps them in memory when
+  REDIS_URL is unset. Wired into the local server, the Vercel Function
+  and the vercel.json rewrite.
+
 - deploy to Vercel with the Bun runtime ([`edbc27d`](https://github.com/YewTreeWeb/hangman/commit/edbc27d12bad8311ac27173dce1fd0054679b403)) by Mathew Teague
 
   Vercel's Bun preset can't serve HTML imports, so the build now writes the
