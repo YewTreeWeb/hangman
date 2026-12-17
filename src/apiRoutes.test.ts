@@ -35,6 +35,7 @@ test("serves every Friend API route and the scores routes", () => {
     "/api/friend/message",
     "/api/friend/start",
     "/api/friend/status",
+    "/api/players",
     "/api/players/:name",
     "/api/scores",
   ]);

@@ -4,7 +4,12 @@ import { PLAYERS_PATH, SCORES_PATH } from "@/lib/scoresApi";
 
 import { memoryCallStore } from "./friend";
 import type { VerifyToken } from "./playerToken";
-import { memoryScoreStore, NAME_CHECKS_PER_IP, scoresHandler } from "./scores";
+import {
+  CLAIMS_PER_IP,
+  memoryScoreStore,
+  NAME_CHECKS_PER_IP,
+  scoresHandler,
+} from "./scores";
 
 // Stands in for Zitadel: "token-<sub>" is a valid token for that sub
 const fakeVerify: VerifyToken = async (token) =>
@@ -114,6 +119,72 @@ test("name checks are rate-limited per client", async () => {
 
   for (let i = 0; i <= NAME_CHECKS_PER_IP; i++)
     statuses.push((await checkName("Ann", handler)).status);
+
+  expect(statuses.at(-2)).toBe(200);
+  expect(statuses.at(-1)).toBe(429);
+});
+
+// Claims a Player Name, as Play does for a signed-in player
+const claimName = (
+  name: string,
+  token: string | undefined,
+  handler = handlerWith({ a: { name: "Mat", score: 10 } }),
+) =>
+  handler[PLAYERS_PATH].POST(
+    new Request(`http://localhost${PLAYERS_PATH}`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify({ name }),
+    }),
+  );
+
+test("a free name is claimed for the signed-in player", async () => {
+  const handler = handlerWith({});
+  const res = await claimName("Ann", "token-b", handler);
+
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ name: "Ann" });
+  expect(await (await checkName("ann", handler, "token-b")).json()).toEqual({
+    status: "yours",
+  });
+  expect(await (await checkName("ann", handler)).json()).toEqual({
+    status: "taken",
+  });
+});
+
+test("claiming a name the player already owns succeeds", async () => {
+  const res = await claimName("Mat", "token-a");
+
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ name: "Mat" });
+});
+
+test("a name another account owns is a conflict", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 10 } });
+  const res = await claimName("mat", "token-b", handler);
+
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: "name-taken" });
+  expect(await (await checkName("Mat", handler, "token-a")).json()).toEqual({
+    status: "yours",
+  });
+});
+
+test("a claim without a valid token is refused", async () => {
+  for (const token of [undefined, "forged"])
+    expect((await claimName("Ann", token)).status).toBe(401);
+});
+
+test("a claim for a name that breaks the naming rule is rejected", async () => {
+  expect((await claimName("a b", "token-b")).status).toBe(400);
+});
+
+test("claims are rate-limited per client", async () => {
+  const handler = handlerWith({});
+  const statuses: number[] = [];
+
+  for (let i = 0; i <= CLAIMS_PER_IP; i++)
+    statuses.push((await claimName("Ann", "token-b", handler)).status);
 
   expect(statuses.at(-2)).toBe(200);
   expect(statuses.at(-1)).toBe(429);

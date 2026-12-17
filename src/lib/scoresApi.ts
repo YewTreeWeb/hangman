@@ -21,6 +21,11 @@ export const PLAYERS_PATH = "/api/players";
 // signed-in player whose access token came with the check.
 export type NameCheckReply = { status: "free" | "taken" | "yours" };
 
+// The body of POST PLAYERS_PATH, which claims name for the signed-in player
+// whose access token comes with it. 200 echoes it back; 401 without a valid
+// token, 409 when another Player Account owns the name.
+export type ClaimRequest = { name: string };
+
 // The Player Name rule (GLOSSARY.md): 3–16 letters, digits, _ or -
 export const isPlayerName = (name: string) =>
   /^[A-Za-z0-9_-]{3,16}$/.test(name);

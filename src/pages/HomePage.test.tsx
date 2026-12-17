@@ -20,7 +20,7 @@ const signinRedirect = mock(() => Promise.resolve());
 
 beforeEach(() => {
   signinRedirect.mockClear();
-  useGameStore.setState({ difficulty: "easy" });
+  useGameStore.setState({ difficulty: "easy", page: "home" });
   useUserStore.setState({ name: "" });
 });
 
@@ -193,6 +193,69 @@ test("the check waits for typing to stop, then runs once", async () => {
 
   expect(check).toHaveBeenCalledTimes(1);
   expect(check).toHaveBeenCalledWith("/api/players/Matty", expect.anything());
+});
+
+// Answers name checks with status and claims (POST) with claimStatus
+const answerWithClaim = (
+  status: NameCheckReply["status"],
+  claimStatus: number,
+) =>
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (_input: RequestInfo | URL, init?: RequestInit) =>
+        init?.method === "POST"
+          ? Response.json({}, { status: claimStatus })
+          : Response.json({ status }),
+      { preconnect: fetch.preconnect },
+    ),
+  );
+
+const pressPlay = async (name: string) => {
+  enterName(name);
+  await screen.findByRole("img", { name: /^Name is (free|yours)$/ });
+  await act(async () => fireEvent.click(playButton()));
+};
+
+test("Play claims a signed-in player's name, then starts the game", async () => {
+  const requests = answerWithClaim("free", 200);
+  renderHome(signedIn);
+
+  await pressPlay("Mat_1");
+
+  expect(requests).toHaveBeenCalledWith(
+    "/api/players",
+    expect.objectContaining({
+      method: "POST",
+      headers: expect.objectContaining({
+        Authorization: "Bearer player-token",
+      }),
+      body: JSON.stringify({ name: "Mat_1" }),
+    }),
+  );
+  expect(useGameStore.getState().page).toBe("game");
+});
+
+test("a name someone else claimed first is taken and the game does not start", async () => {
+  answerWithClaim("free", 409);
+  renderHome(signedIn);
+
+  await pressPlay("Mat");
+
+  expect(
+    await screen.findByRole("img", { name: "Name is taken" }),
+  ).toBeDefined();
+  expect(screen.getByText("Player name taken. Choose another.")).toBeDefined();
+  expect(useGameStore.getState().page).toBe("home");
+});
+
+test("a guest's Play starts the game without a claim", async () => {
+  const requests = answerWithClaim("free", 500);
+  renderHome();
+
+  await pressPlay("Mat_1");
+
+  expect(requests).not.toHaveBeenCalledWith("/api/players", expect.anything());
+  expect(useGameStore.getState().page).toBe("game");
 });
 
 test("a stored name is back in the field after the sign-in redirect", async () => {

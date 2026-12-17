@@ -224,7 +224,10 @@ const goodbyeNotes = new Map<HangUpReason, string>([
 ]);
 
 // Missing or blank fields come back as null so the caller can answer 400
-const readFields = async <Key extends string>(req: Request, keys: Key[]) => {
+export const readFields = async <Key extends string>(
+  req: Request,
+  keys: Key[],
+) => {
   const body: Partial<Record<Key, string>> | null = await req
     .json()
     .catch(() => null);
