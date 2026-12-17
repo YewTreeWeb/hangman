@@ -31,8 +31,9 @@ export type ScoreStore = {
   nameOwner: (name: string) => Promise<string | undefined>;
   // Claims name for the account sub. False when another account owns it.
   claimName: (sub: string, name: string) => Promise<boolean>;
-  // Records score for the account sub, keeping its Best Score if higher
-  saveScore: (sub: string, score: number) => Promise<void>;
+  // Records score for the account sub, keeping its Best Score if higher.
+  // False, recording nothing, when the account has no Player Name.
+  saveScore: (sub: string, score: number) => Promise<boolean>;
 };
 
 type ScoresDeps = {
@@ -97,12 +98,13 @@ export const memoryScoreStore = (
       return true;
     },
     saveScore: async (sub, score) => {
-      const best = players[sub]?.score ?? 0;
+      const name = names.get(sub);
 
-      players[sub] = {
-        name: names.get(sub) ?? "",
-        score: Math.max(best, score),
-      };
+      if (!name) return false;
+
+      players[sub] = { name, score: Math.max(players[sub]?.score ?? 0, score) };
+
+      return true;
     },
   };
 };
@@ -195,7 +197,9 @@ export const scoresHandler = ({
       if (score === undefined)
         return Response.json({ error: "invalid-score" }, { status: 400 });
 
-      await store.saveScore(sub, score);
+      // An unnamed account could never show on the Leaderboard
+      if (!(await store.saveScore(sub, score)))
+        return Response.json({ error: "no-name" }, { status: 409 });
 
       return new Response(null, { status: 204 });
     },

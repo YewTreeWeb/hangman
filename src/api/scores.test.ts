@@ -262,6 +262,17 @@ test("a score that is not a non-negative integer is rejected", async () => {
     expect((await saveScore(score, "token-a")).status).toBe(400);
 });
 
+test("an account without a Player Name can't save a score", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 50 } });
+  const res = await saveScore(80, "token-b", handler);
+
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: "no-name" });
+  expect(await (await handler[SCORES_PATH].GET()).json()).toEqual({
+    scores: [{ name: "Mat", score: 50 }],
+  });
+});
+
 test("a save without a valid token is refused", async () => {
   for (const token of [undefined, "forged"])
     expect((await saveScore(80, token)).status).toBe(401);

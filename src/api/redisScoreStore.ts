@@ -5,6 +5,7 @@ import type { ScoreStore } from "./scores";
 type Redis = {
   send: (command: "ZRANGE", args: string[]) => Promise<[string, number][]>;
   mget: (...keys: string[]) => Promise<(string | null)[]>;
+  get: (key: string) => Promise<string | null>;
   hget: (key: string, field: string) => Promise<string | null>;
   hsetnx: (key: string, field: string, value: string) => Promise<boolean>;
   hdel: (key: string, field: string) => Promise<number>;
@@ -68,8 +69,13 @@ export const redisScoreStore = (redis: Redis): ScoreStore => ({
 
     return true;
   },
-  // GT keeps the higher of the saved score and the Best Score
+  // GT keeps the higher of the saved score and the Best Score. An account
+  // is named before it can score, so an unnamed one records nothing.
   saveScore: async (sub, score) => {
+    if (!(await redis.get(playerKey(sub)))) return false;
+
     await redis.zadd("highscores", "GT", score, sub);
+
+    return true;
   },
 });
