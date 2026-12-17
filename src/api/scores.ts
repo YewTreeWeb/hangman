@@ -76,12 +76,14 @@ export const memoryScoreStore = (
       .find(([, owned]) => owned.toLowerCase() === name.toLowerCase())?.[0];
 
   return {
+    // Like the Redis store, an account without a name is skipped
     top: async (n) =>
       Object.entries(players)
         .map(([sub, { name, score }]) => ({
           name: names.get(sub) ?? name,
           score,
         }))
+        .filter(({ name }) => name)
         .sort((a, b) => b.score - a.score)
         .slice(0, n),
     nameOwner,

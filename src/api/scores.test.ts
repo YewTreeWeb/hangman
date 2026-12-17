@@ -43,6 +43,15 @@ test("the Leaderboard lists Best Scores highest first", async () => {
   });
 });
 
+test("an account without a Player Name is left off the Leaderboard", async () => {
+  const res = await getScores({
+    a: { name: "", score: 90 },
+    b: { name: "Bob", score: 40 },
+  });
+
+  expect(await res.json()).toEqual({ scores: [{ name: "Bob", score: 40 }] });
+});
+
 test("the Leaderboard stops at the top 10", async () => {
   // Twelve players scoring 1 to 12
   const players = Object.fromEntries(
