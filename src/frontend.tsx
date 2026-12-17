@@ -4,14 +4,33 @@ import "./monitoring";
 import * as Sentry from "@sentry/react";
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { AuthProvider } from "react-oidc-context";
 
 import { App } from "./App";
 
 const elem = document.getElementById("root")!;
 
+// Zitadel sends the player back to the app root after sign-in and sign-out (ADR 0003)
+const appRoot = `${window.location.origin}/`;
+
 const app = (
   <StrictMode>
-    <App />
+    <AuthProvider
+      authority={process.env.BUN_PUBLIC_ZITADEL_ISSUER!}
+      client_id={process.env.BUN_PUBLIC_ZITADEL_CLIENT_ID!}
+      redirect_uri={appRoot}
+      post_logout_redirect_uri={appRoot}
+      // Drops the sign-in code and state from the URL once they are used
+      onSigninCallback={() =>
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname,
+        )
+      }
+    >
+      <App />
+    </AuthProvider>
   </StrictMode>
 );
 
