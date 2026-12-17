@@ -28,13 +28,14 @@ afterEach(() => {
     else Bun.env[key] = saved[key];
 });
 
-test("serves every Friend API route and the scores route", () => {
+test("serves every Friend API route and the scores routes", () => {
   expect(Object.keys(apiRoutes()).sort()).toEqual([
     "/api/friend/activity",
     "/api/friend/hang-up",
     "/api/friend/message",
     "/api/friend/start",
     "/api/friend/status",
+    "/api/players/:name",
     "/api/scores",
   ]);
 });

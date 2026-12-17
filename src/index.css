@@ -49,3 +49,15 @@ body::before {
     animation: none !important;
   }
 }
+
+/* The Player Name field's tick draws itself in */
+.tick path {
+  stroke-dasharray: 1;
+  animation: draw 0.4s ease-out both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

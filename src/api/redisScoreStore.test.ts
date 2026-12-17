@@ -25,6 +25,18 @@ const fakeRedis = (
 
       return keys.map((key) => names[key.replace("player:", "")] ?? null);
     },
+    // The names hash, from each lowercase Player Name to its sub
+    hget: async (key: string, field: string) => {
+      commands.push(["HGET", key, field].join(" "));
+
+      if (key !== "names") return null;
+
+      const owner = Object.entries(names).find(
+        ([, name]) => name.toLowerCase() === field,
+      );
+
+      return owner?.[0] ?? null;
+    },
   };
 };
 
@@ -42,6 +54,13 @@ test("the top scores come back highest first with their Player Names", async () 
     "ZRANGE highscores 0 1 REV WITHSCORES",
     "MGET player:b player:c",
   ]);
+});
+
+test("a Player Name's owner is found in any letter case", async () => {
+  const store = redisScoreStore(fakeRedis({}, { "sub-mat": "Mat" }));
+
+  expect(await store.nameOwner("MaT")).toBe("sub-mat");
+  expect(await store.nameOwner("ann")).toBeUndefined();
 });
 
 test("an empty Leaderboard reads no names", async () => {

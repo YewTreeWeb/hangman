@@ -6,13 +6,17 @@ import "@/index.css";
 import { faGamepad } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
+import { PlayerNameField } from "@/components/playerNameField";
 import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
-import { useGameStore } from "@/store/gameStore";
+import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
 export function HomePage() {
   const { setCategory, setPage, difficulty, category, setRound } =
     useGameStore();
+
+  // Only a name that keeps the naming rule is ever stored
+  const { name } = useUserStore();
 
   const startGame = () => {
     if (!difficulty) return;
@@ -53,6 +57,7 @@ export function HomePage() {
         <FontAwesomeIcon icon={faGamepad} size="5x" />
         <h1 className="text-4xl font-bold">Hangman Game</h1>
       </div>
+      <PlayerNameField />
       <Card className="w-full gap-3 border-none bg-transparent p-0 shadow-none">
         <CardHeader>
           <CardTitle className="text-xs uppercase">Difficulty Levels</CardTitle>
@@ -95,10 +100,10 @@ export function HomePage() {
       <Button
         className={cn(
           "w-full border-2 border-lime-600 bg-lime-600 uppercase hover:bg-lime-700 disabled:border-lime-700/40 disabled:bg-lime-600/40 disabled:text-black/80",
-          !difficulty && "hover:cursor-not-allowed",
+          (!difficulty || !name) && "hover:cursor-not-allowed",
         )}
         size="lg"
-        disabled={!difficulty}
+        disabled={!difficulty || !name}
         onClick={startGame}
       >
         Play

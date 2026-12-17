@@ -5,6 +5,7 @@ import type { ScoreStore } from "./scores";
 type Redis = {
   send: (command: "ZRANGE", args: string[]) => Promise<[string, number][]>;
   mget: (...keys: string[]) => Promise<(string | null)[]>;
+  hget: (key: string, field: string) => Promise<string | null>;
 };
 
 // Where an account's Player Name lives (ADR 0003)
@@ -12,7 +13,8 @@ const playerKey = (sub: string) => `player:${sub}`;
 
 // The Leaderboard in Redis (Upstash in production), laid out as ADR 0003
 // says: Best Scores in the highscores sorted set keyed by account (sub),
-// and each account's Player Name under player:<sub>.
+// each account's Player Name under player:<sub>, and the names hash from
+// each lowercase Player Name to its sub.
 export const redisScoreStore = (redis: Redis): ScoreStore => ({
   top: async (n) => {
     const ranked = await redis.send("ZRANGE", [
@@ -35,4 +37,6 @@ export const redisScoreStore = (redis: Redis): ScoreStore => ({
       return name ? [{ name, score }] : [];
     });
   },
+  nameOwner: async (name) =>
+    (await redis.hget("names", name.toLowerCase())) ?? undefined,
 });
