@@ -2,13 +2,19 @@ import { expect, test } from "bun:test";
 
 import { redisScoreStore } from "./redisScoreStore";
 
-// Just enough of Redis to hold the highscores sorted set and player: names,
-// answering as Bun's RESP3 client does. Records each command it was sent.
+// Just enough of Redis to hold the highscores sorted set, player: names and
+// the names hash, answering as Bun's RESP3 client does. Records each command
+// it was sent.
 const fakeRedis = (
   scores: Record<string, number>,
   names: Record<string, string>,
 ) => {
   const commands: string[] = [];
+
+  // The names hash, from each lowercase Player Name to its sub
+  const hash = new Map(
+    Object.entries(names).map(([sub, name]) => [name.toLowerCase(), sub]),
+  );
 
   return {
     commands,
@@ -25,35 +31,36 @@ const fakeRedis = (
 
       return keys.map((key) => names[key.replace("player:", "")] ?? null);
     },
-    // The names hash, from each lowercase Player Name to its sub
     hget: async (key: string, field: string) => {
       commands.push(["HGET", key, field].join(" "));
 
-      if (key !== "names") return null;
-
-      const owner = Object.entries(names).find(
-        ([, name]) => name.toLowerCase() === field,
-      );
-
-      return owner?.[0] ?? null;
+      return hash.get(field) ?? null;
     },
     // Claims a lowercase Player Name for a sub unless it already has an owner
     hsetnx: async (key: string, field: string, value: string) => {
       commands.push(["HSETNX", key, field, value].join(" "));
 
-      const owned = Object.values(names).some(
-        (name) => name.toLowerCase() === field,
-      );
+      if (hash.has(field)) return false;
 
-      if (!owned) names[value] = field;
+      hash.set(field, value);
 
-      return !owned;
+      return true;
     },
-    set: async (key: string, value: string) => {
-      commands.push(["SET", key, value].join(" "));
-      names[key.replace("player:", "")] = value;
+    hdel: async (key: string, field: string) => {
+      commands.push(["HDEL", key, field].join(" "));
 
-      return "OK" as const;
+      return Number(hash.delete(field));
+    },
+    // SET key value GET answers the value it replaced
+    set: async (key: string, value: string, get: "GET") => {
+      commands.push(["SET", key, value, get].join(" "));
+
+      const sub = key.replace("player:", "");
+      const old = names[sub] ?? null;
+
+      names[sub] = value;
+
+      return old;
     },
   };
 };
@@ -95,7 +102,7 @@ test("a free Player Name is claimed for the account", async () => {
   expect(await store.claimName("sub-mat", "Mat")).toBe(true);
   expect(redis.commands).toEqual([
     "HSETNX names mat sub-mat",
-    "SET player:sub-mat Mat",
+    "SET player:sub-mat Mat GET",
   ]);
   expect(await store.nameOwner("MAT")).toBe("sub-mat");
 });
@@ -113,5 +120,34 @@ test("a name another account owns cannot be claimed", async () => {
 
   expect(await store.claimName("sub-mat", "mAt")).toBe(false);
   expect(await store.nameOwner("mat")).toBe("sub-ann");
-  expect(redis.commands).not.toContain("SET player:sub-mat mAt");
+  expect(redis.commands).not.toContain("SET player:sub-mat mAt GET");
+});
+
+test("claiming a new name renames the account and frees the old name", async () => {
+  const store = redisScoreStore(
+    fakeRedis({ "sub-mat": 70 }, { "sub-mat": "Mat" }),
+  );
+
+  expect(await store.claimName("sub-mat", "Matty")).toBe(true);
+  expect(await store.nameOwner("matty")).toBe("sub-mat");
+  expect(await store.nameOwner("mat")).toBeUndefined();
+  expect(await store.top(10)).toEqual([{ name: "Matty", score: 70 }]);
+});
+
+test("a failed claim keeps the account's old name", async () => {
+  const redis = fakeRedis({}, { "sub-mat": "Mat", "sub-ann": "Ann" });
+  const store = redisScoreStore(redis);
+
+  expect(await store.claimName("sub-mat", "ann")).toBe(false);
+  expect(await store.nameOwner("mat")).toBe("sub-mat");
+  expect(redis.commands).not.toContain("HDEL names mat");
+});
+
+test("changing only the letter case keeps the name claimed", async () => {
+  const redis = fakeRedis({}, { "sub-mat": "Mat" });
+  const store = redisScoreStore(redis);
+
+  expect(await store.claimName("sub-mat", "MAT")).toBe(true);
+  expect(await store.nameOwner("mat")).toBe("sub-mat");
+  expect(redis.commands).not.toContain("HDEL names mat");
 });
