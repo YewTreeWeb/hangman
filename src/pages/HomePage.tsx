@@ -1,3 +1,4 @@
+import { AccountBadge } from "@/components/accountBadge";
 import { DifficultyLevel } from "@/components/difficultyLevel";
 import { Leaderboard } from "@/components/leaderboard";
 import { Button } from "@/components/ui/button";
@@ -95,6 +96,10 @@ export function HomePage() {
 
   return (
     <div className="container mx-auto flex flex-col items-center justify-center gap-8 px-20 py-5">
+      {/* In the page flow, so it sits above the title and never overlaps it */}
+      <div className="flex w-full justify-end">
+        <AccountBadge />
+      </div>
       <div className="mb-8 flex flex-1 flex-col items-center justify-center gap-4">
         <FontAwesomeIcon icon={faGamepad} size="5x" />
         <h1 className="text-4xl font-bold">Hangman Game</h1>
