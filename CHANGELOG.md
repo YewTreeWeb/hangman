@@ -2,6 +2,8 @@
 
 ### Features
 
+- **game**: save a signed-in player's score at game over, Home and change difficulty ([`e359545`](https://github.com/YewTreeWeb/hangman/commit/e359545f3517a1f4be9e9667c77e0e22459505bb)) by Mathew Teague
+- **api**: save a signed-in player's Best Score with POST /api/scores ([`1df09bb`](https://github.com/YewTreeWeb/hangman/commit/1df09bb1e1be2ad29608568275f9fd2d583fa6a9)) by Mathew Teague
 - **scores**: free the old Player Name when an account renames ([`93222d7`](https://github.com/YewTreeWeb/hangman/commit/93222d7ca0b1c00c9d66f55591cec893ba957a2e)) by Mathew Teague
 
   Claiming a new name sets player:<sub> with GET, then removes the old
