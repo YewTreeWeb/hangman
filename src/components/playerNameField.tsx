@@ -23,8 +23,10 @@ const CHECK_DELAY_MS = 400;
 // "unknown": the check failed or was rate-limited, so no verdict is shown
 type Verdict = NameCheckReply["status"] | "unknown";
 
-// "typing": a valid name that hasn't been asked about yet
-type FieldState = "empty" | "invalid" | "typing" | "checking" | Verdict;
+// "typing": a valid name that hasn't been asked about yet. "failed": Play
+// couldn't claim the name for a reason other than it being taken.
+type FieldState =
+  "empty" | "invalid" | "typing" | "checking" | "failed" | Verdict;
 
 type Answer = { name: string; verdict: Verdict };
 
@@ -138,6 +140,8 @@ function Description({ state }: { state: FieldState }) {
 
   if (state === "taken") return "Player name taken. Choose another.";
 
+  if (state === "failed") return "Couldn't save your player name. Try again.";
+
   if (state === "yours") return "Welcome back";
 
   if (state !== "free") return "Choose a unique player name for your game.";
@@ -156,18 +160,38 @@ function Description({ state }: { state: FieldState }) {
   );
 }
 
+// What Play's last claim of input says, if it was refused
+const claimState = (
+  input: string,
+  takenName?: string,
+  failedName?: string,
+): FieldState | undefined => {
+  if (input === takenName) return "taken";
+
+  if (input === failedName) return "failed";
+
+  return undefined;
+};
+
 /**
  * The home page Player Name field. The raw input stays here; only a name
  * that keeps the naming rule reaches the user store. takenName: a name Play
- * failed to claim, shown as taken while it is in the field.
+ * failed to claim, shown as taken while it is in the field. failedName: a
+ * name Play couldn't claim for another reason, shown as an error.
  */
-export function PlayerNameField({ takenName }: { takenName?: string }) {
+export function PlayerNameField({
+  takenName,
+  failedName,
+}: {
+  takenName?: string;
+  failedName?: string;
+}) {
   const { name, setName } = useUserStore();
   const [input, setInput] = useState(name);
   const check = useNameCheck(input);
-  const state = input === takenName ? "taken" : check.state;
   const { checkNow } = check;
-  const invalid = state === "invalid" || state === "taken";
+  const state = claimState(input, takenName, failedName) ?? check.state;
+  const invalid = ["invalid", "taken", "failed"].includes(state);
 
   return (
     <FieldGroup>

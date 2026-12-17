@@ -14,8 +14,9 @@ import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
-// Claims name for the signed-in player. True unless another account owns it:
-// any other failure lets the game start rather than trap the player here.
+// Claims name for the signed-in player: "taken" when another account owns
+// it, "failed" for any other failure, as a score could never be saved
+// under a name the account doesn't hold
 const claimName = async (name: string, token: string) => {
   const res = await fetch(PLAYERS_PATH, {
     method: "POST",
@@ -26,7 +27,9 @@ const claimName = async (name: string, token: string) => {
     body: JSON.stringify({ name } satisfies ClaimRequest),
   }).catch(() => undefined);
 
-  return res?.status !== 409;
+  if (res?.ok) return "claimed";
+
+  return res?.status === 409 ? "taken" : "failed";
 };
 
 export function HomePage() {
@@ -34,20 +37,26 @@ export function HomePage() {
     useGameStore();
 
   // Only a name that keeps the naming rule is ever stored
-  const { name } = useUserStore();
+  const { name, setClaimedName } = useUserStore();
   const token = useAuth().user?.access_token;
   // The name Play last failed to claim, so the field shows it as taken
   const [takenName, setTakenName] = useState<string>();
+  // The name Play last failed to claim for another reason, shown as an error
+  const [failedName, setFailedName] = useState<string>();
 
   // A signed-in player's name is claimed first, so a score save can never
-  // clash with another account's name
+  // clash with another account's name; the game only starts once it is held
   const startGame = async () => {
     if (!difficulty) return;
 
-    if (token && !(await claimName(name, token))) {
-      setTakenName(name);
+    if (token) {
+      const claim = await claimName(name, token);
 
-      return;
+      if (claim === "taken") return setTakenName(name);
+
+      if (claim === "failed") return setFailedName(name);
+
+      setClaimedName(name);
     }
 
     setRound(newRound(category, difficulty));
@@ -87,7 +96,7 @@ export function HomePage() {
         <FontAwesomeIcon icon={faGamepad} size="5x" />
         <h1 className="text-4xl font-bold">Hangman Game</h1>
       </div>
-      <PlayerNameField takenName={takenName} />
+      <PlayerNameField takenName={takenName} failedName={failedName} />
       <Card className="w-full gap-3 border-none bg-transparent p-0 shadow-none">
         <CardHeader>
           <CardTitle className="text-xs uppercase">Difficulty Levels</CardTitle>

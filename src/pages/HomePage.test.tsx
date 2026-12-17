@@ -21,7 +21,7 @@ const signinRedirect = mock(() => Promise.resolve());
 beforeEach(() => {
   signinRedirect.mockClear();
   useGameStore.setState({ difficulty: "easy", page: "home" });
-  useUserStore.setState({ name: "" });
+  useUserStore.setState({ name: "", claimedName: "" });
 });
 
 afterEach(() => {
@@ -233,6 +233,7 @@ test("Play claims a signed-in player's name, then starts the game", async () => 
     }),
   );
   expect(useGameStore.getState().page).toBe("game");
+  expect(useUserStore.getState().claimedName).toBe("Mat_1");
 });
 
 test("a name someone else claimed first is taken and the game does not start", async () => {
@@ -245,6 +246,18 @@ test("a name someone else claimed first is taken and the game does not start", a
     await screen.findByRole("img", { name: "Name is taken" }),
   ).toBeDefined();
   expect(screen.getByText("Player name taken. Choose another.")).toBeDefined();
+  expect(useGameStore.getState().page).toBe("home");
+});
+
+test("a claim that fails for another reason says so and the game does not start", async () => {
+  answerWithClaim("free", 500);
+  renderHome(signedIn);
+
+  await pressPlay("Mat");
+
+  expect(
+    await screen.findByText("Couldn't save your player name. Try again."),
+  ).toBeDefined();
   expect(useGameStore.getState().page).toBe("home");
 });
 

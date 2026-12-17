@@ -85,9 +85,17 @@ test("a signed-in player can sign out and goes back to the home page", () => {
 });
 
 test("a signed-in player's claimed Player Name shows next to Sign out", () => {
+  useUserStore.setState({ claimedName: "Mat" });
   renderHeader(true);
 
   expect(screen.getByText("Mat")).toBeDefined();
+});
+
+test("a name the account hasn't claimed is not shown", () => {
+  useUserStore.setState({ claimedName: "" });
+  renderHeader(true);
+
+  expect(screen.queryByText("Mat")).toBeNull();
 });
 
 // Answers every save as the scores API does

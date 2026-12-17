@@ -60,9 +60,9 @@ export function HeaderMenu() {
   const { difficulty, setDifficulty } = useGameStore();
   const auth = useAuth();
   const saveScore = useSaveScore();
-  // The game page is only reached through Play, which claims a signed-in
-  // player's name first, so this is their claimed Player Name
-  const { name } = useUserStore();
+  // Only a name Play claimed for the account; a player whose token couldn't
+  // be renewed plays as a guest and has none
+  const { claimedName } = useUserStore();
   // SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
   const levels = Object.keys(levelOptions) as LevelKey[];
   const filteredLevels = levels.filter((level) => level !== difficulty);
@@ -118,8 +118,10 @@ export function HeaderMenu() {
           </MenubarSub>
         </MenubarContent>
       </MenubarMenu>
-      {auth.isAuthenticated && (
-        <span className="text-muted-foreground px-2 text-sm">{name}</span>
+      {auth.isAuthenticated && claimedName && (
+        <span className="text-muted-foreground px-2 text-sm">
+          {claimedName}
+        </span>
       )}
       <MenubarMenu>
         {auth.isAuthenticated ? (

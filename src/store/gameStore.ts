@@ -52,6 +52,8 @@ type GameState = {
 
 type UserState = {
   name: string;
+  // The name Play last claimed for the signed-in Player Account; "" until then
+  claimedName: string;
   score: number;
   lives: number;
   solved: number;
@@ -60,6 +62,7 @@ type UserState = {
   // Points the last won round added, shown in the win dialog
   earned: number;
   setName: (name: string) => void;
+  setClaimedName: (claimedName: string) => void;
   setScore: (score: number) => void;
   setLives: (lives: number) => void;
   setSolved: (solved: number) => void;
@@ -119,6 +122,7 @@ export const useUserStore = create<UserState>()(
   persist(
     (set) => ({
       name: "",
+      claimedName: "",
       score: 0,
       lives: 3,
       solved: 0,
@@ -137,6 +141,7 @@ export const useUserStore = create<UserState>()(
         }),
       // Only a name that keeps the naming rule is stored; anything else clears it
       setName: (name: string) => set({ name: isPlayerName(name) ? name : "" }),
+      setClaimedName: (claimedName: string) => set({ claimedName }),
       setScore: (score: number) => set({ score }),
       setLives: (lives: number) => set({ lives }),
       setSolved: (solved: number) => set({ solved }),
