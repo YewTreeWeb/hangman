@@ -37,6 +37,24 @@ const fakeRedis = (
 
       return owner?.[0] ?? null;
     },
+    // Claims a lowercase Player Name for a sub unless it already has an owner
+    hsetnx: async (key: string, field: string, value: string) => {
+      commands.push(["HSETNX", key, field, value].join(" "));
+
+      const owned = Object.values(names).some(
+        (name) => name.toLowerCase() === field,
+      );
+
+      if (!owned) names[value] = field;
+
+      return !owned;
+    },
+    set: async (key: string, value: string) => {
+      commands.push(["SET", key, value].join(" "));
+      names[key.replace("player:", "")] = value;
+
+      return "OK" as const;
+    },
   };
 };
 
@@ -68,4 +86,32 @@ test("an empty Leaderboard reads no names", async () => {
 
   expect(await redisScoreStore(redis).top(10)).toEqual([]);
   expect(redis.commands).toEqual(["ZRANGE highscores 0 9 REV WITHSCORES"]);
+});
+
+test("a free Player Name is claimed for the account", async () => {
+  const redis = fakeRedis({}, {});
+  const store = redisScoreStore(redis);
+
+  expect(await store.claimName("sub-mat", "Mat")).toBe(true);
+  expect(redis.commands).toEqual([
+    "HSETNX names mat sub-mat",
+    "SET player:sub-mat Mat",
+  ]);
+  expect(await store.nameOwner("MAT")).toBe("sub-mat");
+});
+
+test("claiming a name the account already owns succeeds", async () => {
+  const store = redisScoreStore(fakeRedis({}, { "sub-mat": "Mat" }));
+
+  expect(await store.claimName("sub-mat", "Mat")).toBe(true);
+  expect(await store.nameOwner("mat")).toBe("sub-mat");
+});
+
+test("a name another account owns cannot be claimed", async () => {
+  const redis = fakeRedis({}, { "sub-ann": "Mat" });
+  const store = redisScoreStore(redis);
+
+  expect(await store.claimName("sub-mat", "mAt")).toBe(false);
+  expect(await store.nameOwner("mat")).toBe("sub-ann");
+  expect(redis.commands).not.toContain("SET player:sub-mat mAt");
 });

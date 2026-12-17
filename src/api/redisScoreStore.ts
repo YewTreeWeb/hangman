@@ -6,6 +6,8 @@ type Redis = {
   send: (command: "ZRANGE", args: string[]) => Promise<[string, number][]>;
   mget: (...keys: string[]) => Promise<(string | null)[]>;
   hget: (key: string, field: string) => Promise<string | null>;
+  hsetnx: (key: string, field: string, value: string) => Promise<boolean>;
+  set: (key: string, value: string) => Promise<"OK">;
 };
 
 // Where an account's Player Name lives (ADR 0003)
@@ -39,4 +41,19 @@ export const redisScoreStore = (redis: Redis): ScoreStore => ({
   },
   nameOwner: async (name) =>
     (await redis.hget("names", name.toLowerCase())) ?? undefined,
+  // HSETNX makes the first claim win; a name the account already owns
+  // passes, and SET then writes the same name back
+  claimName: async (sub, name) => {
+    const field = name.toLowerCase();
+
+    if (
+      !(await redis.hsetnx("names", field, sub)) &&
+      (await redis.hget("names", field)) !== sub
+    )
+      return false;
+
+    await redis.set(playerKey(sub), name);
+
+    return true;
+  },
 });
