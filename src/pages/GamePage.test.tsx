@@ -13,6 +13,7 @@ import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AUTO_CLOSE_MS } from "@/hooks/useRoundTimers";
+import { SCORES_PATH } from "@/lib/scoresApi";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
@@ -35,12 +36,14 @@ beforeEach(() => {
   useUserStore.setState({ score: 0, streak: 0, lives: 3, activePowers: [] });
 });
 
-const renderGame = (difficulty: LevelKey = "easy") =>
+type GameAuth = Pick<AuthContextProps, "isAuthenticated" | "user">;
+
+const guest: GameAuth = { isAuthenticated: false, user: null };
+
+const renderGame = (difficulty: LevelKey = "easy", auth = guest) =>
   render(
-    // SAFETY: these tests play as a guest, and the header only reads isAuthenticated until a button is pressed
-    <AuthContext.Provider
-      value={{ isAuthenticated: false } as AuthContextProps}
-    >
+    // SAFETY: the game only reads isAuthenticated and the user's access token until a header button is pressed
+    <AuthContext.Provider value={auth as AuthContextProps}>
       <TooltipProvider>
         <GamePage difficulty={difficulty} />
       </TooltipProvider>
@@ -148,4 +151,56 @@ test("running out of time loses the round and a life", () => {
 
   expect(useGameStore.getState().round.status).toBe("lost");
   expect(useUserStore.getState().lives).toBe(2);
+});
+
+// Every request the game sends to the scores API
+const watchSaves = () => {
+  const fetches = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(async () => new Response(null, { status: 204 }), {
+      preconnect: fetch.preconnect,
+    }),
+  );
+
+  return () =>
+    fetches.mock.calls.filter(([input]) => String(input) === SCORES_PATH);
+};
+
+// Starts on the last life, then guesses wrong until the game is over
+const loseLastLife = () => {
+  useUserStore.setState({ lives: 1, score: 90 });
+
+  return () => {
+    for (const letter of "bdefghijklm") press(letter);
+  };
+};
+
+test("game over saves a signed-in player's score once", () => {
+  const saves = watchSaves();
+  const lose = loseLastLife();
+  renderGame("easy", {
+    isAuthenticated: true,
+    // SAFETY: the game only reads the user's access token
+    user: { access_token: "player-token" } as AuthContextProps["user"],
+  });
+
+  lose();
+
+  expect(
+    screen.getByText("You have died! Better luck next time."),
+  ).toBeDefined();
+  expect(saves()).toHaveLength(1);
+  expect(JSON.parse(String(saves()[0]?.[1]?.body))).toEqual({ score: 90 });
+});
+
+test("game over saves nothing for a guest", () => {
+  const saves = watchSaves();
+  const lose = loseLastLife();
+  renderGame();
+
+  lose();
+
+  expect(
+    screen.getByText("You have died! Better luck next time."),
+  ).toBeDefined();
+  expect(saves()).toHaveLength(0);
 });
