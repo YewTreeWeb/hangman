@@ -2,6 +2,17 @@
 
 ### Features
 
+- **auth**: sign in and out of a Player Account from the game header ([`11ce220`](https://github.com/YewTreeWeb/hangman/commit/11ce2206065b18a2b273f44804d839f389d44908)) by Mathew Teague
+
+  Wrap the app in an OIDC provider (oidc-client-ts, react-oidc-context)
+  that signs in through Zitadel with PKCE, using the app root as the
+  redirect and post-logout URI. Guests see Sign in in the game header;
+  signed-in players see Sign out, which ends the Zitadel session and
+  returns to the home page. Declare the public Zitadel issuer and client
+  ID in the env schema.
+
+  Closes #32
+
 - deploy to Vercel with the Bun runtime ([`edbc27d`](https://github.com/YewTreeWeb/hangman/commit/edbc27d12bad8311ac27173dce1fd0054679b403)) by Mathew Teague
 
   Vercel's Bun preset can't serve HTML imports, so the build now writes the
@@ -633,6 +644,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 - store words in lowercase ([`8d5b79c`](https://github.com/YewTreeWeb/hangman/commit/8d5b79c300a5838e358e1c2b2a3118c458ff7ca0)) by Mathew Teague
 
 ### Documentation
+
+- define Player Account, Player Name, Best Score and Leaderboard; add ADR 0003 ([`d38a489`](https://github.com/YewTreeWeb/hangman/commit/d38a489c9257f87789a93d1c3ec3917ebd703403)) by Mathew Teague
+
+  GLOSSARY.md gains a Scores section with the agreed terms. ADR 0003
+  records Zitadel OIDC (PKCE, JWT access tokens verified with jose) for
+  Player Accounts and the account-keyed Redis layout for the Leaderboard.
+  Spec: #31.
 
 - **understand**: update knowledge graph for the No Answer flash fix ([`95dde57`](https://github.com/YewTreeWeb/hangman/commit/95dde57aa8ff0f7844faf8538b4d73fc1607a94e)) by Mathew Teague
 - **understand**: refresh knowledge graph metadata ([`e2fa9ce`](https://github.com/YewTreeWeb/hangman/commit/e2fa9cebee26da71ee4ae8c7ab1360f0b9861de7)) by Mathew Teague
