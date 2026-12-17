@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { usePlayerToken } from "@/hooks/usePlayerToken";
 import {
   isPlayerName,
   type NameCheckReply,
@@ -65,7 +66,7 @@ const fieldState = (
  * twice in a row about the same name.
  */
 function useNameCheck(input: string) {
-  const token = useAuth().user?.access_token;
+  const playerToken = usePlayerToken();
   const [asked, setAsked] = useState(input);
   const [answer, setAnswer] = useState<Answer>();
 
@@ -80,14 +81,15 @@ function useNameCheck(input: string) {
 
     const controller = new AbortController();
 
-    checkName(asked, token, controller.signal)
+    playerToken()
+      .then((token) => checkName(asked, token, controller.signal))
       .catch(() => "unknown" as const)
       .then((verdict) => {
         if (!controller.signal.aborted) setAnswer({ name: asked, verdict });
       });
 
     return () => controller.abort();
-  }, [asked, token]);
+  }, [asked, playerToken]);
 
   return {
     state: fieldState(input, asked, answer),

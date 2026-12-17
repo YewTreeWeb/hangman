@@ -20,6 +20,11 @@ const app = (
       client_id={process.env.BUN_PUBLIC_ZITADEL_CLIENT_ID!}
       redirect_uri={appRoot}
       post_logout_redirect_uri={appRoot}
+      // offline_access gets a refresh token, which signinSilent uses to renew
+      // the access token before it expires (usePlayerToken covers a tab
+      // that slept past expiry)
+      scope="openid offline_access"
+      automaticSilentRenew
       // Drops the sign-in code and state from the URL once they are used
       onSigninCallback={() =>
         window.history.replaceState(

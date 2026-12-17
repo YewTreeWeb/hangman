@@ -6,9 +6,9 @@ import "@/index.css";
 import { faGamepad } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState } from "react";
-import { useAuth } from "react-oidc-context";
 
 import { PlayerNameField } from "@/components/playerNameField";
+import { usePlayerToken } from "@/hooks/usePlayerToken";
 import { type ClaimRequest, PLAYERS_PATH } from "@/lib/scoresApi";
 import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
@@ -38,7 +38,7 @@ export function HomePage() {
 
   // Only a name that keeps the naming rule is ever stored
   const { name, setClaimedName } = useUserStore();
-  const token = useAuth().user?.access_token;
+  const playerToken = usePlayerToken();
   // The name Play last failed to claim, so the field shows it as taken
   const [takenName, setTakenName] = useState<string>();
   // The name Play last failed to claim for another reason, shown as an error
@@ -48,6 +48,9 @@ export function HomePage() {
   // clash with another account's name; the game only starts once it is held
   const startGame = async () => {
     if (!difficulty) return;
+
+    // No token (a guest, or one that couldn't be renewed) plays as a guest
+    const token = await playerToken();
 
     if (token) {
       const claim = await claimName(name, token);

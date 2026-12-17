@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { User } from "oidc-client-ts";
 import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import { SCORES_PATH } from "@/lib/scoresApi";
@@ -106,17 +107,21 @@ const serveSaves = () =>
     }),
   );
 
+// Lets a save finish getting the player's token
+const settle = () => act(async () => {});
+
 const goHome = () => {
   fireEvent.click(screen.getByRole("button", { name: "Home" }));
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 };
 
-test("going Home saves a signed-in player's score", () => {
+test("going Home saves a signed-in player's score", async () => {
   const save = serveSaves();
   renderHeader(true);
 
   goHome();
 
+  await settle();
   expect(save).toHaveBeenCalledTimes(1);
   expect(save.mock.calls[0]?.[0]).toBe(SCORES_PATH);
   const init = save.mock.calls[0]?.[1];
@@ -135,12 +140,13 @@ const changeDifficulty = () => {
   fireEvent.click(screen.getByRole("menuitem", { name: "hard" }));
 };
 
-test("changing difficulty saves a signed-in player's score", () => {
+test("changing difficulty saves a signed-in player's score", async () => {
   const save = serveSaves();
   renderHeader(true);
 
   changeDifficulty();
 
+  await settle();
   expect(save).toHaveBeenCalledTimes(1);
   expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toEqual({
     score: 120,
@@ -148,22 +154,24 @@ test("changing difficulty saves a signed-in player's score", () => {
   expect(useGameStore.getState().difficulty).toBe("hard");
 });
 
-test("changing difficulty saves nothing for a guest", () => {
+test("changing difficulty saves nothing for a guest", async () => {
   const save = serveSaves();
   renderHeader(false);
 
   changeDifficulty();
 
+  await settle();
   expect(save).not.toHaveBeenCalled();
   expect(useGameStore.getState().difficulty).toBe("hard");
 });
 
-test("restarting saves a signed-in player's score first", () => {
+test("restarting saves a signed-in player's score first", async () => {
   const save = serveSaves();
   renderHeader(true);
 
   fireEvent.click(screen.getByRole("menuitem", { name: "Restart" }));
 
+  await settle();
   expect(save).toHaveBeenCalledTimes(1);
   expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toEqual({
     score: 120,
@@ -171,24 +179,64 @@ test("restarting saves a signed-in player's score first", () => {
   expect(useUserStore.getState().score).toBe(0);
 });
 
-test("signing out saves the player's score first", () => {
+test("signing out saves the player's score first", async () => {
   const save = serveSaves();
   renderHeader(true);
 
   fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
+  await settle();
   expect(save).toHaveBeenCalledTimes(1);
   expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toEqual({
     score: 120,
   });
 });
 
-test("going Home saves nothing for a guest", () => {
+test("an expired token is renewed before the score is saved", async () => {
+  const save = serveSaves();
+
+  const auth: Pick<
+    AuthContextProps,
+    "isAuthenticated" | "user" | "signinSilent"
+  > = {
+    isAuthenticated: true,
+    // SAFETY: saving only reads the user's access token and expiry
+    user: {
+      access_token: "stale-token",
+      expired: true,
+    } as AuthContextProps["user"],
+    // SAFETY: saving only reads the renewed user's access token
+    signinSilent: async () => ({ access_token: "renewed-token" }) as User,
+  };
+
+  render(
+    <AuthContext.Provider
+      // SAFETY: the header only reads isAuthenticated, user and signinSilent here
+      value={auth as AuthContextProps}
+    >
+      <HeaderMenu />
+    </AuthContext.Provider>,
+  );
+
+  goHome();
+
+  await settle();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(
+    new Headers(save.mock.calls[0]?.[1]?.headers).get("Authorization"),
+  ).toBe("Bearer renewed-token");
+  expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toEqual({
+    score: 120,
+  });
+});
+
+test("going Home saves nothing for a guest", async () => {
   const save = serveSaves();
   renderHeader(false);
 
   goHome();
 
+  await settle();
   expect(save).not.toHaveBeenCalled();
   expect(useGameStore.getState().page).toBe("home");
 });
