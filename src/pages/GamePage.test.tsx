@@ -204,3 +204,23 @@ test("game over saves nothing for a guest", () => {
   ).toBeDefined();
   expect(saves()).toHaveLength(0);
 });
+
+test("a poison that takes the last life ends the game even when the round is won", () => {
+  jest.useFakeTimers();
+  const saves = watchSaves();
+  useUserStore.setState({ lives: 1, score: 90 });
+  renderGame("easy", {
+    isAuthenticated: true,
+    // SAFETY: the game only reads the user's access token
+    user: { access_token: "player-token" } as AuthContextProps["user"],
+  });
+
+  for (const letter of "cat") press(letter);
+  // The red potion's poison lands after the round is won
+  act(() => useUserStore.setState({ lives: 0 }));
+  act(() => jest.advanceTimersByTime(4000));
+
+  expect(screen.getByRole("button", { name: "Main Menu" })).toBeDefined();
+  expect(useGameStore.getState().round.status).toBe("won");
+  expect(saves()).toHaveLength(1);
+});

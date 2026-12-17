@@ -40,7 +40,10 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const gameWon = status === "won";
   const gameLost = status === "lost";
   const roundOver = gameWon || gameLost;
-  const gameOver = gameLost && lives === 0;
+  // A poison can take the last life in a round the player then wins, so the
+  // game is over whenever a round ends with no lives left. useAutoAdvance
+  // stops at 0 lives, so the Game Over dialog's Main Menu is the way on.
+  const gameOver = roundOver && lives === 0;
 
   const saveScore = useSaveScore();
 
@@ -121,14 +124,18 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         onGuess={guessedLetter}
       />
       <RoundLostDialog
-        open={gameLost}
+        open={gameLost || gameOver}
         word={word}
         dead={lives === 0}
         bombed={power.bombed}
         shielded={power.shieldKind !== "none"}
         loading={loading}
       />
-      <RoundWonDialog open={gameWon} earned={earned} loading={loading} />
+      <RoundWonDialog
+        open={gameWon && !gameOver}
+        earned={earned}
+        loading={loading}
+      />
       <RevealDialog
         open={power.revealing}
         word={word}
