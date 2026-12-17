@@ -31,8 +31,9 @@ export type ScoreStore = {
   nameOwner: (name: string) => Promise<string | undefined>;
   // Claims name for the account sub. False when another account owns it.
   claimName: (sub: string, name: string) => Promise<boolean>;
-  // Records score for the account sub, keeping its Best Score if higher
-  saveScore: (sub: string, score: number) => Promise<void>;
+  // Records score for the account sub, keeping its Best Score if higher.
+  // False, recording nothing, when the account has no Player Name.
+  saveScore: (sub: string, score: number) => Promise<boolean>;
 };
 
 type ScoresDeps = {
@@ -76,12 +77,14 @@ export const memoryScoreStore = (
       .find(([, owned]) => owned.toLowerCase() === name.toLowerCase())?.[0];
 
   return {
+    // Like the Redis store, an account without a name is skipped
     top: async (n) =>
       Object.entries(players)
         .map(([sub, { name, score }]) => ({
           name: names.get(sub) ?? name,
           score,
         }))
+        .filter(({ name }) => name)
         .sort((a, b) => b.score - a.score)
         .slice(0, n),
     nameOwner,
@@ -95,12 +98,13 @@ export const memoryScoreStore = (
       return true;
     },
     saveScore: async (sub, score) => {
-      const best = players[sub]?.score ?? 0;
+      const name = names.get(sub);
 
-      players[sub] = {
-        name: names.get(sub) ?? "",
-        score: Math.max(best, score),
-      };
+      if (!name) return false;
+
+      players[sub] = { name, score: Math.max(players[sub]?.score ?? 0, score) };
+
+      return true;
     },
   };
 };
@@ -116,13 +120,21 @@ const claimedName = async (req: Request) => {
   return name && isPlayerName(name) ? name : undefined;
 };
 
-// The score from a save's JSON body, if it is a non-negative integer
+// The score from a save's JSON body, if it is a JSON number that is a
+// non-negative integer. Read directly, since readFields would turn "1e3",
+// "0x10" or [5] into strings that Number() accepts.
 const savedScore = async (req: Request) => {
-  const score = Number(
-    (await readFields<keyof SaveScoreRequest>(req, ["score"]))?.score,
-  );
+  // SAFETY: only score is read, and Number.isSafeInteger is false for
+  // anything that isn't a number, so a body of another shape is rejected
+  const body = (await req
+    .json()
+    .catch(() => null)) as Partial<SaveScoreRequest> | null;
 
-  return Number.isSafeInteger(score) && score >= 0 ? score : undefined;
+  const score = body?.score;
+
+  return score !== undefined && Number.isSafeInteger(score) && score >= 0
+    ? score
+    : undefined;
 };
 
 // A per-client rate limit: at most max requests per windowMs
@@ -185,7 +197,9 @@ export const scoresHandler = ({
       if (score === undefined)
         return Response.json({ error: "invalid-score" }, { status: 400 });
 
-      await store.saveScore(sub, score);
+      // An unnamed account could never show on the Leaderboard
+      if (!(await store.saveScore(sub, score)))
+        return Response.json({ error: "no-name" }, { status: 409 });
 
       return new Response(null, { status: 204 });
     },

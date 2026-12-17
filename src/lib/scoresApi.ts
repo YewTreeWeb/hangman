@@ -17,7 +17,8 @@ export type ScoresReply = { scores: LeaderboardEntry[] };
 // The body of POST SCORES_PATH: the score of the signed-in player's game that
 // just ended. 204 when it was recorded (a lower score than their Best Score
 // is recorded as no change); 400 unless score is a non-negative integer,
-// 401 without a valid token.
+// 401 without a valid token, 409 { error: "no-name" } when the account has
+// not claimed a Player Name.
 export type SaveScoreRequest = { score: number };
 
 // GET PLAYERS_PATH/<name> says whether a Player Name is free

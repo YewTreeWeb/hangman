@@ -43,6 +43,15 @@ test("the Leaderboard lists Best Scores highest first", async () => {
   });
 });
 
+test("an account without a Player Name is left off the Leaderboard", async () => {
+  const res = await getScores({
+    a: { name: "", score: 90 },
+    b: { name: "Bob", score: 40 },
+  });
+
+  expect(await res.json()).toEqual({ scores: [{ name: "Bob", score: 40 }] });
+});
+
 test("the Leaderboard stops at the top 10", async () => {
   // Twelve players scoring 1 to 12
   const players = Object.fromEntries(
@@ -207,7 +216,7 @@ test("claims are rate-limited per client", async () => {
 
 // Saves a score, as the end of a signed-in player's game does
 const saveScore = (
-  score: number | string | null,
+  score: number | string | null | number[],
   token: string | undefined,
   handler = handlerWith({ a: { name: "Mat", score: 50 } }),
 ) =>
@@ -249,8 +258,19 @@ test("a score has no upper cap", async () => {
 });
 
 test("a score that is not a non-negative integer is rejected", async () => {
-  for (const score of [-1, 1.5, "ten", null])
+  for (const score of [-1, 1.5, "ten", null, "80", "1e3", "0x10", [5]])
     expect((await saveScore(score, "token-a")).status).toBe(400);
+});
+
+test("an account without a Player Name can't save a score", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 50 } });
+  const res = await saveScore(80, "token-b", handler);
+
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: "no-name" });
+  expect(await (await handler[SCORES_PATH].GET()).json()).toEqual({
+    scores: [{ name: "Mat", score: 50 }],
+  });
 });
 
 test("a save without a valid token is refused", async () => {

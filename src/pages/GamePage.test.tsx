@@ -165,6 +165,9 @@ const watchSaves = () => {
     fetches.mock.calls.filter(([input]) => String(input) === SCORES_PATH);
 };
 
+// Lets a save finish getting the player's token
+const settle = () => act(async () => {});
+
 // Starts on the last life, then guesses wrong until the game is over
 const loseLastLife = () => {
   useUserStore.setState({ lives: 1, score: 90 });
@@ -174,7 +177,7 @@ const loseLastLife = () => {
   };
 };
 
-test("game over saves a signed-in player's score once", () => {
+test("game over saves a signed-in player's score once", async () => {
   const saves = watchSaves();
   const lose = loseLastLife();
   renderGame("easy", {
@@ -188,11 +191,12 @@ test("game over saves a signed-in player's score once", () => {
   expect(
     screen.getByText("You have died! Better luck next time."),
   ).toBeDefined();
+  await settle();
   expect(saves()).toHaveLength(1);
   expect(JSON.parse(String(saves()[0]?.[1]?.body))).toEqual({ score: 90 });
 });
 
-test("game over saves nothing for a guest", () => {
+test("game over saves nothing for a guest", async () => {
   const saves = watchSaves();
   const lose = loseLastLife();
   renderGame();
@@ -202,5 +206,27 @@ test("game over saves nothing for a guest", () => {
   expect(
     screen.getByText("You have died! Better luck next time."),
   ).toBeDefined();
+  await settle();
   expect(saves()).toHaveLength(0);
+});
+
+test("a poison that takes the last life ends the game even when the round is won", async () => {
+  jest.useFakeTimers();
+  const saves = watchSaves();
+  useUserStore.setState({ lives: 1, score: 90 });
+  renderGame("easy", {
+    isAuthenticated: true,
+    // SAFETY: the game only reads the user's access token
+    user: { access_token: "player-token" } as AuthContextProps["user"],
+  });
+
+  for (const letter of "cat") press(letter);
+  // The red potion's poison lands after the round is won
+  act(() => useUserStore.setState({ lives: 0 }));
+  act(() => jest.advanceTimersByTime(4000));
+
+  expect(screen.getByRole("button", { name: "Main Menu" })).toBeDefined();
+  expect(useGameStore.getState().round.status).toBe("won");
+  await settle();
+  expect(saves()).toHaveLength(1);
 });

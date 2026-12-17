@@ -9,6 +9,7 @@ import {
 } from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { User } from "oidc-client-ts";
 import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import type { NameCheckReply } from "@/lib/scoresApi";
@@ -21,7 +22,7 @@ const signinRedirect = mock(() => Promise.resolve());
 beforeEach(() => {
   signinRedirect.mockClear();
   useGameStore.setState({ difficulty: "easy", page: "home" });
-  useUserStore.setState({ name: "" });
+  useUserStore.setState({ name: "", claimedName: "" });
 });
 
 afterEach(() => {
@@ -41,7 +42,8 @@ type GuestAuth = Pick<AuthContextProps, "isAuthenticated" | "signinRedirect">;
 
 const guest: GuestAuth = { isAuthenticated: false, signinRedirect };
 
-type PlayerAuth = Pick<AuthContextProps, "isAuthenticated" | "user">;
+type PlayerAuth = Pick<AuthContextProps, "isAuthenticated" | "user"> &
+  Partial<Pick<AuthContextProps, "signinSilent">>;
 
 const signedIn: PlayerAuth = {
   isAuthenticated: true,
@@ -143,6 +145,26 @@ test("a signed-in player's own name gets a tick and a welcome back", async () =>
   );
 });
 
+test("an expired token is renewed before the name check", async () => {
+  const check = answer("yours");
+
+  renderHome({
+    isAuthenticated: true,
+    // SAFETY: the home page only reads the user's access token and expiry
+    user: { access_token: "stale", expired: true } as AuthContextProps["user"],
+    // SAFETY: the check only reads the renewed user's access token
+    signinSilent: async () => ({ access_token: "renewed" }) as User,
+  });
+
+  enterName("Mat");
+
+  await screen.findByRole("img", { name: "Name is yours" });
+  expect(check).toHaveBeenCalledWith(
+    "/api/players/Mat",
+    expect.objectContaining({ headers: { Authorization: "Bearer renewed" } }),
+  );
+});
+
 test("a free name tells a signed-in player their scores are saved", async () => {
   answer("free");
   renderHome(signedIn);
@@ -233,6 +255,7 @@ test("Play claims a signed-in player's name, then starts the game", async () => 
     }),
   );
   expect(useGameStore.getState().page).toBe("game");
+  expect(useUserStore.getState().claimedName).toBe("Mat_1");
 });
 
 test("a name someone else claimed first is taken and the game does not start", async () => {
@@ -246,6 +269,35 @@ test("a name someone else claimed first is taken and the game does not start", a
   ).toBeDefined();
   expect(screen.getByText("Player name taken. Choose another.")).toBeDefined();
   expect(useGameStore.getState().page).toBe("home");
+});
+
+test("a claim that fails for another reason says so and the game does not start", async () => {
+  answerWithClaim("free", 500);
+  renderHome(signedIn);
+
+  await pressPlay("Mat");
+
+  expect(
+    await screen.findByText("Couldn't save your player name. Try again."),
+  ).toBeDefined();
+  expect(useGameStore.getState().page).toBe("home");
+});
+
+test("a player whose expired token can't be renewed plays as a guest", async () => {
+  const requests = answerWithClaim("free", 200);
+
+  renderHome({
+    isAuthenticated: true,
+    // SAFETY: the home page only reads the user's access token and expiry
+    user: { access_token: "stale", expired: true } as AuthContextProps["user"],
+    signinSilent: () => Promise.reject(new Error("invalid_grant")),
+  });
+
+  await pressPlay("Mat_1");
+
+  expect(requests).not.toHaveBeenCalledWith("/api/players", expect.anything());
+  expect(useGameStore.getState().page).toBe("game");
+  expect(useUserStore.getState().claimedName).toBe("");
 });
 
 test("a guest's Play starts the game without a claim", async () => {

@@ -17,6 +17,8 @@ export function apiRoutes(clientIpHeader?: string) {
   const redis = redisUrl ? new RedisClient(redisUrl) : undefined;
   // The same Zitadel the browser signs in with
   const issuer = Bun.env.BUN_PUBLIC_ZITADEL_ISSUER;
+  // Tokens must be meant for this game's Zitadel app
+  const clientId = Bun.env.BUN_PUBLIC_ZITADEL_CLIENT_ID;
 
   return {
     ...friendRoutes(redis, clientIpHeader),
@@ -25,7 +27,10 @@ export function apiRoutes(clientIpHeader?: string) {
       // The Call store's per-IP counter, under its own names: keys
       hit: (redis ? redisCallStore(redis) : memoryCallStore()).hit,
       // Unset (no Zitadel in dev) treats every player as a guest
-      verify: issuer ? zitadelVerifier(issuer) : async () => undefined,
+      verify:
+        issuer && clientId
+          ? zitadelVerifier(issuer, clientId)
+          : async () => undefined,
       clientIpHeader,
     }),
   };

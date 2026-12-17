@@ -31,6 +31,11 @@ const fakeRedis = (
 
       return keys.map((key) => names[key.replace("player:", "")] ?? null);
     },
+    get: async (key: string) => {
+      commands.push(["GET", key].join(" "));
+
+      return names[key.replace("player:", "")] ?? null;
+    },
     hget: async (key: string, field: string) => {
       commands.push(["HGET", key, field].join(" "));
 
@@ -168,8 +173,17 @@ test("a saved score replaces the Best Score only when higher", async () => {
   await store.saveScore("sub-mat", 20);
 
   expect(redis.commands).toEqual([
+    "GET player:sub-mat",
     "ZADD highscores GT 80 sub-mat",
+    "GET player:sub-mat",
     "ZADD highscores GT 20 sub-mat",
   ]);
   expect(await store.top(1)).toEqual([{ name: "Mat", score: 80 }]);
+});
+
+test("an account without a Player Name saves no score", async () => {
+  const redis = fakeRedis({}, {});
+
+  expect(await redisScoreStore(redis).saveScore("sub-mat", 80)).toBe(false);
+  expect(redis.commands).toEqual(["GET player:sub-mat"]);
 });
