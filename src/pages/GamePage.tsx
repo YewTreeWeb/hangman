@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import { FeelingLucky } from "@/components/feelingLucky";
 import { Keyboard, PowerBar, Stats, WordDisplay } from "@/components/gameBoard";
 import {
@@ -16,6 +18,7 @@ import { HeaderMenu } from "@/components/headerMenu";
 import { useGuess } from "@/hooks/useGuess";
 import { usePowers } from "@/hooks/usePowers";
 import { useAutoAdvance, useRoundTimer } from "@/hooks/useRoundTimers";
+import { useSaveScore } from "@/hooks/useSaveScore";
 import { wrongGuesses } from "@/lib/guess";
 import { newRound, wordPoints } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
@@ -37,6 +40,14 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const gameWon = status === "won";
   const gameLost = status === "lost";
   const roundOver = gameWon || gameLost;
+  const gameOver = gameLost && lives === 0;
+
+  const saveScore = useSaveScore();
+
+  // The game ends when the last life goes, whichever guess or power took it
+  useEffect(() => {
+    if (gameOver) saveScore();
+  }, [gameOver, saveScore]);
 
   const loading = useAutoAdvance(roundOver, lives, () => {
     setRound(newRound(category, difficulty));

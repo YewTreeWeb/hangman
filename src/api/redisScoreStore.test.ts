@@ -46,6 +46,14 @@ const fakeRedis = (
 
       return true;
     },
+    // Understands the one sorted-set write the store makes: ZADD key GT score member
+    zadd: async (key: string, gt: "GT", score: number, sub: string) => {
+      commands.push(["ZADD", key, gt, score, sub].join(" "));
+
+      scores[sub] = Math.max(scores[sub] ?? score, score);
+
+      return 0;
+    },
     hdel: async (key: string, field: string) => {
       commands.push(["HDEL", key, field].join(" "));
 
@@ -150,4 +158,18 @@ test("changing only the letter case keeps the name claimed", async () => {
   expect(await store.claimName("sub-mat", "MAT")).toBe(true);
   expect(await store.nameOwner("mat")).toBe("sub-mat");
   expect(redis.commands).not.toContain("HDEL names mat");
+});
+
+test("a saved score replaces the Best Score only when higher", async () => {
+  const redis = fakeRedis({ "sub-mat": 50 }, { "sub-mat": "Mat" });
+  const store = redisScoreStore(redis);
+
+  await store.saveScore("sub-mat", 80);
+  await store.saveScore("sub-mat", 20);
+
+  expect(redis.commands).toEqual([
+    "ZADD highscores GT 80 sub-mat",
+    "ZADD highscores GT 20 sub-mat",
+  ]);
+  expect(await store.top(1)).toEqual([{ name: "Mat", score: 80 }]);
 });

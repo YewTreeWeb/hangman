@@ -1,5 +1,6 @@
 import { useAuth } from "react-oidc-context";
 
+import { useSaveScore } from "@/hooks/useSaveScore";
 import { endGame, levelOptions, resetGame } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
@@ -29,6 +30,7 @@ import {
 export function HeaderMenu() {
   const { difficulty, setDifficulty } = useGameStore();
   const auth = useAuth();
+  const saveScore = useSaveScore();
   // The game page is only reached through Play, which claims a signed-in
   // player's name first, so this is their claimed Player Name
   const { name } = useUserStore();
@@ -61,7 +63,14 @@ export function HeaderMenu() {
               <DialogClose>
                 <Button variant="outline">Cancel</Button>
               </DialogClose>
-              <Button onClick={() => endGame()}>Continue</Button>
+              <Button
+                onClick={() => {
+                  saveScore();
+                  endGame();
+                }}
+              >
+                Continue
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -80,7 +89,10 @@ export function HeaderMenu() {
                 <MenubarItem
                   key={level}
                   className="capitalize"
-                  onClick={() => setDifficulty(level)}
+                  onClick={() => {
+                    saveScore();
+                    setDifficulty(level);
+                  }}
                 >
                   {level}
                 </MenubarItem>
