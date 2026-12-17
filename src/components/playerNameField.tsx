@@ -158,12 +158,15 @@ function Description({ state }: { state: FieldState }) {
 
 /**
  * The home page Player Name field. The raw input stays here; only a name
- * that keeps the naming rule reaches the user store.
+ * that keeps the naming rule reaches the user store. takenName: a name Play
+ * failed to claim, shown as taken while it is in the field.
  */
-export function PlayerNameField() {
+export function PlayerNameField({ takenName }: { takenName?: string }) {
   const { name, setName } = useUserStore();
   const [input, setInput] = useState(name);
-  const { state, checkNow } = useNameCheck(input);
+  const check = useNameCheck(input);
+  const state = input === takenName ? "taken" : check.state;
+  const { checkNow } = check;
   const invalid = state === "invalid" || state === "taken";
 
   return (

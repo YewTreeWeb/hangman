@@ -5,11 +5,29 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import "@/index.css";
 import { faGamepad } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useState } from "react";
+import { useAuth } from "react-oidc-context";
 
 import { PlayerNameField } from "@/components/playerNameField";
+import { type ClaimRequest, PLAYERS_PATH } from "@/lib/scoresApi";
 import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
+
+// Claims name for the signed-in player. True unless another account owns it:
+// any other failure lets the game start rather than trap the player here.
+const claimName = async (name: string, token: string) => {
+  const res = await fetch(PLAYERS_PATH, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ name } satisfies ClaimRequest),
+  }).catch(() => undefined);
+
+  return res?.status !== 409;
+};
 
 export function HomePage() {
   const { setCategory, setPage, difficulty, category, setRound } =
@@ -17,9 +35,21 @@ export function HomePage() {
 
   // Only a name that keeps the naming rule is ever stored
   const { name } = useUserStore();
+  const token = useAuth().user?.access_token;
+  // The name Play last failed to claim, so the field shows it as taken
+  const [takenName, setTakenName] = useState<string>();
 
-  const startGame = () => {
+  // A signed-in player's name is claimed first, so a score save can never
+  // clash with another account's name
+  const startGame = async () => {
     if (!difficulty) return;
+
+    if (token && !(await claimName(name, token))) {
+      setTakenName(name);
+
+      return;
+    }
+
     setRound(newRound(category, difficulty));
     resetGame();
     setPage("game");
@@ -57,7 +87,7 @@ export function HomePage() {
         <FontAwesomeIcon icon={faGamepad} size="5x" />
         <h1 className="text-4xl font-bold">Hangman Game</h1>
       </div>
-      <PlayerNameField />
+      <PlayerNameField takenName={takenName} />
       <Card className="w-full gap-3 border-none bg-transparent p-0 shadow-none">
         <CardHeader>
           <CardTitle className="text-xs uppercase">Difficulty Levels</CardTitle>
@@ -104,7 +134,7 @@ export function HomePage() {
         )}
         size="lg"
         disabled={!difficulty || !name}
-        onClick={startGame}
+        onClick={() => void startGame()}
       >
         Play
       </Button>
