@@ -2,6 +2,8 @@
 
 ### Features
 
+- **home**: welcome a signed-in player back to their own Player Name ([`3a3d6c6`](https://github.com/YewTreeWeb/hangman/commit/3a3d6c6055e07b16374a36456f0b481775aa02f7)) by Mathew Teague
+- **scores**: verify Zitadel access tokens so a name check can answer yours ([`dd9a279`](https://github.com/YewTreeWeb/hangman/commit/dd9a27928cc06550f1c557f26ed385687290c588)) by Mathew Teague
 - **home**: check the Player Name as a guest types it ([`87cf65b`](https://github.com/YewTreeWeb/hangman/commit/87cf65b9f391cb3226688a13c47a36877634b821)) by Mathew Teague
 
   The field checks a valid name once typing stops (400 ms) or focus moves
