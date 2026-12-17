@@ -2,6 +2,8 @@
 // (index.ts) and the Vercel Function (api/server.ts).
 import { RedisClient } from "bun";
 
+import { memoryCallStore } from "./api/friend";
+import { redisCallStore } from "./api/redisCallStore";
 import { redisScoreStore } from "./api/redisScoreStore";
 import { memoryScoreStore, scoresHandler } from "./api/scores";
 import { friendRoutes } from "./friendRoutes";
@@ -17,6 +19,9 @@ export function apiRoutes(clientIpHeader?: string) {
     ...friendRoutes(redis, clientIpHeader),
     ...scoresHandler({
       store: redis ? redisScoreStore(redis) : memoryScoreStore(),
+      // The Call store's per-IP counter, under its own names: keys
+      hit: (redis ? redisCallStore(redis) : memoryCallStore()).hit,
+      clientIpHeader,
     }),
   };
 }

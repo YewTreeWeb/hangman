@@ -73,7 +73,7 @@ export type CallStore = {
 };
 
 // The part of Bun's Server the handler needs, to rate-limit by IP
-type ClientAddress = {
+export type ClientAddress = {
   requestIP: (req: Request) => { address: string } | null;
 };
 
@@ -588,7 +588,7 @@ export const thresholdFrom = (value = "") => {
 
 // Missing server/IP shares one "unknown" bucket. Only the proxy's own header
 // counts: a plain X-Forwarded-For's left-most entry is whatever the client sent.
-const clientIp = (
+export const clientIp = (
   req: Request,
   server?: ClientAddress,
   clientIpHeader?: string,
