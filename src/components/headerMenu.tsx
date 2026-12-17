@@ -1,3 +1,5 @@
+import { useAuth } from "react-oidc-context";
+
 import { endGame, levelOptions, resetGame } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
@@ -26,6 +28,7 @@ import {
 
 export function HeaderMenu() {
   const { difficulty, setDifficulty } = useGameStore();
+  const auth = useAuth();
   // SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
   const levels = Object.keys(levelOptions) as LevelKey[];
   const filteredLevels = levels.filter((level) => level !== difficulty);
@@ -82,6 +85,27 @@ export function HeaderMenu() {
             </MenubarSubContent>
           </MenubarSub>
         </MenubarContent>
+      </MenubarMenu>
+      <MenubarMenu>
+        {auth.isAuthenticated ? (
+          <MenubarTrigger
+            className="hover:cursor-pointer"
+            onClick={() => {
+              // Zitadel sends the player back to the app root, which then shows the home page
+              endGame();
+              void auth.signoutRedirect();
+            }}
+          >
+            Sign out
+          </MenubarTrigger>
+        ) : (
+          <MenubarTrigger
+            className="hover:cursor-pointer"
+            onClick={() => void auth.signinRedirect()}
+          >
+            Sign in
+          </MenubarTrigger>
+        )}
       </MenubarMenu>
     </Menubar>
   );

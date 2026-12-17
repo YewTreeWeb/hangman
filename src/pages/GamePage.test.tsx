@@ -9,10 +9,12 @@ import {
 } from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AUTO_CLOSE_MS } from "@/hooks/useRoundTimers";
 import { useGameStore, useUserStore } from "@/store/gameStore";
+import type { LevelKey } from "@/types/game-types";
 
 import { GamePage } from "./GamePage";
 
@@ -33,11 +35,16 @@ beforeEach(() => {
   useUserStore.setState({ score: 0, streak: 0, lives: 3, activePowers: [] });
 });
 
-const renderGame = () =>
+const renderGame = (difficulty: LevelKey = "easy") =>
   render(
-    <TooltipProvider>
-      <GamePage difficulty="easy" />
-    </TooltipProvider>,
+    // SAFETY: these tests play as a guest, and the header only reads isAuthenticated until a button is pressed
+    <AuthContext.Provider
+      value={{ isAuthenticated: false } as AuthContextProps}
+    >
+      <TooltipProvider>
+        <GamePage difficulty={difficulty} />
+      </TooltipProvider>
+    </AuthContext.Provider>,
   );
 
 const press = (letter: string) =>
@@ -135,11 +142,7 @@ test("running out of time loses the round and a life", () => {
   jest.useFakeTimers();
   useGameStore.setState((s) => ({ round: { ...s.round, timeLeft: 2 } }));
 
-  render(
-    <TooltipProvider>
-      <GamePage difficulty="medium" />
-    </TooltipProvider>,
-  );
+  renderGame("medium");
 
   act(() => jest.advanceTimersByTime(2000));
 
