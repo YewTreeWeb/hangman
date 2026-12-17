@@ -49,14 +49,29 @@ const renderHeader = (isAuthenticated: boolean) => {
   );
 };
 
-test("a guest can sign in from the header", () => {
+test("a guest can sign in from the header once they confirm the game ends", () => {
   renderHeader(false);
 
   expect(screen.queryByRole("menuitem", { name: "Sign out" })).toBeNull();
   expect(screen.queryByText("Mat")).toBeNull();
-  fireEvent.click(screen.getByRole("menuitem", { name: "Sign in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+  expect(screen.getByText(/your game will end/i)).toBeDefined();
+  expect(signinRedirect).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
   expect(signinRedirect).toHaveBeenCalledTimes(1);
+});
+
+test("a guest who cancels signing in stays in the game", () => {
+  renderHeader(false);
+
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+  expect(signinRedirect).not.toHaveBeenCalled();
+  expect(useGameStore.getState().page).toBe("game");
 });
 
 test("a signed-in player can sign out and goes back to the home page", () => {
@@ -133,6 +148,31 @@ test("changing difficulty saves nothing for a guest", () => {
 
   expect(save).not.toHaveBeenCalled();
   expect(useGameStore.getState().difficulty).toBe("hard");
+});
+
+test("restarting saves a signed-in player's score first", () => {
+  const save = serveSaves();
+  renderHeader(true);
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Restart" }));
+
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toEqual({
+    score: 120,
+  });
+  expect(useUserStore.getState().score).toBe(0);
+});
+
+test("signing out saves the player's score first", () => {
+  const save = serveSaves();
+  renderHeader(true);
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toEqual({
+    score: 120,
+  });
 });
 
 test("going Home saves nothing for a guest", () => {
