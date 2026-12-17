@@ -171,6 +171,20 @@ test("a name another account owns is a conflict", async () => {
   });
 });
 
+test("renaming keeps the Best Score and frees the old name", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 10 } });
+  const res = await claimName("Matty", "token-a", handler);
+
+  expect(res.status).toBe(200);
+  expect(await (await handler[SCORES_PATH].GET()).json()).toEqual({
+    scores: [{ name: "Matty", score: 10 }],
+  });
+  expect(await (await checkName("mat", handler, "token-b")).json()).toEqual({
+    status: "free",
+  });
+  expect((await claimName("Mat", "token-b", handler)).status).toBe(200);
+});
+
 test("a claim without a valid token is refused", async () => {
   for (const token of [undefined, "forged"])
     expect((await claimName("Ann", token)).status).toBe(401);

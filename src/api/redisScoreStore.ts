@@ -7,7 +7,8 @@ type Redis = {
   mget: (...keys: string[]) => Promise<(string | null)[]>;
   hget: (key: string, field: string) => Promise<string | null>;
   hsetnx: (key: string, field: string, value: string) => Promise<boolean>;
-  set: (key: string, value: string) => Promise<"OK">;
+  hdel: (key: string, field: string) => Promise<number>;
+  set: (key: string, value: string, get: "GET") => Promise<string | null>;
   zadd: (
     key: string,
     gt: "GT",
@@ -48,7 +49,10 @@ export const redisScoreStore = (redis: Redis): ScoreStore => ({
   nameOwner: async (name) =>
     (await redis.hget("names", name.toLowerCase())) ?? undefined,
   // HSETNX makes the first claim win; a name the account already owns
-  // passes, and SET then writes the same name back
+  // passes, and SET then writes the same name back. The old name is only
+  // freed after the new one is held, so a failed claim keeps it.
+  // ponytail: if the process dies before HDEL, the old name stays claimed by
+  // the account; move the claim into one EVAL script if that ever matters
   claimName: async (sub, name) => {
     const field = name.toLowerCase();
 
@@ -58,7 +62,9 @@ export const redisScoreStore = (redis: Redis): ScoreStore => ({
     )
       return false;
 
-    await redis.set(playerKey(sub), name);
+    const old = (await redis.set(playerKey(sub), name, "GET"))?.toLowerCase();
+
+    if (old && old !== field) await redis.hdel("names", old);
 
     return true;
   },
