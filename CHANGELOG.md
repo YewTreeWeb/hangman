@@ -2,6 +2,10 @@
 
 ### Features
 
+- **home**: show the sign-in state with an account badge ([`cfe93ed`](https://github.com/YewTreeWeb/hangman/commit/cfe93ed1ac36bb79a526abfbb21d22490ad03454)) by Mathew Teague
+
+  Closes #42
+
 - **game**: save a signed-in player's score at game over, Home and change difficulty ([`e359545`](https://github.com/YewTreeWeb/hangman/commit/e359545f3517a1f4be9e9667c77e0e22459505bb)) by Mathew Teague
 - **api**: save a signed-in player's Best Score with POST /api/scores ([`1df09bb`](https://github.com/YewTreeWeb/hangman/commit/1df09bb1e1be2ad29608568275f9fd2d583fa6a9)) by Mathew Teague
 - **scores**: free the old Player Name when an account renames ([`93222d7`](https://github.com/YewTreeWeb/hangman/commit/93222d7ca0b1c00c9d66f55591cec893ba957a2e)) by Mathew Teague
@@ -579,6 +583,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- **header**: sign in and out through the shared useAccount hook ([`4e876a5`](https://github.com/YewTreeWeb/hangman/commit/4e876a5c85a9c83dd611207968079c5459575d68)) by Mathew Teague
 - **smoke**: inline expectOk into its one caller, post ([`f6a09cd`](https://github.com/YewTreeWeb/hangman/commit/f6a09cd457962a281f307bfdda74d2958513ec9b)) by Mathew Teague
 - **redis**: name the active: key format once, beside callKey ([`9179ec1`](https://github.com/YewTreeWeb/hangman/commit/9179ec181697693bea809a930eed963a8de46ea1)) by Mathew Teague
 - **ollama**: share fetch, headers, timeout and status check like kevClient ([`d3f118f`](https://github.com/YewTreeWeb/hangman/commit/d3f118f2de7d4946497a447aa0c269943da56c5e)) by Mathew Teague
