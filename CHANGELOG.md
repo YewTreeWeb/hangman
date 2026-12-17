@@ -2,6 +2,14 @@
 
 ### Features
 
+- **scores**: free the old Player Name when an account renames ([`93222d7`](https://github.com/YewTreeWeb/hangman/commit/93222d7ca0b1c00c9d66f55591cec893ba957a2e)) by Mathew Teague
+
+  Claiming a new name sets player:<sub> with GET, then removes the old
+  names entry only once the new name is held, so a failed claim keeps
+  it. Best Scores stay keyed by sub.
+
+  Closes #38
+
 - **home**: claim the Player Name when a signed-in player presses Play ([`f9c2e89`](https://github.com/YewTreeWeb/hangman/commit/f9c2e894efb4230195f452769c714104a58566de)) by Mathew Teague
 
   Play claims a signed-in player's name before the game starts. A name
