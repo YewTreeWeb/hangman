@@ -49,6 +49,14 @@ const fakeRedis = (
 
       return !owned;
     },
+    // Understands the one sorted-set write the store makes: ZADD key GT score member
+    zadd: async (key: string, gt: "GT", score: number, sub: string) => {
+      commands.push(["ZADD", key, gt, score, sub].join(" "));
+
+      scores[sub] = Math.max(scores[sub] ?? score, score);
+
+      return 0;
+    },
     set: async (key: string, value: string) => {
       commands.push(["SET", key, value].join(" "));
       names[key.replace("player:", "")] = value;
@@ -114,4 +122,18 @@ test("a name another account owns cannot be claimed", async () => {
   expect(await store.claimName("sub-mat", "mAt")).toBe(false);
   expect(await store.nameOwner("mat")).toBe("sub-ann");
   expect(redis.commands).not.toContain("SET player:sub-mat mAt");
+});
+
+test("a saved score replaces the Best Score only when higher", async () => {
+  const redis = fakeRedis({ "sub-mat": 50 }, { "sub-mat": "Mat" });
+  const store = redisScoreStore(redis);
+
+  await store.saveScore("sub-mat", 80);
+  await store.saveScore("sub-mat", 20);
+
+  expect(redis.commands).toEqual([
+    "ZADD highscores GT 80 sub-mat",
+    "ZADD highscores GT 20 sub-mat",
+  ]);
+  expect(await store.top(1)).toEqual([{ name: "Mat", score: 80 }]);
 });

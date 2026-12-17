@@ -5,6 +5,7 @@ import {
   type LeaderboardEntry,
   type NameCheckReply,
   PLAYERS_PATH,
+  type SaveScoreRequest,
   SCORES_PATH,
   type ScoresReply,
 } from "@/lib/scoresApi";
@@ -30,6 +31,8 @@ export type ScoreStore = {
   nameOwner: (name: string) => Promise<string | undefined>;
   // Claims name for the account sub. False when another account owns it.
   claimName: (sub: string, name: string) => Promise<boolean>;
+  // Records score for the account sub, keeping its Best Score if higher
+  saveScore: (sub: string, score: number) => Promise<void>;
 };
 
 type ScoresDeps = {
@@ -51,6 +54,11 @@ const NAME_CHECK_WINDOW_MS = 60_000;
 export const CLAIMS_PER_IP = 10;
 
 const CLAIM_WINDOW_MS = 60_000;
+
+// One save per game that ends, so this only stops scripted saves
+export const SAVES_PER_IP = 10;
+
+const SAVE_WINDOW_MS = 60_000;
 
 // Best Scores in this process only, for dev without REDIS_URL. Seeded with
 // Player Accounts by sub, laid out like the Redis store.
@@ -86,6 +94,14 @@ export const memoryScoreStore = (
 
       return true;
     },
+    saveScore: async (sub, score) => {
+      const best = players[sub]?.score ?? 0;
+
+      players[sub] = {
+        name: names.get(sub) ?? "",
+        score: Math.max(best, score),
+      };
+    },
   };
 };
 
@@ -98,6 +114,37 @@ const claimedName = async (req: Request) => {
   const name = (await readFields<keyof ClaimRequest>(req, ["name"]))?.name;
 
   return name && isPlayerName(name) ? name : undefined;
+};
+
+// The score from a save's JSON body, if it is a non-negative integer
+const savedScore = async (req: Request) => {
+  const score = Number(
+    (await readFields<keyof SaveScoreRequest>(req, ["score"]))?.score,
+  );
+
+  return Number.isSafeInteger(score) && score >= 0 ? score : undefined;
+};
+
+// A per-client rate limit: at most max requests per windowMs
+type Limit = { key: string; windowMs: number; max: number };
+
+// Checks the client's rate limit, then the access token: the signed-in
+// player's sub, or the Response that refuses the request
+const signedInSub = async (
+  req: Request,
+  server: ClientAddress | undefined,
+  { hit, verify, clientIpHeader }: Omit<ScoresDeps, "store">,
+  { key, windowMs, max }: Limit,
+): Promise<string | Response> => {
+  const ip = clientIp(req, server, clientIpHeader);
+
+  if ((await hit(`${key}:${ip}`, windowMs)) > max)
+    return Response.json({ error: "rate-limited" }, { status: 429 });
+
+  const token = bearerToken(req);
+  const sub = token && (await verify(token));
+
+  return sub || Response.json({ error: "invalid-token" }, { status: 401 });
 };
 
 // "yours" only when a verified token's sub owns the name
@@ -122,20 +169,38 @@ export const scoresHandler = ({
       Response.json({
         scores: await store.top(LEADERBOARD_SIZE),
       } satisfies ScoresReply),
+    // Records the score of a signed-in player's game as it ends
+    POST: async (req: Request, server?: ClientAddress) => {
+      const sub = await signedInSub(
+        req,
+        server,
+        { hit, verify, clientIpHeader },
+        { key: "saves", windowMs: SAVE_WINDOW_MS, max: SAVES_PER_IP },
+      );
+
+      if (sub instanceof Response) return sub;
+
+      const score = await savedScore(req);
+
+      if (score === undefined)
+        return Response.json({ error: "invalid-score" }, { status: 400 });
+
+      await store.saveScore(sub, score);
+
+      return new Response(null, { status: 204 });
+    },
   },
   [PLAYERS_PATH]: {
     // Claims a Player Name for the signed-in player; the first claim wins
     POST: async (req: Request, server?: ClientAddress) => {
-      const ip = clientIp(req, server, clientIpHeader);
+      const sub = await signedInSub(
+        req,
+        server,
+        { hit, verify, clientIpHeader },
+        { key: "claims", windowMs: CLAIM_WINDOW_MS, max: CLAIMS_PER_IP },
+      );
 
-      if ((await hit(`claims:${ip}`, CLAIM_WINDOW_MS)) > CLAIMS_PER_IP)
-        return Response.json({ error: "rate-limited" }, { status: 429 });
-
-      const token = bearerToken(req);
-      const sub = token && (await verify(token));
-
-      if (!sub)
-        return Response.json({ error: "invalid-token" }, { status: 401 });
+      if (sub instanceof Response) return sub;
 
       const name = await claimedName(req);
 

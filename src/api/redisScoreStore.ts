@@ -8,6 +8,12 @@ type Redis = {
   hget: (key: string, field: string) => Promise<string | null>;
   hsetnx: (key: string, field: string, value: string) => Promise<boolean>;
   set: (key: string, value: string) => Promise<"OK">;
+  zadd: (
+    key: string,
+    gt: "GT",
+    score: number,
+    member: string,
+  ) => Promise<number>;
 };
 
 // Where an account's Player Name lives (ADR 0003)
@@ -55,5 +61,9 @@ export const redisScoreStore = (redis: Redis): ScoreStore => ({
     await redis.set(playerKey(sub), name);
 
     return true;
+  },
+  // GT keeps the higher of the saved score and the Best Score
+  saveScore: async (sub, score) => {
+    await redis.zadd("highscores", "GT", score, sub);
   },
 });

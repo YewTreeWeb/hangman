@@ -8,6 +8,7 @@ import {
   CLAIMS_PER_IP,
   memoryScoreStore,
   NAME_CHECKS_PER_IP,
+  SAVES_PER_IP,
   scoresHandler,
 } from "./scores";
 
@@ -187,5 +188,69 @@ test("claims are rate-limited per client", async () => {
     statuses.push((await claimName("Ann", "token-b", handler)).status);
 
   expect(statuses.at(-2)).toBe(200);
+  expect(statuses.at(-1)).toBe(429);
+});
+
+// Saves a score, as the end of a signed-in player's game does
+const saveScore = (
+  score: number | string | null,
+  token: string | undefined,
+  handler = handlerWith({ a: { name: "Mat", score: 50 } }),
+) =>
+  handler[SCORES_PATH].POST(
+    new Request(`http://localhost${SCORES_PATH}`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify({ score }),
+    }),
+  );
+
+test("a higher score becomes the player's Best Score on the Leaderboard", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 50 } });
+  const res = await saveScore(80, "token-a", handler);
+
+  expect(res.status).toBe(204);
+  expect(await (await handler[SCORES_PATH].GET()).json()).toEqual({
+    scores: [{ name: "Mat", score: 80 }],
+  });
+});
+
+test("a lower score leaves the Best Score unchanged", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 50 } });
+
+  expect((await saveScore(20, "token-a", handler)).status).toBe(204);
+  expect(await (await handler[SCORES_PATH].GET()).json()).toEqual({
+    scores: [{ name: "Mat", score: 50 }],
+  });
+});
+
+test("a score has no upper cap", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 50 } });
+
+  await saveScore(9_000_000, "token-a", handler);
+
+  expect(await (await handler[SCORES_PATH].GET()).json()).toEqual({
+    scores: [{ name: "Mat", score: 9_000_000 }],
+  });
+});
+
+test("a score that is not a non-negative integer is rejected", async () => {
+  for (const score of [-1, 1.5, "ten", null])
+    expect((await saveScore(score, "token-a")).status).toBe(400);
+});
+
+test("a save without a valid token is refused", async () => {
+  for (const token of [undefined, "forged"])
+    expect((await saveScore(80, token)).status).toBe(401);
+});
+
+test("saves are rate-limited per client", async () => {
+  const handler = handlerWith({ a: { name: "Mat", score: 50 } });
+  const statuses: number[] = [];
+
+  for (let i = 0; i <= SAVES_PER_IP; i++)
+    statuses.push((await saveScore(80, "token-a", handler)).status);
+
+  expect(statuses.at(-2)).toBe(204);
   expect(statuses.at(-1)).toBe(429);
 });
