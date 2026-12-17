@@ -366,6 +366,15 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **auth**: renew expired tokens with refresh tokens, else play as a guest ([`8d50dca`](https://github.com/YewTreeWeb/hangman/commit/8d50dca15c2e221e82fe315d7ee3a07a91cba71b)) by Mathew Teague
+- **home**: start a signed-in game only once its Player Name is claimed ([`eb63a07`](https://github.com/YewTreeWeb/hangman/commit/eb63a0708f0a794fd4dc7341dc6e0bf3cc1aec26)) by Mathew Teague
+- **api**: refuse to save a score for an account without a Player Name ([`625e4e9`](https://github.com/YewTreeWeb/hangman/commit/625e4e994bf10668e6b833c8ab7c3c8ee138b0b7)) by Mathew Teague
+- **api**: leave unnamed accounts off the dev Leaderboard ([`e267272`](https://github.com/YewTreeWeb/hangman/commit/e26727250603e566f4231a91d41ccda0656cd4de)) by Mathew Teague
+- **api**: accept only a JSON number as a saved score ([`56d5e3f`](https://github.com/YewTreeWeb/hangman/commit/56d5e3f9442331882551afc4803249904aedf2e7)) by Mathew Teague
+- **game**: end the game when a poison takes the last life in a won round ([`2b96e0c`](https://github.com/YewTreeWeb/hangman/commit/2b96e0c8ec443be648f2447388111ca06180fdca)) by Mathew Teague
+- **header**: save the score on Restart and Sign out, confirm Sign in mid-game ([`b2179ff`](https://github.com/YewTreeWeb/hangman/commit/b2179ffce3b6ce791c193f2a99d6f21a4d3894c2)) by Mathew Teague
+- **game**: keep the Player Name when the game resets ([`dc3613a`](https://github.com/YewTreeWeb/hangman/commit/dc3613a9f0648cc2d2b2b021beeb174787e30cad)) by Mathew Teague
+- **api**: pin player tokens to the game's client ID and RS256 ([`2fbf4c8`](https://github.com/YewTreeWeb/hangman/commit/2fbf4c8752e79a961dd1cfa0611ceb64a334edc5)) by Mathew Teague
 - **vercel**: serve the game statically and boot the API from frozen env ([`930565a`](https://github.com/YewTreeWeb/hangman/commit/930565a9c5e2b1b50500d9789bedac3a71c0a648)) by Mathew Teague
 
   Production returned 500 for every request. varlock/auto-load needs the
@@ -702,6 +711,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Documentation
 
+- **glossary**: a Best Score is also recorded on Restart and Sign out ([`288ced9`](https://github.com/YewTreeWeb/hangman/commit/288ced90dc743fb4f77e3a670c84414843ea3511)) by Mathew Teague
 - define Player Account, Player Name, Best Score and Leaderboard; add ADR 0003 ([`d38a489`](https://github.com/YewTreeWeb/hangman/commit/d38a489c9257f87789a93d1c3ec3917ebd703403)) by Mathew Teague
 
   GLOSSARY.md gains a Scores section with the agreed terms. ADR 0003
