@@ -27,7 +27,7 @@ Rules:
 - `@example` is optional; use it where an input and output make a rule obvious, such as a parser or a score calculation.
 - Keep the block in sync with the signature. A wrong JSDoc is a bug.
 
-Oxlint enforces this on exported functions and components in `src/**/*.ts` and `src/**/*.tsx` through `.oxlintrc.json`. It runs the native `jsdoc` plugin and `eslint-plugin-jsdoc` (loaded as the JS plugin `jsdoc-js`), which require a block on exported functions, every `@param` with a matching name and a hyphen before its description, `@returns` with a description, a type and description on `@throws`, and no `{type}` braces elsewhere. Tests, `src/test-utils.ts` and the vendored `src/components/ui/` are exempt. Run it with `bunx oxlint`.
+Oxlint's native `jsdoc` plugin checks the blocks that exist in `src/**/*.ts` and `src/**/*.tsx` (`.oxlintrc.json`): every `@param` named and described, `@returns` with a description, a type and description on `@throws`, and known tags only. It does not require a block on every exported function, and it does not check for `{type}` braces or hyphens, so reviews check those. `eslint-plugin-jsdoc` was tried and removed, because it pulls in `eslint` and a vulnerable `uri-js` that Snyk fails on. Tests, `src/test-utils.ts` and the vendored `src/components/ui/` are exempt. Run it with `bunx oxlint`.
 
 Example, from `src/api/friend.ts`:
 

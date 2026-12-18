@@ -19,27 +19,12 @@
   ],
   "plugins": ["typescript", "unicorn", "oxc", "jsdoc"],
   "jsPlugins": [
-    { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" },
-    { "name": "jsdoc-js", "specifier": "eslint-plugin-jsdoc" }
+    { "name": "anti-slop", "specifier": "./tools/oxlint/anti-slop/index.ts" }
   ],
   "overrides": [
     {
       "files": ["src/**/*.ts", "src/**/*.tsx"],
       "rules": {
-        "jsdoc-js/require-jsdoc": [
-          "error",
-          {
-            "publicOnly": true,
-            "require": {
-              "ArrowFunctionExpression": true,
-              "FunctionDeclaration": true,
-              "FunctionExpression": true
-            }
-          }
-        ],
-        "jsdoc-js/check-param-names": "error",
-        "jsdoc-js/no-types": "error",
-        "jsdoc-js/require-hyphen-before-param-description": "error",
         "jsdoc/require-param": "error",
         "jsdoc/require-param-name": "error",
         "jsdoc/require-param-description": "error",
@@ -60,7 +45,6 @@
         "src/components/ui/**"
       ],
       "rules": {
-        "jsdoc-js/require-jsdoc": "off",
         "jsdoc/require-param": "off",
         "jsdoc/require-returns": "off"
       }

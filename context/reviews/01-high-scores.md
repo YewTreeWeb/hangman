@@ -3,7 +3,7 @@
 - Date: 2026-12-18
 - Branch: `fix/high-scores-review`, reviewing `main...feat/high-scores` plus the review fixes
 - Files reviewed: the 75 files in `git diff main...HEAD`, without `src/components/ui/` (vendored shadcn), `tools/oxlint/anti-slop/` (vendored) and `CHANGELOG.md` (generated)
-- Result: 70 findings after grouping duplicates (63 from the reviews, 7 from the re-check); 64 fixed, 5 rejected, 1 moved to issue #43
+- Result: 71 findings after grouping duplicates (63 from the reviews, 7 from the re-check, 1 from CI); 65 fixed, 5 rejected, 1 moved to issue #43
 
 Reviewers: `caveman:caveman-review`, `ponytail:ponytail-review`, `code-simplification`, `fallow-review`, `accessibility-engineering`, `modern-web-guidance`, `antislop`, `antislop-code`, `antislop-human`, `antislop-ui`, `antislop-layoutmobile` and `antislop-copywriting`, plus the human taste list. All ran on the same commit (`c97bfd6`) before any fix.
 
@@ -294,7 +294,7 @@ Earlier passes on this branch, before the review: `code-simplification` (`ac121f
 - **What was found:** Four new dependencies, and export changes in files that callers outside the diff use.
 - **Why it was flagged:** Supply chain and public contracts.
 - **Rejected:** No change needed.
-  - `jose`, `oidc-client-ts` and `react-oidc-context` are the ones ADR 0003 chose. `eslint-plugin-jsdoc` is a dev dependency for the JSDoc lint.
+  - `jose`, `oidc-client-ts` and `react-oidc-context` are the ones ADR 0003 chose. `eslint-plugin-jsdoc` was added for the JSDoc lint, then removed after CI (see "Snyk failed on the JSDoc lint plugin").
   - `cn()` gained only JSDoc.
   - The store setters lost only redundant parameter types, so the store's type is unchanged.
   - The smoke script lost only comments.
@@ -317,8 +317,8 @@ Earlier passes on this branch, before the review: `code-simplification` (`ac121f
 - **Location:** `rollCost`, `wordPoints`, `endGame`, `wrongGuesses`, `trustProxyFrom`, `thresholdFrom`, `clientIp`, `useAutoClose`, `BombDialog`, `PlayerNameField`, and every exported component
 - **What was found:** Summaries and tags that only repeated the name, such as "@param word - The word.". Component blocks had no `@param props`, and most exported components had no block at all.
 - **Why it was flagged:** The taste list ("no JSDoc that restates the function name") and the JSDoc rules in conventions.md.
-- **Fix:** Rewritten to say what the signature can't, such as the roll costs, what `endGame` clears, the threshold default and range, and when `useAutoClose` fires. Every exported component now has a block. The JSDoc lint now covers `.tsx`, with tests, `src/test-utils.ts` and `src/components/ui/` exempt.
-- **Tests:** None needed. A probe file confirmed the rule fires on `.tsx`.
+- **Fix:** Rewritten to say what the signature can't, such as the roll costs, what `endGame` clears, the threshold default and range, and when `useAutoClose` fires. Every exported component now has a block. The JSDoc lint now covers `.tsx`, with tests, `src/test-utils.ts` and `src/components/ui/` exempt. (After CI, only oxlint's native JSDoc rules remain; see "Snyk failed on the JSDoc lint plugin".)
+- **Tests:** None needed.
 
 #### Generic dialog copy
 
@@ -428,6 +428,15 @@ A read-only pass re-checked every fix and looked for new problems. It confirmed 
 - **Fix:** `src/api/redis.integration.test.ts`, run in CI against a throwaway Redis service (see "Name claim is not atomic").
 - **Tests:** Itself the test. Its first real run is the next CI run.
 
+#### Snyk failed on the JSDoc lint plugin
+
+- **Reviewer:** CI (Snyk), on the first push of this branch
+- **Location:** `package.json`, `.oxlintrc.json`
+- **What was found:** `eslint-plugin-jsdoc` pulled in `eslint`, then `ajv@6`, then `uri-js@4.4.1`, which has a high-severity infinite-loop vulnerability (SNYK-JS-URIJS-19963963). `uri-js` has no fixed release, and eslint still needs `ajv@6`. `main` passed Snyk.
+- **Why it was flagged:** Snyk's high-severity gate.
+- **Fix:** The user chose to remove `eslint-plugin-jsdoc` and keep oxlint's native `jsdoc` rules only. Nothing now forces a JSDoc block on every exported function or component, or catches `{type}` braces and missing hyphens; reviews check those (see conventions.md). Every exported function and component already has a block.
+- **Tests:** None needed. `uri-js` is no longer in the lockfile.
+
 ### Rejected
 
 #### No cap on scores
@@ -496,13 +505,12 @@ The no-comments rule removed these. They are kept here because the code can't sh
 ## Open
 
 - [#43](https://github.com/YewTreeWeb/hangman/issues/43): the on-screen keyboard overflows at 20rem.
-- The integration test's first real Redis run is the next CI run on this branch. Check that the `check` job shows the 8 Redis tests passing, not skipped.
 - Check the changed UI in a browser: the name field states, the Leaderboard states, the header at 20rem and 64rem, the game page at phone width, Play busy, and the unsaved notice. There is no automated a11y run in this repo.
 
 ## Verification
 
 - `bun check`: pass (97 files)
-- `bun test`: 415 pass, 8 skipped (the Redis integration suite, which runs in CI), 0 fail
-- `bunx oxlint`: pass, with JSDoc enforced on `.ts` and `.tsx`
+- `bun test`: 415 pass, 8 skipped locally (the Redis integration suite); in CI all 423 pass, including the 8 against a real Redis
+- `bunx oxlint`: pass, with oxlint's native JSDoc rules on `.ts` and `.tsx`
 - `bunx fallow audit`: pass. The first run failed on `GamePage` cognitive complexity and the `zitadelSettings` CRAP score; both are fixed.
 - Re-run reviews: one read-only pass re-checked every fix and ran caveman-review and accessibility-engineering over the fixes. It confirmed 15 of 17 claims; the two gaps and the 6 new problems it found are fixed under "Found by the re-check".
