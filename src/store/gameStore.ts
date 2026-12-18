@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import type { RoundStatus } from "@/lib/guess";
+import { isPlayerName } from "@/lib/scoresApi";
 import type { GamePageProps, LevelKey } from "@/types/game-types";
 
 type MatchTypes = {
@@ -50,6 +51,9 @@ type GameState = {
 };
 
 type UserState = {
+  name: string;
+  // The name Play last claimed for the signed-in Player Account; "" until then
+  claimedName: string;
   score: number;
   lives: number;
   solved: number;
@@ -57,6 +61,8 @@ type UserState = {
   streak: number;
   // Points the last won round added, shown in the win dialog
   earned: number;
+  setName: (name: string) => void;
+  setClaimedName: (claimedName: string) => void;
   setScore: (score: number) => void;
   setLives: (lives: number) => void;
   setSolved: (solved: number) => void;
@@ -112,26 +118,41 @@ export const useGameStore = create<GameState>()(
   ),
 );
 
-export const useUserStore = create<UserState>((set) => ({
-  score: 0,
-  lives: 3,
-  solved: 0,
-  activePowers: [],
-  streak: 0,
-  earned: 0,
-  setActivePowers: (powers: string[]) => set({ activePowers: powers }),
-  // Frees one use of a power so its button enables again
-  cancelPower: (power: string) =>
-    set((s) => {
-      const index = s.activePowers.indexOf(power);
+export const useUserStore = create<UserState>()(
+  persist(
+    (set) => ({
+      name: "",
+      claimedName: "",
+      score: 0,
+      lives: 3,
+      solved: 0,
+      activePowers: [],
+      streak: 0,
+      earned: 0,
+      setActivePowers: (powers: string[]) => set({ activePowers: powers }),
+      // Frees one use of a power so its button enables again
+      cancelPower: (power: string) =>
+        set((s) => {
+          const index = s.activePowers.indexOf(power);
 
-      return index === -1
-        ? s
-        : { activePowers: s.activePowers.toSpliced(index, 1) };
+          return index === -1
+            ? s
+            : { activePowers: s.activePowers.toSpliced(index, 1) };
+        }),
+      // Only a name that keeps the naming rule is stored; anything else clears it
+      setName: (name: string) => set({ name: isPlayerName(name) ? name : "" }),
+      setClaimedName: (claimedName: string) => set({ claimedName }),
+      setScore: (score: number) => set({ score }),
+      setLives: (lives: number) => set({ lives }),
+      setSolved: (solved: number) => set({ solved }),
+      setStreak: (streak: number) => set({ streak }),
+      setEarned: (earned: number) => set({ earned }),
     }),
-  setScore: (score: number) => set({ score }),
-  setLives: (lives: number) => set({ lives }),
-  setSolved: (solved: number) => set({ solved }),
-  setStreak: (streak: number) => set({ streak }),
-  setEarned: (earned: number) => set({ earned }),
-}));
+    {
+      // Kept apart from the game's "hangman" key, so its migrations leave it alone.
+      // The name survives the sign-in redirect and later visits.
+      name: "hangman-user",
+      partialize: (s) => ({ name: s.name }),
+    },
+  ),
+);

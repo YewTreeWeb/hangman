@@ -54,8 +54,8 @@ export type KevClient = {
   judge: (text: string) => Promise<Judgement>;
 };
 
-export type CallStore = {
-  // Throws when the store can't be reached
+export type CallStorage = {
+  // Throws when the storage can't be reached
   ping: () => Promise<void>;
   get: (callId: string) => Promise<CallRecord | undefined>;
   set: (callId: string, call: CallRecord) => Promise<void>;
@@ -73,14 +73,14 @@ export type CallStore = {
 };
 
 // The part of Bun's Server the handler needs, to rate-limit by IP
-type ClientAddress = {
+export type ClientAddress = {
   requestIP: (req: Request) => { address: string } | null;
 };
 
 export type FriendDeps = {
   chat: ChatClient;
   tts: TtsClient;
-  store: CallStore;
+  storage: CallStorage;
   now: () => number;
   random: () => number;
   // Category name to its words; Decoys are picked from here
@@ -121,8 +121,10 @@ export const voices = [
 ] as const;
 
 // ponytail: in-memory and lost on restart, for local dev and tests; Calls
-// rely on token expiry. Set REDIS_URL to use redisCallStore instead.
-export const memoryCallStore = (now: () => number = Date.now): CallStore => {
+// rely on token expiry. Set REDIS_URL to use redisCallStorage instead.
+export const memoryCallStorage = (
+  now: () => number = Date.now,
+): CallStorage => {
   const calls = new Map<string, CallRecord>();
   const hits = new Map<string, { count: number; resetAt: number }>();
 
@@ -224,7 +226,10 @@ const goodbyeNotes = new Map<HangUpReason, string>([
 ]);
 
 // Missing or blank fields come back as null so the caller can answer 400
-const readFields = async <Key extends string>(req: Request, keys: Key[]) => {
+export const readFields = async <Key extends string>(
+  req: Request,
+  keys: Key[],
+) => {
   const body: Partial<Record<Key, string>> | null = await req
     .json()
     .catch(() => null);
@@ -257,7 +262,7 @@ const connectionLost = () =>
 export const friendHandler = ({
   chat,
   tts,
-  store,
+  storage,
   now,
   random,
   words,
@@ -266,9 +271,9 @@ export const friendHandler = ({
   secret,
   clientIpHeader,
 }: FriendDeps) => {
-  // A forged or expired token finds nothing, without asking the store
+  // A forged or expired token finds nothing, without asking the storage
   const findCall = async (callId: string) =>
-    verifyCallToken(secret, callId, now()) ? store.get(callId) : undefined;
+    verifyCallToken(secret, callId, now()) ? storage.get(callId) : undefined;
 
   // The category's words, only if the word is one of them, so nothing but a
   // game's own word reaches the Friend's prompt. A Random game sends
@@ -333,7 +338,7 @@ export const friendHandler = ({
 
     const callId = signCallToken(secret, now() + CALL_TTL_MS);
 
-    await store.set(callId, {
+    await storage.set(callId, {
       friend,
       voice,
       messages: [...messages, { role: "assistant", content: reply }],
@@ -360,7 +365,7 @@ export const friendHandler = ({
     const rateKey = `calls:${ip}`;
 
     // Checked before any model is asked; given back below if there's No Answer
-    if ((await store.hit(rateKey, RATE_WINDOW_MS)) > CALLS_PER_IP)
+    if ((await storage.hit(rateKey, RATE_WINDOW_MS)) > CALLS_PER_IP)
       return Response.json({ error: "rate-limited" }, { status: 429 });
 
     const messages: ChatMessage[] = [
@@ -370,7 +375,7 @@ export const friendHandler = ({
     // Any failure up to the saved Call is No Answer and gives the slot back
     const { callId, reply } = await connect(friend, voice.id, messages).catch(
       async (error: Error) => {
-        await store.release(rateKey);
+        await storage.release(rateKey);
 
         throw error;
       },
@@ -396,23 +401,23 @@ export const friendHandler = ({
     // One message per Call at a time: two answers read side by side would
     // each save over the other's exchange. The window outlasts the slowest
     // answer (FRIEND_TIMEOUT_MS), so a crashed request can't hold it for long.
-    const busy = (await store.hit(busyKey, FRIEND_TIMEOUT_MS)) > 1;
+    const busy = (await storage.hit(busyKey, FRIEND_TIMEOUT_MS)) > 1;
 
     try {
       return busy ? busyReply() : await converse(input);
     } finally {
-      await store.release(busyKey);
+      await storage.release(busyKey);
     }
   };
 
   // The player's message, on a Call no other message is being answered on
   const converse = async (input: Record<"callId" | "text", string>) => {
-    const call = await store.get(input.callId);
+    const call = await storage.get(input.callId);
 
     if (!call) return notFound();
 
     if (isIdle(call)) {
-      await store.delete(input.callId);
+      await storage.delete(input.callId);
 
       return Response.json({
         reply: IDLE_LINE,
@@ -422,13 +427,13 @@ export const friendHandler = ({
 
     // The player is here even if the answer fails, so sending it again
     // straight after a lost connection isn't idle
-    await store.touch(input.callId, now());
+    await storage.touch(input.callId, now());
 
     const countKey = `messages:${input.callId}`;
 
-    // Counted atomically in the store before any model is asked, so messages
+    // Counted atomically in the storage before any model is asked, so messages
     // sent at once can't all read the same count and slip past the limit
-    const messageCount = await store.hit(countKey, CALL_TTL_MS);
+    const messageCount = await storage.hit(countKey, CALL_TTL_MS);
 
     if (messageCount > MESSAGE_LIMIT) return notFound();
 
@@ -436,7 +441,7 @@ export const friendHandler = ({
     // open, and the message is given back so the player can send it again.
     return answer(input.callId, call, input.text, messageCount).catch(
       async () => {
-        await store.release(countKey);
+        await storage.release(countKey);
 
         return connectionLost();
       },
@@ -461,7 +466,7 @@ export const friendHandler = ({
     );
 
     if (hangUp) {
-      await store.delete(callId);
+      await storage.delete(callId);
 
       return Response.json({
         ...(await speak(reply, call.voice)),
@@ -469,7 +474,7 @@ export const friendHandler = ({
       } satisfies MessageReply);
     }
 
-    await store.update(callId, {
+    await storage.update(callId, {
       ...call,
       messages: [
         ...call.messages,
@@ -498,14 +503,14 @@ export const friendHandler = ({
 
   let checked: { at: number; available: Promise<boolean> } | undefined;
 
-  // Whether a Call could work: Kev, the chat model and the store all answer.
+  // Whether a Call could work: Kev, the chat model and the storage all answer.
   // The voice isn't checked, since a Call carries on as text only without it.
   const status = async () => {
     if (!checked || now() - checked.at >= STATUS_CACHE_MS)
       checked = {
         at: now(),
         available: Promise.resolve()
-          .then(() => Promise.all([kev.ping(), chat.ping(), store.ping()]))
+          .then(() => Promise.all([kev.ping(), chat.ping(), storage.ping()]))
           .then(
             () => true,
             () => false,
@@ -529,7 +534,7 @@ export const friendHandler = ({
 
     if (!call || isIdle(call)) return notFound();
 
-    await store.touch(input.callId, now());
+    await storage.touch(input.callId, now());
 
     return new Response(null, { status: 204 });
   };
@@ -541,7 +546,7 @@ export const friendHandler = ({
 
     if (!(await findCall(input.callId))) return notFound();
 
-    await store.delete(input.callId);
+    await storage.delete(input.callId);
 
     return Response.json({ ended: true });
   };
@@ -552,7 +557,7 @@ export const friendHandler = ({
         start(req, server).catch(noAnswer),
     },
     [FRIEND_STATUS_PATH]: { GET: status },
-    // Anything else failing mid-Call (the store, say) is a lost connection,
+    // Anything else failing mid-Call (the storage, say) is a lost connection,
     // not a bare 500 the Call dialog can't read
     "/api/friend/message": {
       POST: (req: Request) => message(req).catch(connectionLost),
@@ -588,7 +593,7 @@ export const thresholdFrom = (value = "") => {
 
 // Missing server/IP shares one "unknown" bucket. Only the proxy's own header
 // counts: a plain X-Forwarded-For's left-most entry is whatever the client sent.
-const clientIp = (
+export const clientIp = (
   req: Request,
   server?: ClientAddress,
   clientIpHeader?: string,

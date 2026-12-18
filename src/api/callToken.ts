@@ -1,6 +1,6 @@
 /**
  * Signed Call tokens: `<id>.<expiresAt>.<signature>`. The server checks the
- * signature and expiry before touching the store, so a forged or stale token
+ * signature and expiry before touching the storage, so a forged or stale token
  * never costs a lookup.
  */
 

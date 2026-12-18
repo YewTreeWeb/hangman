@@ -30,7 +30,8 @@ export const resetGame = () => {
     guessedLetters: [],
     status: "in-progress",
   });
-  localStorage.clear();
+  // Only the game's own key: the Player Name in hangman-user must survive
+  useGameStore.persist.clearStorage();
 };
 
 export const levelOptions: Record<

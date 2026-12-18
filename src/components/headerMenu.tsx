@@ -1,3 +1,5 @@
+import { useAccount } from "@/hooks/useAccount";
+import { useSaveScore } from "@/hooks/useSaveScore";
 import { endGame, levelOptions, resetGame } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
@@ -24,8 +26,39 @@ import {
   MenubarTrigger,
 } from "./ui/menubar";
 
+// Asks before leaving the game; children explain what the player loses
+function ConfirmLeave({
+  trigger,
+  onContinue,
+  children,
+}: {
+  trigger: string;
+  onContinue: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger>{trigger}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Are you absolutely sure?</DialogTitle>
+          <DialogDescription>{children}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Cancel</Button>
+          </DialogClose>
+          <Button onClick={onContinue}>Continue</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function HeaderMenu() {
   const { difficulty, setDifficulty } = useGameStore();
+  const { isSignedIn, claimedName, signIn, signOut } = useAccount();
+  const saveScore = useSaveScore();
   // SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
   const levels = Object.keys(levelOptions) as LevelKey[];
   const filteredLevels = levels.filter((level) => level !== difficulty);
@@ -35,30 +68,25 @@ export function HeaderMenu() {
       <MenubarMenu>
         <MenubarTrigger
           className="hover:cursor-pointer"
-          onClick={() => resetGame()}
+          onClick={() => {
+            saveScore();
+            resetGame();
+          }}
         >
           Restart
         </MenubarTrigger>
       </MenubarMenu>
       <MenubarMenu>
-        <Dialog>
-          <DialogTrigger>Home</DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Are you absolutely sure?</DialogTitle>
-              <DialogDescription>
-                If you go back to the home page, your current game progress will
-                be lost. Are you sure you want to continue?
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose>
-                <Button variant="outline">Cancel</Button>
-              </DialogClose>
-              <Button onClick={() => endGame()}>Continue</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ConfirmLeave
+          trigger="Home"
+          onContinue={() => {
+            saveScore();
+            endGame();
+          }}
+        >
+          If you go back to the home page, your current game progress will be
+          lost. Are you sure you want to continue?
+        </ConfirmLeave>
       </MenubarMenu>
       <MenubarMenu>
         <MenubarTrigger className="hover:cursor-pointer">
@@ -74,7 +102,10 @@ export function HeaderMenu() {
                 <MenubarItem
                   key={level}
                   className="capitalize"
-                  onClick={() => setDifficulty(level)}
+                  onClick={() => {
+                    saveScore();
+                    setDifficulty(level);
+                  }}
                 >
                   {level}
                 </MenubarItem>
@@ -82,6 +113,32 @@ export function HeaderMenu() {
             </MenubarSubContent>
           </MenubarSub>
         </MenubarContent>
+      </MenubarMenu>
+      {claimedName && (
+        <span className="text-muted-foreground px-2 text-sm">
+          {claimedName}
+        </span>
+      )}
+      <MenubarMenu>
+        {isSignedIn ? (
+          <MenubarTrigger
+            className="hover:cursor-pointer"
+            onClick={() => {
+              // Zitadel sends the player back to the app root, which then shows the home page
+              saveScore();
+              endGame();
+              signOut();
+            }}
+          >
+            Sign out
+          </MenubarTrigger>
+        ) : (
+          // A guest's score isn't saved, so signing in ends the game for good
+          <ConfirmLeave trigger="Sign in" onContinue={signIn}>
+            Signing in takes you away from this game, so your game will end and
+            its score won't be saved. Are you sure you want to continue?
+          </ConfirmLeave>
+        )}
       </MenubarMenu>
     </Menubar>
   );

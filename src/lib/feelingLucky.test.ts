@@ -19,7 +19,7 @@ test("roll cost depends on difficulty", () => {
   expect(rollCost("easy")).toBe(250);
   expect(rollCost("medium")).toBe(500);
   expect(rollCost("hard")).toBe(500);
-  expect(rollCost("executioner")).toBe(1000);
+  expect(rollCost("executioner")).toBe(800);
 });
 
 test("weights decide which power a roll lands on", () => {

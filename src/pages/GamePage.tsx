@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import { FeelingLucky } from "@/components/feelingLucky";
 import { Keyboard, PowerBar, Stats, WordDisplay } from "@/components/gameBoard";
 import {
@@ -16,6 +18,7 @@ import { HeaderMenu } from "@/components/headerMenu";
 import { useGuess } from "@/hooks/useGuess";
 import { usePowers } from "@/hooks/usePowers";
 import { useAutoAdvance, useRoundTimer } from "@/hooks/useRoundTimers";
+import { useSaveScore } from "@/hooks/useSaveScore";
 import { wrongGuesses } from "@/lib/guess";
 import { newRound, wordPoints } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
@@ -37,6 +40,17 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const gameWon = status === "won";
   const gameLost = status === "lost";
   const roundOver = gameWon || gameLost;
+  // A poison can take the last life in a round the player then wins, so the
+  // game is over whenever a round ends with no lives left. useAutoAdvance
+  // stops at 0 lives, so the Game Over dialog's Main Menu is the way on.
+  const gameOver = roundOver && lives === 0;
+
+  const saveScore = useSaveScore();
+
+  // The game ends when the last life goes, whichever guess or power took it
+  useEffect(() => {
+    if (gameOver) saveScore();
+  }, [gameOver, saveScore]);
 
   const loading = useAutoAdvance(roundOver, lives, () => {
     setRound(newRound(category, difficulty));
@@ -110,14 +124,18 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         onGuess={guessedLetter}
       />
       <RoundLostDialog
-        open={gameLost}
+        open={gameLost || gameOver}
         word={word}
         dead={lives === 0}
         bombed={power.bombed}
         shielded={power.shieldKind !== "none"}
         loading={loading}
       />
-      <RoundWonDialog open={gameWon} earned={earned} loading={loading} />
+      <RoundWonDialog
+        open={gameWon && !gameOver}
+        earned={earned}
+        loading={loading}
+      />
       <RevealDialog
         open={power.revealing}
         word={word}

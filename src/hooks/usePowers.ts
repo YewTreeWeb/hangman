@@ -35,7 +35,7 @@ export function usePowers(difficulty: LevelKey) {
   const won = useWonPowers(difficulty);
 
   const risky = useRiskyPowers(
-    difficulty === "hard" || difficulty === "executioner",
+    difficulty === "medium" || difficulty === "hard",
   );
 
   const zappedLetters = (amount: number) =>
@@ -202,7 +202,7 @@ function useWonPowers(difficulty: LevelKey) {
  * Potions, Revival and Bernard's Watch. On hard levels each has a chance to fail, and a red
  * potion can poison the player instead of healing.
  */
-function useRiskyPowers(hardMode: boolean) {
+function useRiskyPowers(riskMode: boolean) {
   const { lives, setLives } = useUserStore();
 
   const [reviving, setReviving] = useState(false);
@@ -211,7 +211,7 @@ function useRiskyPowers(hardMode: boolean) {
   const [failedPower, setFailedPower] = useState(false);
   const [watchRounds, setWatchRounds] = useState(0);
 
-  const sideEffect = (chance: number) => hardMode && Math.random() < chance;
+  const sideEffect = (chance: number) => riskMode && Math.random() < chance;
   const canHeal = lives > 0 && lives < MAX_LIVES;
 
   const poison = () => {

@@ -2,6 +2,85 @@
 
 ### Features
 
+- **powers**: limit executioner to Bernard's Watch from Feeling Lucky ([`d00d604`](https://github.com/YewTreeWeb/hangman/commit/d00d6044e323a8e6c1a89df82a3b8b5d27314224)) by Mathew Teague
+
+  Executioner has no normal powers and its only special power is Bernard's
+  Watch, won by rolling Feeling Lucky (now 800 points). Risky powers can
+  fail on medium and hard instead of hard and executioner. The power bar
+  hides while it has nothing to show.
+
+- **home**: show the sign-in state with an account badge ([`cfe93ed`](https://github.com/YewTreeWeb/hangman/commit/cfe93ed1ac36bb79a526abfbb21d22490ad03454)) by Mathew Teague
+
+  Closes #42
+
+- **game**: save a signed-in player's score at game over, Home and change difficulty ([`e359545`](https://github.com/YewTreeWeb/hangman/commit/e359545f3517a1f4be9e9667c77e0e22459505bb)) by Mathew Teague
+- **api**: save a signed-in player's Best Score with POST /api/scores ([`1df09bb`](https://github.com/YewTreeWeb/hangman/commit/1df09bb1e1be2ad29608568275f9fd2d583fa6a9)) by Mathew Teague
+- **scores**: free the old Player Name when an account renames ([`93222d7`](https://github.com/YewTreeWeb/hangman/commit/93222d7ca0b1c00c9d66f55591cec893ba957a2e)) by Mathew Teague
+
+  Claiming a new name sets player:<sub> with GET, then removes the old
+  names entry only once the new name is held, so a failed claim keeps
+  it. Best Scores stay keyed by sub.
+
+  Closes #38
+
+- **home**: claim the Player Name when a signed-in player presses Play ([`f9c2e89`](https://github.com/YewTreeWeb/hangman/commit/f9c2e894efb4230195f452769c714104a58566de)) by Mathew Teague
+
+  Play claims a signed-in player's name before the game starts. A name
+  another account claimed first switches the field to taken and keeps the
+  player on the home page. Guests play without a claim. The game page
+  header shows the claimed name next to Sign out.
+
+  Closes #37
+
+- **api**: claim a Player Name with POST /api/players ([`6961d14`](https://github.com/YewTreeWeb/hangman/commit/6961d142dd6c8a52d198edab3f7a1eef69d6045d)) by Mathew Teague
+
+  Signed-in players claim a name with HSETNX names and player:<sub>. The
+  first claim wins, a name the account already owns succeeds, and a name
+  another account owns is a 409. Claims need a valid token and are
+  rate-limited per client.
+
+  Refs #37
+
+- **home**: welcome a signed-in player back to their own Player Name ([`3a3d6c6`](https://github.com/YewTreeWeb/hangman/commit/3a3d6c6055e07b16374a36456f0b481775aa02f7)) by Mathew Teague
+- **scores**: verify Zitadel access tokens so a name check can answer yours ([`dd9a279`](https://github.com/YewTreeWeb/hangman/commit/dd9a27928cc06550f1c557f26ed385687290c588)) by Mathew Teague
+- **home**: check the Player Name as a guest types it ([`87cf65b`](https://github.com/YewTreeWeb/hangman/commit/87cf65b9f391cb3226688a13c47a36877634b821)) by Mathew Teague
+
+  The field checks a valid name once typing stops (400 ms) or focus moves
+  on, showing a spinner, an animated tick or a cross. Guests with a free
+  name get a link that starts sign-in. Only a valid name reaches
+  useUserStore, which now persists it, and Play stays disabled until then.
+
+- **scores**: check whether a Player Name is free with GET /api/players/:name ([`ff25d62`](https://github.com/YewTreeWeb/hangman/commit/ff25d6267da3bb78137fe51332f9f4d9d4fa1b5f)) by Mathew Teague
+
+  The score store gains nameOwner(name), which looks the lowercase name up
+  in the names hash. The route rejects names that break the naming rule and
+  is rate-limited per client IP with the Call store's hit() counter.
+
+- **auth**: sign in and out of a Player Account from the game header ([`11ce220`](https://github.com/YewTreeWeb/hangman/commit/11ce2206065b18a2b273f44804d839f389d44908)) by Mathew Teague
+
+  Wrap the app in an OIDC provider (oidc-client-ts, react-oidc-context)
+  that signs in through Zitadel with PKCE, using the app root as the
+  redirect and post-logout URI. Guests see Sign in in the game header;
+  signed-in players see Sign out, which ends the Zitadel session and
+  returns to the home page. Declare the public Zitadel issuer and client
+  ID in the env schema.
+
+  Closes #32
+
+- **leaderboard**: open the Leaderboard from the home page ([`0b2a0b7`](https://github.com/YewTreeWeb/hangman/commit/0b2a0b76ebb175b0c0f160a49f735876467e365e)) by Mathew Teague
+
+  A Leaderboard button opens a modal that fetches the top 10 when it
+  opens and shows rank, Player Name and Best Score, with empty and error
+  states.
+
+- **scores**: serve the Leaderboard from GET /api/scores ([`6b2d1fb`](https://github.com/YewTreeWeb/hangman/commit/6b2d1fb8410e98cb8d9688d5c88c69634636b8c0)) by Mathew Teague
+
+  Share one Redis client between the Call store and the new score store
+  through apiRoutes. The score store reads the top n with one ZRANGE REV
+  WITHSCORES and one MGET of player: names, or keeps them in memory when
+  REDIS_URL is unset. Wired into the local server, the Vercel Function
+  and the vercel.json rewrite.
+
 - deploy to Vercel with the Bun runtime ([`edbc27d`](https://github.com/YewTreeWeb/hangman/commit/edbc27d12bad8311ac27173dce1fd0054679b403)) by Mathew Teague
 
   Vercel's Bun preset can't serve HTML imports, so the build now writes the
@@ -298,6 +377,22 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- **scores**: don't record a game that scored 0 ([`f8e6c99`](https://github.com/YewTreeWeb/hangman/commit/f8e6c993985dd8f614262facec80b4b1858e85bc)) by Mathew Teague
+
+  A game that ends on 0 is never written to the Leaderboard, so a 0 can't
+  appear there. Both stores (Redis and in-memory) skip the write and
+  return true, so the API answers 204 in dev and production alike rather
+  than a misleading 409 no-name. Adds a store test for each.
+
+- **auth**: renew expired tokens with refresh tokens, else play as a guest ([`8d50dca`](https://github.com/YewTreeWeb/hangman/commit/8d50dca15c2e221e82fe315d7ee3a07a91cba71b)) by Mathew Teague
+- **home**: start a signed-in game only once its Player Name is claimed ([`eb63a07`](https://github.com/YewTreeWeb/hangman/commit/eb63a0708f0a794fd4dc7341dc6e0bf3cc1aec26)) by Mathew Teague
+- **api**: refuse to save a score for an account without a Player Name ([`625e4e9`](https://github.com/YewTreeWeb/hangman/commit/625e4e994bf10668e6b833c8ab7c3c8ee138b0b7)) by Mathew Teague
+- **api**: leave unnamed accounts off the dev Leaderboard ([`e267272`](https://github.com/YewTreeWeb/hangman/commit/e26727250603e566f4231a91d41ccda0656cd4de)) by Mathew Teague
+- **api**: accept only a JSON number as a saved score ([`56d5e3f`](https://github.com/YewTreeWeb/hangman/commit/56d5e3f9442331882551afc4803249904aedf2e7)) by Mathew Teague
+- **game**: end the game when a poison takes the last life in a won round ([`2b96e0c`](https://github.com/YewTreeWeb/hangman/commit/2b96e0c8ec443be648f2447388111ca06180fdca)) by Mathew Teague
+- **header**: save the score on Restart and Sign out, confirm Sign in mid-game ([`b2179ff`](https://github.com/YewTreeWeb/hangman/commit/b2179ffce3b6ce791c193f2a99d6f21a4d3894c2)) by Mathew Teague
+- **game**: keep the Player Name when the game resets ([`dc3613a`](https://github.com/YewTreeWeb/hangman/commit/dc3613a9f0648cc2d2b2b021beeb174787e30cad)) by Mathew Teague
+- **api**: pin player tokens to the game's client ID and RS256 ([`2fbf4c8`](https://github.com/YewTreeWeb/hangman/commit/2fbf4c8752e79a961dd1cfa0611ceb64a334edc5)) by Mathew Teague
 - **vercel**: serve the game statically and boot the API from frozen env ([`930565a`](https://github.com/YewTreeWeb/hangman/commit/930565a9c5e2b1b50500d9789bedac3a71c0a648)) by Mathew Teague
 
   Production returned 500 for every request. varlock/auto-load needs the
@@ -502,6 +597,12 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- **api**: rename Call and Score stores to storage ([`0bd055d`](https://github.com/YewTreeWeb/hangman/commit/0bd055d8a908e9efa342543dc80393d720b0cd87)) by Mathew Teague
+
+  Store is kept for Zustand state in src/store. The server-side Redis and
+  in-memory backends are now CallStorage and ScoreStorage.
+
+- **header**: sign in and out through the shared useAccount hook ([`4e876a5`](https://github.com/YewTreeWeb/hangman/commit/4e876a5c85a9c83dd611207968079c5459575d68)) by Mathew Teague
 - **smoke**: inline expectOk into its one caller, post ([`f6a09cd`](https://github.com/YewTreeWeb/hangman/commit/f6a09cd457962a281f307bfdda74d2958513ec9b)) by Mathew Teague
 - **redis**: name the active: key format once, beside callKey ([`9179ec1`](https://github.com/YewTreeWeb/hangman/commit/9179ec181697693bea809a930eed963a8de46ea1)) by Mathew Teague
 - **ollama**: share fetch, headers, timeout and status check like kevClient ([`d3f118f`](https://github.com/YewTreeWeb/hangman/commit/d3f118f2de7d4946497a447aa0c269943da56c5e)) by Mathew Teague
@@ -633,6 +734,14 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 - store words in lowercase ([`8d5b79c`](https://github.com/YewTreeWeb/hangman/commit/8d5b79c300a5838e358e1c2b2a3118c458ff7ca0)) by Mathew Teague
 
 ### Documentation
+
+- **glossary**: a Best Score is also recorded on Restart and Sign out ([`288ced9`](https://github.com/YewTreeWeb/hangman/commit/288ced90dc743fb4f77e3a670c84414843ea3511)) by Mathew Teague
+- define Player Account, Player Name, Best Score and Leaderboard; add ADR 0003 ([`d38a489`](https://github.com/YewTreeWeb/hangman/commit/d38a489c9257f87789a93d1c3ec3917ebd703403)) by Mathew Teague
+
+  GLOSSARY.md gains a Scores section with the agreed terms. ADR 0003
+  records Zitadel OIDC (PKCE, JWT access tokens verified with jose) for
+  Player Accounts and the account-keyed Redis layout for the Leaderboard.
+  Spec: #31.
 
 - **understand**: update knowledge graph for the No Answer flash fix ([`95dde57`](https://github.com/YewTreeWeb/hangman/commit/95dde57aa8ff0f7844faf8538b4d73fc1607a94e)) by Mathew Teague
 - **understand**: refresh knowledge graph metadata ([`e2fa9ce`](https://github.com/YewTreeWeb/hangman/commit/e2fa9cebee26da71ee4ae8c7ab1360f0b9861de7)) by Mathew Teague

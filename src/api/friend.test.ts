@@ -8,7 +8,7 @@ import {
   type FriendDeps,
   friendHandler,
   type Judgement,
-  memoryCallStore,
+  memoryCallStorage,
   thresholdFrom,
   trustProxyFrom,
   type TtsClient,
@@ -97,7 +97,7 @@ const setup = (
   const routes = friendHandler({
     chat,
     tts,
-    store: memoryCallStore(() => time),
+    storage: memoryCallStorage(() => time),
     now: () => time,
     random: () => rolls[next++ % rolls.length] ?? 0,
     words,
@@ -419,14 +419,14 @@ test("activity on a hung-up, idle or forged Call is refused", async () => {
 });
 
 test("activity while a message is answered doesn't wipe that exchange", async () => {
-  const store = memoryCallStore();
-  const read = store.get;
+  const storage = memoryCallStorage();
+  const read = storage.get;
   const held = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   let holding = false;
 
   // Once armed, the next read is answered but held back until released
-  store.get = async (callId) => {
+  storage.get = async (callId) => {
     const call = await read(callId);
 
     if (!holding) return call;
@@ -438,7 +438,7 @@ test("activity while a message is answered doesn't wipe that exchange", async ()
     return call;
   };
 
-  const { chat, post, startCall } = setup(0, fakeTts, { store });
+  const { chat, post, startCall } = setup(0, fakeTts, { storage });
   const { body } = await startCall();
 
   holding = true;
@@ -731,7 +731,7 @@ test("without Kev's key, Phone a Friend is No Answer", async () => {
   expect(body).toEqual({ error: "no-answer" });
 });
 
-test("Phone a Friend is available when Kev, the chat model and the Call store all answer", async () => {
+test("Phone a Friend is available when Kev, the chat model and the Call storage all answer", async () => {
   const { available } = setup(0, brokenTts);
 
   // The voice isn't checked: a Call without it carries on as text only
@@ -746,7 +746,10 @@ test.each<[string, Partial<FriendDeps>]>([
   ["Kev has no key", { kev: kevWithoutKey }],
   ["Kev is down", { kev: { ping: down, judge: down } }],
   ["the chat model is down", { chat: { ping: down, chat: down } }],
-  ["the Call store is down", { store: { ...memoryCallStore(), ping: down } }],
+  [
+    "the Call storage is down",
+    { storage: { ...memoryCallStorage(), ping: down } },
+  ],
 ])("Phone a Friend is unavailable when %s", async (_, deps) => {
   const { available } = setup(0, fakeTts, deps);
 
@@ -1173,31 +1176,31 @@ test("a No Answer doesn't use up one of the IP's Calls", async () => {
 });
 
 test("a Call that can't be saved doesn't use up one of the IP's Calls", async () => {
-  const store = memoryCallStore();
-  const save = store.set;
+  const storage = memoryCallStorage();
+  const save = storage.set;
 
-  store.set = async () => {
+  storage.set = async () => {
     throw new Error("Redis is down");
   };
 
-  const { post } = setup(0, fakeTts, { store });
+  const { post } = setup(0, fakeTts, { storage });
 
   for (let i = 0; i < 5; i++)
     expect((await startFrom(post, "203.0.113.1")).status).toBe(503);
 
-  store.set = save;
+  storage.set = save;
 
   for (let i = 0; i < 5; i++)
     expect((await startFrom(post, "203.0.113.1")).status).toBe(200);
 });
 
-test("when the Call store is down, every operation answers with the error the Call dialog expects", async () => {
-  const store = memoryCallStore();
-  const { post, startCall } = setup(0, fakeTts, { store });
+test("when the Call storage is down, every operation answers with the error the Call dialog expects", async () => {
+  const storage = memoryCallStorage();
+  const { post, startCall } = setup(0, fakeTts, { storage });
   const { body } = await startCall();
 
-  store.get = down;
-  store.hit = down;
+  storage.get = down;
+  storage.hit = down;
 
   const replies = await Promise.all([
     post("start", { word: "cat", category: "Animals", difficulty: "easy" }),

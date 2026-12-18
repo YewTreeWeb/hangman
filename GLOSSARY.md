@@ -6,7 +6,7 @@
 A one-off aid the player can use during a game to help guess the word.
 
 **Phone a Friend**
-A Power available on easy and medium difficulty. The player starts a Call with a Friend and asks about the current word. The game hides it while a Call can't work (Kev's key is missing, or Kev, the chat model or the Call store is down).
+A Power available on easy and medium difficulty. The player starts a Call with a Friend and asks about the current word. The game hides it while a Call can't work (Kev's key is missing, or Kev, the chat model or the Call storage is down).
 
 **Friend**
 The character the player talks to during a Call. Each Call gets a Friend with a randomly chosen voice, and the Friend goes by that voice's name. A Friend may know the word or may be wrong about it. Either way it stays consistent for the whole Call.
@@ -29,6 +29,23 @@ A Call that could not connect, although Phone a Friend was offered (a service fa
 
 **Connection lost**
 A message the Friend never replied to, because the reply failed or took too long. The Call stays open, the message does not count towards the Message Limit, and the player can send it again.
+
+## Scores
+
+**Player Name**
+The name a player enters on the home page. Letter case doesn't matter: "Mat" and "mat" are the same player. A Player Name exists once a Player Account claims it, which happens when a signed-in player presses Play. Guests can type any free name, but it is not claimed and nothing is saved.
+_Avoid_: username
+
+**Player Account**
+A player's sign-in. Playing doesn't need one, but only a Player Account keeps a Best Score and appears on the Leaderboard. Each Player Account has one Player Name and can change it, which frees the old name for someone else.
+_Avoid_: user, login
+
+**Best Score**
+A Player Account's highest score from any single game. It is shown with the account's Player Name. It is recorded whenever a game ends: when the player runs out of lives, goes back to the home page, changes difficulty, restarts or signs out. A lower score never replaces it.
+
+**Leaderboard**
+The ten highest Best Scores across all players, shared by everyone.
+_Avoid_: high scores (for the shared list)
 
 ## Development
 

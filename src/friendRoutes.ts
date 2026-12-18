@@ -1,23 +1,23 @@
-// The Friend API routes, built from the environment. Shared by the local
-// server (index.ts) and the Vercel Function (api/server.ts).
-import { RedisClient } from "bun";
+// The Friend API routes, built from the environment and apiRoutes' Redis client
+import type { RedisClient } from "bun";
 
 import { fishTts } from "./api/fishTts";
-import { friendHandler, memoryCallStore, thresholdFrom } from "./api/friend";
+import { friendHandler, memoryCallStorage, thresholdFrom } from "./api/friend";
 import { kevClient, kevWithoutKey } from "./api/kevClient";
 import { ollamaChat } from "./api/ollamaChat";
-import { redisCallStore } from "./api/redisCallStore";
+import { redisCallStorage } from "./api/redisCallStorage";
 import words from "./data/words.json";
 
+// redis: unset keeps Calls in memory for dev
 // clientIpHeader: the header the proxy in front sets to the client's IP
-export function friendRoutes(clientIpHeader?: string) {
-  // Upstash in production (a rediss:// URL); unset keeps Calls in memory for dev
-  const redisUrl = Bun.env.REDIS_URL;
-
+export function friendRoutes(
+  redis: RedisClient | undefined,
+  clientIpHeader?: string,
+) {
   // Every server instance must share the secret once Calls live in Redis.
   // Without Redis a per-process secret is fine: memory Calls die on restart too.
   const callTokenSecret =
-    Bun.env.CALL_TOKEN_SECRET ?? (redisUrl ? undefined : crypto.randomUUID());
+    Bun.env.CALL_TOKEN_SECRET ?? (redis ? undefined : crypto.randomUUID());
 
   if (!callTokenSecret)
     throw new Error("CALL_TOKEN_SECRET must be set when REDIS_URL is");
@@ -45,9 +45,7 @@ export function friendRoutes(clientIpHeader?: string) {
       rude: thresholdFrom(Bun.env.KEV_RUDE_THRESHOLD),
       jailbreak: thresholdFrom(Bun.env.KEV_JAILBREAK_THRESHOLD),
     },
-    store: redisUrl
-      ? redisCallStore(new RedisClient(redisUrl))
-      : memoryCallStore(),
+    storage: redis ? redisCallStorage(redis) : memoryCallStorage(),
     now: Date.now,
     random: Math.random,
     words: Object.fromEntries(
