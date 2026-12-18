@@ -2,6 +2,13 @@
 
 ### Features
 
+- **powers**: limit executioner to Bernard's Watch from Feeling Lucky ([`d00d604`](https://github.com/YewTreeWeb/hangman/commit/d00d6044e323a8e6c1a89df82a3b8b5d27314224)) by Mathew Teague
+
+  Executioner has no normal powers and its only special power is Bernard's
+  Watch, won by rolling Feeling Lucky (now 800 points). Risky powers can
+  fail on medium and hard instead of hard and executioner. The power bar
+  hides while it has nothing to show.
+
 - **home**: show the sign-in state with an account badge ([`cfe93ed`](https://github.com/YewTreeWeb/hangman/commit/cfe93ed1ac36bb79a526abfbb21d22490ad03454)) by Mathew Teague
 
   Closes #42
@@ -370,6 +377,60 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Bug Fixes
 
+- accessible, phone-friendly sign-in, Leaderboard and game page ([`c68e0af`](https://github.com/YewTreeWeb/hangman/commit/c68e0af3b19c5550c8859cfc89d25e5166d150ed)) by Mathew Teague
+
+  Home and name field:
+  - A claim that fails for any reason but the name being taken starts the
+    game unsaved, with a notice, instead of locking the player out.
+  - Play is a form submit with a busy state, so Enter works and a double
+    tap sends one claim. Claim and name-check fetches time out.
+  - The name check result is announced (aria-live), "invalid" waits for
+    typing to stop, a failed check says so, and the input has identifier
+    hints. A taken name moves focus back to the field.
+  - Play passes contrast (white on lime-700). The chosen level and
+    category are aria-pressed with a check icon. Phone padding is
+    mobile-first. Copy uses the Glossary's Best Score and Leaderboard.
+
+  Leaderboard: a live region with aria-busy, a table with headers, Try
+  again that keeps focus in the dialog, a useful empty state, and requests
+  aborted on close.
+
+  Header: Difficulty is the only menu bar menu; Restart, Home and Sign in
+  or out are plain buttons in a wrapping nav. Sign out asks first, waits
+  for the score save before redirecting, and says when the game is
+  unsaved. Dialogs name their action ("Leave this game?", "Go home").
+
+  Game page: no sideways scroll on phones (w-dvh was the viewport height),
+  the columns stack below md, the score is saved once per game
+  (useSaveOnGameOver), and an unsaved game says so.
+
+  Also: the tick animation is wrapped in prefers-reduced-motion; the
+  Zitadel settings are read through a tested zitadelSettings helper with
+  each value passed explicitly, since Bun only inlines process.env.NAME
+  reads; powersCanFail replaces the repeated medium-or-hard check, and
+  getWatchPower is now watchPower.
+
+- **scores**: make name claims atomic and rate-limit per account ([`e1f88e8`](https://github.com/YewTreeWeb/hangman/commit/e1f88e8d11eda756742b63bb6d97cd8538f003d2)) by Mathew Teague
+
+  - claimName runs as one EVAL Lua script: reserve the name or accept it
+    when this account already owns it, set player:<sub> with GET, and free
+    the old name only if it still maps to this account. Two tabs renaming
+    and re-claiming at once could leave neither name reserved, and a
+    failure between HSETNX and SET left a name with no owner.
+  - Claim and save limits are keyed on the account once its token checks
+    out, so a school or office network no longer shares one limit and
+    drops saves. The public name check keeps its per-IP limit.
+  - Forged or missing tokens are limited per IP before the token is
+    checked (20 a minute). A valid token takes its hit back with release,
+    so it never counts towards that limit.
+  - scoresHandler's helpers close over their deps, one limit object per
+    route; the dead `?? name` fallback in memoryScoreStorage is gone, and
+    looped test cases are test.each tables.
+  - src/api/redis.integration.test.ts runs the real Redis storage against
+    a real Redis. CI starts a throwaway redis:7.4-alpine service and sets
+    REDIS_TEST_URL, so the Lua scripts are checked on every push instead of
+    by hand. Without REDIS_TEST_URL the suite is skipped.
+
 - **scores**: don't record a game that scored 0 ([`f8e6c99`](https://github.com/YewTreeWeb/hangman/commit/f8e6c993985dd8f614262facec80b4b1858e85bc)) by Mathew Teague
 
   A game that ends on 0 is never written to the Leaderboard, so a 0 can't
@@ -590,6 +651,118 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- remove the remaining comments and document every component ([`39fa724`](https://github.com/YewTreeWeb/hangman/commit/39fa72438482bedc584ff4150cb55875a0821108)) by Mathew Teague
+
+  The no-comments rule now holds across src/, api/ and scripts/: about 100
+  leftover comments in files the first pass didn't cover are gone, the
+  meaningful ones turned into JSDoc. Every exported component has a JSDoc
+  block, and JSDoc that only restated a signature now says what it can't
+  (trustProxyFrom, thresholdFrom, clientIp, useAutoClose).
+
+  Constraints those comments carried:
+  - Fish must cost nothing (ADR 0001) and an omitted model header falls
+    back to the paid s3-pro, so s3-pro-free is always sent.
+  - Timeouts: the voice gets the shortest (8 s) so a slow voice falls back
+    to text; Kev counts as down after 10 s; chat gets the longest (20 s)
+    because Ollama may first load the model. The browser waits 45 s, longer
+    than the server's slowest path, so the server answers first.
+  - Kev refuses keyless requests, so without KEV_API_KEY nothing is sent
+    and every Call gets No Answer.
+  - The browser may block autoplay, so a rejected play() is ignored.
+  - A Call that connects or fails within 400 ms never shows Ringing.
+  - lib.dom lacks the SpeechRecognition recogniser, so its type is
+    declared by hand; only the listed Web Speech errors are actionable.
+  - On Vercel, varlock/auto-load boots from the frozen env file, imported
+    first by useFrozenEnv.ts. instrument.ts is preloaded so Sentry starts
+    first; monitoring.ts is imported first by frontend.tsx.
+  - LogRocket records only real players and sanitises Friend API traffic,
+    which carries what the player and Friend say.
+
+- remove source comments, type-safe casts and add JSDoc ([`c97bfd6`](https://github.com/YewTreeWeb/hangman/commit/c97bfd6ada1a66a2941ecea4a245f2faae086706)) by Mathew Teague
+
+  Comments: context/conventions.md keeps only JSDoc on exported functions
+  and tool directives, so 286 comments (393 lines) go across the branch's
+  files, including ponytail and SAFETY notes and module headers.
+  Constraints we cannot change that those comments carried:
+
+  - Vercel serves public/ itself and rewrites /api/friend/*, /api/scores
+    and /api/players/* to api/server.ts; it overwrites
+    x-vercel-forwarded-for with the real client IP.
+  - varlock/auto-load must be the first import; api/server.ts loads the
+    frozen env before it.
+  - Behind Cloudflare the client IP is cf-connecting-ip. A plain
+    X-Forwarded-For left-most entry is client-controlled.
+  - The hourly Call limit per IP keeps Fish Audio within fair use; the
+    voice IDs are Fish Audio's official English voices.
+  - Bun.CryptoHasher's second argument makes it an HMAC.
+  - Zitadel puts the project ID alongside the client ID in aud, sends the
+    player back to the app root after sign-in and sign-out (ADR 0003), and
+    offline_access is what gets a refresh token for signinSilent.
+  - Bun's RedisClient speaks RESP3: ZRANGE WITHSCORES answers
+    [member, score] pairs. MGET with no keys is an error. HSETNX makes the
+    first claim win. SET XX writes only an existing key and KEEPTTL keeps
+    its expiry. A bare DECR on an expired counter creates -1 with no TTL.
+  - data-private keeps Call transcripts out of LogRocket recordings.
+  - The smoke test's raw fetch bypasses kevClient on purpose, since the
+    client always sends the key.
+
+  Casts: the conventions ban `as`, and the anti-slop lint wanted a SAFETY
+  comment on each, so every assertion goes instead:
+
+  - levels is now the one as const list in game-types, and LevelKey
+    derives from it, replacing Object.keys(levelOptions) as LevelKey[].
+  - lockable takes a NamedPower whose name is an unlockCost key, so the
+    cost lookup needs no cast.
+  - ordinal uses a Record over every Intl.LDMLPluralRule.
+  - readFields narrows with a hasEveryField type guard.
+  - JSON replies, the Redis Call record, the score body, words.json and
+    Bun's hot data take a type annotation, as useCall already did.
+  - Tests share a typed fakeAuth and testUser in src/test-utils.ts, built
+    on a real oidc-client-ts User and UserManager.
+
+  rollCost's chained ternary is now a ROLL_COSTS lookup.
+
+  JSDoc: every exported function in src/**/*.ts has a block, and oxlint
+  now enforces it: the native jsdoc plugin checks @param, @returns and
+  @throws, and eslint-plugin-jsdoc (as jsdoc-js) adds require-jsdoc and
+  no-types, which oxlint has no native rule for.
+
+  context/review-workflow.md now runs antislop, antislop-code,
+  antislop-human, antislop-ui, antislop-layoutmobile and
+  antislop-copywriting with the other reviews.
+
+- simplify game, powers and API code without changing behaviour ([`ac121fa`](https://github.com/YewTreeWeb/hangman/commit/ac121faf4280854396333d0aa0bad4ed0a27831e)) by Mathew Teague
+
+  - settleLoss: one early return for no lives or a super shield replaces
+    three overlapping conditions, then a plain bomb, shield or lose-a-life
+    branch.
+  - wordPoints: drop Math.round, since the product is always a whole number.
+  - levels: HomePage and headerMenu each cast Object.keys(levelOptions);
+    utils now exports the list once.
+  - gallowsBuilt: the hard or executioner check lived in both guess.ts and
+    HangmanDrawing; one named predicate now serves both.
+  - HangmanDrawing: one expression replaces a split conditional and an empty
+    fragment, keeping the parts in the same order.
+  - Powers: name the repeated locked && !unlock check stillLocked, and drop
+    a cn() that wrapped a single fixed string.
+  - DifficultyLevel: use cn() for its classes like the rest of the codebase.
+  - categoryWords: an early return for Random replaces a nested ternary.
+  - BombResult: a bombResultText helper replaces a nested ternary, following
+    lostText in the same file.
+  - Stores: drop setter parameter types that create<GameState> already gives.
+  - Remove the unused /api/hello routes left from the Bun template, and fix
+    the usePowers comment that still said risky powers fail on hard only.
+
+  Kept as they are: the HomePage category order, which differs from the
+  alphabetical words.json keys; the three scores rate-limit windows, kept
+  apart so each can be tuned; and the drawing parts inside HangmanDrawing,
+  where moving them out is a large diff for little gain.
+
+- **api**: rename Call and Score stores to storage ([`0bd055d`](https://github.com/YewTreeWeb/hangman/commit/0bd055d8a908e9efa342543dc80393d720b0cd87)) by Mathew Teague
+
+  Store is kept for Zustand state in src/store. The server-side Redis and
+  in-memory backends are now CallStorage and ScoreStorage.
+
 - **header**: sign in and out through the shared useAccount hook ([`4e876a5`](https://github.com/YewTreeWeb/hangman/commit/4e876a5c85a9c83dd611207968079c5459575d68)) by Mathew Teague
 - **smoke**: inline expectOk into its one caller, post ([`f6a09cd`](https://github.com/YewTreeWeb/hangman/commit/f6a09cd457962a281f307bfdda74d2958513ec9b)) by Mathew Teague
 - **redis**: name the active: key format once, beside callKey ([`9179ec1`](https://github.com/YewTreeWeb/hangman/commit/9179ec181697693bea809a930eed963a8de46ea1)) by Mathew Teague
@@ -722,6 +895,23 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 - store words in lowercase ([`8d5b79c`](https://github.com/YewTreeWeb/hangman/commit/8d5b79c300a5838e358e1c2b2a3118c458ff7ca0)) by Mathew Teague
 
 ### Documentation
+
+- rewrite the context docs for this repo and add the review report ([`e8c9091`](https://github.com/YewTreeWeb/hangman/commit/e8c90919cd2010c59b0763d16e4486f09070e795)) by Mathew Teague
+
+  - context/conventions.md and context/review-workflow.md were copied from
+    another project (Vue, discount codes, npm, task.md, NOTES.md). They now
+    use this repo's paths, React, the bun commands and real examples, with
+    the same rules.
+  - The review workflow runs the antislop skills alongside the others.
+  - JSDoc is enforced on src/**/*.tsx as well as *.ts, with tests,
+    src/test-utils.ts and the vendored src/components/ui exempt.
+  - GLOSSARY states the Player Name rule. ADR 0003 describes the atomic
+    claim and the rate limits, and records two accepted decisions: scores
+    have no upper limit, and a failed claim plays the game unsaved.
+  - context/reviews/01-high-scores.md records every review finding, its
+    fix or the reason it was rejected, and what is still open.
+
+  Refs #43
 
 - **glossary**: a Best Score is also recorded on Restart and Sign out ([`288ced9`](https://github.com/YewTreeWeb/hangman/commit/288ced90dc743fb4f77e3a670c84414843ea3511)) by Mathew Teague
 - define Player Account, Player Name, Best Score and Leaderboard; add ADR 0003 ([`d38a489`](https://github.com/YewTreeWeb/hangman/commit/d38a489c9257f87789a93d1c3ec3917ebd703403)) by Mathew Teague
