@@ -6,16 +6,24 @@ import { createRoot, type Root } from "react-dom/client";
 import { AuthProvider } from "react-oidc-context";
 
 import { App } from "./App";
+import { zitadelSettings } from "./lib/zitadelSettings";
 
-const elem = document.getElementById("root")!;
+const zitadel = zitadelSettings({
+  BUN_PUBLIC_ZITADEL_ISSUER: process.env.BUN_PUBLIC_ZITADEL_ISSUER,
+  BUN_PUBLIC_ZITADEL_CLIENT_ID: process.env.BUN_PUBLIC_ZITADEL_CLIENT_ID,
+});
+
+const elem = document.getElementById("root");
+
+if (!elem) throw new Error("The page has no #root element to render into.");
 
 const appRoot = `${window.location.origin}/`;
 
 const app = (
   <StrictMode>
     <AuthProvider
-      authority={process.env.BUN_PUBLIC_ZITADEL_ISSUER!}
-      client_id={process.env.BUN_PUBLIC_ZITADEL_CLIENT_ID!}
+      authority={zitadel.issuer}
+      client_id={zitadel.clientId}
       redirect_uri={appRoot}
       post_logout_redirect_uri={appRoot}
       scope="openid offline_access"

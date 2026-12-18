@@ -62,6 +62,16 @@ test("executioner's only special power is Bernard's Watch, with no chance of fai
   expect(powers[0]?.description).not.toContain("chance");
 });
 
+test("special powers state their chance of failing on medium and hard only", () => {
+  const revivalOn = (difficulty: "easy" | "medium" | "hard") =>
+    byName(getSpecialPowers(actions, difficulty, fresh), "Revival")
+      ?.description;
+
+  expect(revivalOn("easy")).not.toContain("chance");
+  expect(revivalOn("medium")).toContain("chance");
+  expect(revivalOn("hard")).toContain("chance");
+});
+
 test("a Magic Star unlock frees Reveal and Zap on easy", () => {
   const powers = getPowers(actions, "easy", { ...fresh, unlockPowers: true });
 

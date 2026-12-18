@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-
 import { FeelingLucky } from "@/components/feelingLucky";
 import { Keyboard, PowerBar, Stats, WordDisplay } from "@/components/gameBoard";
 import {
@@ -18,15 +16,27 @@ import { HeaderMenu } from "@/components/headerMenu";
 import { useGuess } from "@/hooks/useGuess";
 import { usePowers } from "@/hooks/usePowers";
 import { useAutoAdvance, useRoundTimer } from "@/hooks/useRoundTimers";
-import { useSaveScore } from "@/hooks/useSaveScore";
+import { useSaveOnGameOver } from "@/hooks/useSaveScore";
 import { wrongGuesses } from "@/lib/guess";
 import { newRound, wordPoints } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
+/**
+ * One game at a chosen level: the drawing, word, powers and keyboard, the
+ * round's dialogs, and the next round loading after each one ends. A
+ * signed-in player's score is saved once when the game is over.
+ *
+ * @param props - The page's props.
+ * @param props.difficulty - The level, which sets the timer, powers and word length.
+ * @returns The game page.
+ */
 export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const { category, round, setRound } = useGameStore();
-  const { score, lives, streak, activePowers, earned } = useUserStore();
+
+  const { score, lives, streak, activePowers, earned, unsaved } =
+    useUserStore();
+
   const { word, hint, guessedLetters, status } = round;
 
   const power = usePowers(difficulty);
@@ -42,11 +52,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const roundOver = gameWon || gameLost;
   const gameOver = roundOver && lives === 0;
 
-  const saveScore = useSaveScore();
-
-  useEffect(() => {
-    if (gameOver) saveScore();
-  }, [gameOver, saveScore]);
+  useSaveOnGameOver(gameOver);
 
   const loading = useAutoAdvance(roundOver, lives, () => {
     setRound(newRound(category, difficulty));
@@ -62,7 +68,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   );
 
   return (
-    <div className="relative z-10 mx-auto flex w-dvh flex-col gap-4 p-4 text-center">
+    <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 text-center">
       <div className="flex flex-col items-center justify-center gap-8">
         <HeaderMenu />
         <Stats
@@ -74,15 +80,20 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
           poisoned={power.poisoned}
           timeLeft={round.timeLeft}
         />
+        {unsaved && (
+          <p role="status" className="text-muted-foreground text-sm">
+            This game&apos;s score won&apos;t be saved.
+          </p>
+        )}
       </div>
-      <section className="my-3 grid grid-cols-2 items-center justify-center gap-14">
-        <div>
+      <section className="my-3 grid grid-cols-1 items-center justify-center gap-6 md:grid-cols-2 md:gap-14">
+        <div className="flex justify-center">
           <HangmanDrawing
             wrongGuesses={wrongGuesses(word, guessedLetters)}
             difficulty={difficulty}
           />
         </div>
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-col items-center gap-2 md:items-start">
           <div className="flex items-center justify-start">
             <h6 className="text-left text-sm font-bold">{category}</h6>
             {power.showClue && !roundOver && (

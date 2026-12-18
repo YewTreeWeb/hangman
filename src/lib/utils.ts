@@ -2,6 +2,7 @@ import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 import words from "@/data/words.json";
+import type { RoundStatus } from "@/lib/guess";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey, Shields } from "@/types/game-types";
 
@@ -103,9 +104,9 @@ const getWord = (cat: string, lvl: LevelKey) => {
 /**
  * Scores a word: 10 points per unique letter, times the level's word score.
  *
- * @param word - The word.
- * @param level - The level being played.
- * @returns The word's points.
+ * @param word - The word; repeated letters score once.
+ * @param level - The level, whose word score multiplies the points.
+ * @returns Points before any streak multiplier.
  */
 export const wordPoints = (word: string, level: LevelKey) =>
   new Set(word).size * 10 * wordScores[level];
@@ -122,7 +123,9 @@ export const roundPoints = (word: string, level: LevelKey, streak: number) =>
   wordPoints(word, level) * Math.max(streak, 1);
 
 /**
- * Ends the game and goes back to the home page.
+ * Ends the game and goes back to the home page. Clears the chosen level and
+ * the power unlock as well as the game state resetGame clears, so the next
+ * game starts from level selection.
  */
 export const endGame = () => {
   setDifficulty(null);
@@ -196,9 +199,13 @@ export const revealWord = (points = 0, streak = 0) => {
  * @param lvl - The level, which sets the word length and timer.
  * @returns The round's word, hint, empty guesses and starting time.
  */
-export const newRound = (cat: string, lvl: LevelKey) => ({
-  ...getWord(cat, lvl),
-  guessedLetters: [],
-  status: "in-progress" as const,
-  timeLeft: levelOptions[lvl].timer || null,
-});
+export const newRound = (cat: string, lvl: LevelKey) => {
+  const status: RoundStatus = "in-progress";
+
+  return {
+    ...getWord(cat, lvl),
+    guessedLetters: [],
+    status,
+    timeLeft: levelOptions[lvl].timer || null,
+  };
+};

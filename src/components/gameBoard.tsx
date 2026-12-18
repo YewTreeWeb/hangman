@@ -32,6 +32,21 @@ type StatsProps = {
   timeLeft?: number | null;
 };
 
+/**
+ * The score, streak, timer and lives row. The hearts and streak take the
+ * colour of an active shield, and the first heart glows for an extra life or
+ * turns green when poisoned.
+ *
+ * @param props - The player's current standing.
+ * @param props.score - Points this game.
+ * @param props.streak - Rounds won in a row.
+ * @param props.lives - Lives left, one heart each.
+ * @param props.shield - The shield up, which colours the hearts.
+ * @param props.extraLife - Whether the first heart is an extra life.
+ * @param props.poisoned - Whether a failed potion has poisoned the first heart.
+ * @param props.timeLeft - Seconds left, or null on a level without a timer.
+ * @returns The stats row.
+ */
 export function Stats({
   score,
   streak,
@@ -103,13 +118,23 @@ type WordDisplayProps = {
   status: RoundStatus;
 };
 
+/**
+ * The word as one slot per letter, showing guessed letters, and every letter
+ * once the round ends, with the missed ones in red when it is lost.
+ *
+ * @param props - The round's word and guesses.
+ * @param props.word - The word to guess.
+ * @param props.guessedLetters - Letters guessed so far.
+ * @param props.status - The round's status, which decides whether unguessed letters show.
+ * @returns The letter slots, wrapping onto more lines for long words.
+ */
 export function WordDisplay({
   word,
   guessedLetters,
   status,
 }: WordDisplayProps) {
   return (
-    <div className="flex items-center justify-center gap-x-3">
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
       {[...word].map((char, i) => {
         const guessed = guessedLetters.includes(char);
         const missed = !guessed && status === "lost";
@@ -145,6 +170,17 @@ type KeyboardProps = {
   onGuess: (letter: string) => void;
 };
 
+/**
+ * The on-screen QWERTY keyboard. Zapped letters disappear, and guessed ones
+ * are disabled.
+ *
+ * @param props - The keyboard's state and handler.
+ * @param props.guessedLetters - Letters already guessed, which can't be pressed again.
+ * @param props.zapped - Letters a Zap power removed.
+ * @param props.disabled - Whether every key is off, as between rounds.
+ * @param props.onGuess - Called with the pressed letter.
+ * @returns The keyboard rows.
+ */
 export function Keyboard({
   guessedLetters,
   zapped,
@@ -187,6 +223,18 @@ type PowerBarProps = {
   onUseSpecial: (power: PowerTypes) => void;
 };
 
+/**
+ * The normal powers and the special powers the player holds from Feeling
+ * Lucky, with a use count on any held more than once.
+ *
+ * @param props - The powers on offer.
+ * @param props.powers - The level's normal powers.
+ * @param props.specialPowers - Every special power the level offers; only held ones show.
+ * @param props.wonPowers - How many of each special power the player holds, by name.
+ * @param props.hideClue - Whether to hide Clue, as when the hint is always shown.
+ * @param props.onUseSpecial - Called with the special power the player uses.
+ * @returns The power bar, or null when there is no power to show.
+ */
 export function PowerBar({
   powers,
   specialPowers,

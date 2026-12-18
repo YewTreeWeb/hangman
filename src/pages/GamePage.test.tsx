@@ -34,7 +34,13 @@ beforeEach(() => {
       timeLeft: null,
     },
   });
-  useUserStore.setState({ score: 0, streak: 0, lives: 3, activePowers: [] });
+  useUserStore.setState({
+    score: 0,
+    streak: 0,
+    lives: 3,
+    activePowers: [],
+    unsaved: false,
+  });
 });
 
 type GameAuth = Pick<AuthContextProps, "isAuthenticated" | "user">;
@@ -187,6 +193,48 @@ test("game over saves a signed-in player's score once", async () => {
   await settle();
   expect(saves()).toHaveLength(1);
   expect(JSON.parse(String(saves()[0]?.[1]?.body))).toEqual({ score: 90 });
+});
+
+test("a renewed sign-in on the Game Over screen doesn't save the score again", async () => {
+  const saves = watchSaves();
+  const lose = loseLastLife();
+
+  const game = (accessToken: string) => (
+    <AuthContext.Provider
+      value={fakeAuth({
+        isAuthenticated: true,
+        user: testUser(accessToken),
+      })}
+    >
+      <TooltipProvider>
+        <GamePage difficulty="easy" />
+      </TooltipProvider>
+    </AuthContext.Provider>
+  );
+
+  const { rerender } = render(game("player-token"));
+
+  lose();
+  await settle();
+  rerender(game("renewed-token"));
+  await settle();
+
+  expect(saves()).toHaveLength(1);
+});
+
+test("a signed-in player whose name claim failed is told this game won't be saved", () => {
+  useUserStore.setState({ unsaved: true });
+  renderGame();
+
+  expect(
+    screen.getByText("This game's score won't be saved.").getAttribute("role"),
+  ).toBe("status");
+});
+
+test("no unsaved notice shows while the score will be saved", () => {
+  renderGame();
+
+  expect(screen.queryByText("This game's score won't be saved.")).toBeNull();
 });
 
 test("game over saves nothing for a guest", async () => {

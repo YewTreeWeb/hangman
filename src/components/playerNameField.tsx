@@ -1,6 +1,5 @@
-import { XIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useAuth } from "react-oidc-context";
+import { Icon, type IconNode, XIcon } from "lucide-react";
+import { type Ref, useEffect, useState } from "react";
 
 import {
   Field,
@@ -10,6 +9,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useAccount } from "@/hooks/useAccount";
 import { usePlayerToken } from "@/hooks/usePlayerToken";
 import {
   isPlayerName,
@@ -20,21 +20,29 @@ import { useUserStore } from "@/store/gameStore";
 
 const CHECK_DELAY_MS = 400;
 
+const CHECK_TIMEOUT_MS = 10_000;
+
+const CHECK_PATH_NODE: IconNode = [
+  ["path", { d: "M20 6 9 17l-5-5", pathLength: 1, key: "check" }],
+];
+
 type Verdict = NameCheckReply["status"] | "unknown";
 
-type FieldState =
-  "empty" | "invalid" | "typing" | "checking" | "failed" | Verdict;
+type FieldState = "empty" | "invalid" | "typing" | "checking" | Verdict;
 
-type Answer = { name: string; verdict: Verdict };
+interface Answer {
+  name: string;
+  verdict: Verdict;
+}
 
 const checkName = async (
   name: string,
   token: string | undefined,
   signal: AbortSignal,
-) => {
+): Promise<Verdict> => {
   const res = await fetch(`${PLAYERS_PATH}/${encodeURIComponent(name)}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(CHECK_TIMEOUT_MS)]),
   });
 
   if (!res.ok) return "unknown";
@@ -51,9 +59,9 @@ const fieldState = (
 ): FieldState => {
   if (input === "") return "empty";
 
-  if (!isPlayerName(input)) return "invalid";
-
   if (asked !== input) return "typing";
+
+  if (!isPlayerName(input)) return "invalid";
 
   return answer?.name === input ? answer.verdict : "checking";
 };
@@ -76,7 +84,7 @@ function useNameCheck(input: string) {
 
     playerToken()
       .then((token) => checkName(asked, token, controller.signal))
-      .catch(() => "unknown" as const)
+      .catch((): Verdict => "unknown")
       .then((verdict) => {
         if (!controller.signal.aborted) setAnswer({ name: asked, verdict });
       });
@@ -90,114 +98,97 @@ function useNameCheck(input: string) {
   };
 }
 
-function Tick({ label }: { label: string }) {
-  return (
-    <svg
-      role="img"
-      aria-label={label}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="tick size-4 text-lime-600"
-    >
-      <path d="M20 6 9 17l-5-5" pathLength={1} />
-    </svg>
-  );
-}
-
-function StatusIcon({ state }: { state: FieldState }) {
+const statusIcon = (state: FieldState) => {
   if (state === "checking") return <Spinner aria-label="Checking name" />;
 
-  if (state === "free") return <Tick label="Name is free" />;
-
-  if (state === "yours") return <Tick label="Name is yours" />;
-
-  if (state === "taken")
+  if (state === "free" || state === "yours")
     return (
-      <XIcon
-        role="img"
-        aria-label="Name is taken"
-        className="text-destructive size-4"
+      <Icon
+        aria-hidden="true"
+        iconNode={CHECK_PATH_NODE}
+        strokeWidth={3}
+        className="tick size-4 text-lime-600"
       />
     );
 
+  if (state === "taken")
+    return <XIcon aria-hidden="true" className="text-destructive size-4" />;
+
   return null;
-}
+};
 
-function Description({ state }: { state: FieldState }) {
-  const auth = useAuth();
-
+const description = (
+  state: FieldState,
+  isSignedIn: boolean,
+  signIn: () => void,
+) => {
   if (state === "invalid") return "Use 3 to 16 letters, numbers, _ or -.";
 
   if (state === "taken") return "Player name taken. Choose another.";
 
-  if (state === "failed") return "Couldn't save your player name. Try again.";
+  if (state === "unknown") return "Couldn't check this name right now.";
 
-  if (state === "yours") return "Welcome back";
+  if (state === "yours") return "Welcome back.";
 
-  if (state !== "free") return "Choose a unique player name for your game.";
+  if (state !== "free") return "Choose a unique player name.";
 
-  if (auth.isAuthenticated) return "Your scores will be saved under this name.";
+  if (isSignedIn) return "Your scores will be saved under this name.";
 
   return (
-    <button
-      type="button"
-      className="hover:text-primary text-left underline underline-offset-4 hover:cursor-pointer"
-      onClick={() => void auth.signinRedirect()}
-    >
-      Set up a player account to save your scores and see how you compare with
-      the top scorers
-    </button>
+    <>
+      Name is free.{" "}
+      <button
+        type="button"
+        className="hover:text-primary text-left underline underline-offset-4 hover:cursor-pointer"
+        onClick={signIn}
+      >
+        Sign in to save your Best Score and appear on the Leaderboard.
+      </button>
+    </>
   );
-}
-
-const claimState = (
-  input: string,
-  takenName?: string,
-  failedName?: string,
-): FieldState | undefined => {
-  if (input === takenName) return "taken";
-
-  if (input === failedName) return "failed";
-
-  return undefined;
 };
+
+interface PlayerNameFieldProps {
+  takenName?: string;
+  ref?: Ref<HTMLInputElement>;
+}
 
 /**
  * The home page Player Name field. The raw input stays here; only a name
- * that keeps the naming rule reaches the user store. takenName: a name Play
- * failed to claim, shown as taken while it is in the field. failedName: a
- * name Play couldn't claim for another reason, shown as an error.
+ * that keeps the naming rule reaches the user store.
+ *
+ * @param props - The field's props.
+ * @param props.takenName - A name Play failed to claim, shown as taken while it is in the field.
+ * @param props.ref - Ref to the name input, so Play can move focus back to it.
+ * @returns The labelled name input with its check status and description.
  */
-export function PlayerNameField({
-  takenName,
-  failedName,
-}: {
-  takenName?: string;
-  failedName?: string;
-}) {
+export function PlayerNameField({ takenName, ref }: PlayerNameFieldProps) {
   const { name, setName } = useUserStore();
+  const { isSignedIn, signIn } = useAccount();
   const [input, setInput] = useState(name);
-  const check = useNameCheck(input);
-  const { checkNow } = check;
-  const state = claimState(input, takenName, failedName) ?? check.state;
-  const invalid = ["invalid", "taken", "failed"].includes(state);
+  const { state: checkState, checkNow } = useNameCheck(input);
+  const state = input === takenName ? "taken" : checkState;
+  const isInvalid = state === "invalid" || state === "taken";
 
   return (
     <FieldGroup>
-      <Field data-invalid={invalid}>
+      <Field data-invalid={isInvalid}>
         <FieldLabel htmlFor="input-field-username">Player name</FieldLabel>
         <div className="relative">
           <Input
+            ref={ref}
             id="input-field-username"
             type="text"
             className="pr-9"
             placeholder="Enter your player name"
+            autoComplete="nickname"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={16}
+            enterKeyHint="go"
             aria-describedby="input-field-username-description"
-            aria-invalid={invalid}
+            aria-invalid={isInvalid}
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
@@ -206,11 +197,14 @@ export function PlayerNameField({
             onBlur={checkNow}
           />
           <span className="absolute top-1/2 right-3 -translate-y-1/2">
-            <StatusIcon state={state} />
+            {statusIcon(state)}
           </span>
         </div>
-        <FieldDescription id="input-field-username-description">
-          <Description state={state} />
+        <FieldDescription
+          id="input-field-username-description"
+          aria-live="polite"
+        >
+          {description(state, isSignedIn, signIn)}
         </FieldDescription>
       </Field>
     </FieldGroup>

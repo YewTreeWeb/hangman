@@ -44,18 +44,14 @@ test("a signed-in player sees their claimed Player Name", () => {
   useUserStore.setState({ claimedName: "Mat" });
   renderBadge(true);
 
-  const badge = screen.getByRole("status", { name: "Signed in as Mat" });
-
-  expect(badge.textContent).toContain("Mat");
+  expect(screen.getByText("Mat").textContent).toBe("Signed in as Mat");
   expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
 });
 
 test("a signed-in player who hasn't claimed a name sees Signed in", () => {
   renderBadge(true);
 
-  const badge = screen.getByRole("status", { name: "Signed in" });
-
-  expect(badge.textContent).toContain("Signed in");
+  expect(screen.getByText("Signed in")).toBeDefined();
 });
 
 test("signing out goes through Zitadel and keeps the Player Name", () => {

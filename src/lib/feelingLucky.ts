@@ -10,10 +10,10 @@ const ROLL_COSTS: Record<LevelKey, number> = {
 };
 
 /**
- * Gives the points a Feeling Lucky roll costs on a level.
+ * Gives the points a Feeling Lucky roll takes from the score.
  *
- * @param difficulty - The level.
- * @returns The cost in points.
+ * @param difficulty - The level; medium and hard share a price.
+ * @returns 250 on easy, 500 on medium and hard, 800 on executioner.
  */
 export const rollCost = (difficulty: LevelKey) => ROLL_COSTS[difficulty];
 

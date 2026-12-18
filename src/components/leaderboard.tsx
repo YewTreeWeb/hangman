@@ -1,6 +1,6 @@
 import { faTrophy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,13 +18,17 @@ import {
   type ScoresReply,
 } from "@/lib/scoresApi";
 
+const SCORES_TIMEOUT_MS = 10_000;
+
 type Board =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; scores: LeaderboardEntry[] };
 
-const fetchScores = async () => {
-  const res = await fetch(SCORES_PATH, { signal: AbortSignal.timeout(10_000) });
+const fetchScores = async (signal: AbortSignal) => {
+  const res = await fetch(SCORES_PATH, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(SCORES_TIMEOUT_MS)]),
+  });
 
   if (!res.ok) throw new Error(`GET ${SCORES_PATH} answered ${res.status}`);
 
@@ -33,41 +37,93 @@ const fetchScores = async () => {
   return reply.scores;
 };
 
-function Scores({ board }: { board: Board }) {
-  if (board.status === "loading") return <Spinner className="mx-auto" />;
+const scoresContent = (board: Board, retry: () => void) => {
+  if (board.status === "loading")
+    return <Spinner aria-label="Loading scores" className="mx-auto" />;
 
   if (board.status === "error")
-    return <p>The Leaderboard couldn't load. Try again later.</p>;
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <p>The Leaderboard couldn't load.</p>
+        <Button variant="outline" onClick={retry}>
+          Try again
+        </Button>
+      </div>
+    );
 
-  if (board.scores.length === 0) return <p>No scores yet.</p>;
+  if (board.scores.length === 0)
+    return (
+      <p>No scores yet. Sign in and finish a game to set the first one.</p>
+    );
 
   return (
-    <ol className="flex flex-col gap-2">
-      {board.scores.map(({ name, score }, i) => (
-        <li className="flex items-center gap-3" key={name}>
-          <span className="w-6 font-bold">{i + 1}</span>
-          <span className="flex-1 truncate">{name}</span>
-          <span className="font-mono">{score}</span>
-        </li>
-      ))}
-    </ol>
+    <table className="w-full table-fixed">
+      <thead className="text-muted-foreground text-left text-xs uppercase">
+        <tr>
+          <th scope="col" className="w-12 pb-2">
+            Rank
+          </th>
+          <th scope="col" className="pb-2">
+            Name
+          </th>
+          <th scope="col" className="w-20 pb-2 text-right">
+            Score
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {board.scores.map(({ name, score }, i) => (
+          <tr key={name}>
+            <td className="py-1 font-bold">{i + 1}</td>
+            <td className="truncate py-1">{name}</td>
+            <td className="py-1 text-right font-mono">{score}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
-}
+};
 
+/**
+ * The Leaderboard button and dialog, which loads the ten highest Best Scores
+ * each time it opens.
+ *
+ * @returns The Leaderboard trigger button and its dialog.
+ */
 export function Leaderboard() {
   const [board, setBoard] = useState<Board>({ status: "loading" });
+  const request = useRef<AbortController>(undefined);
+  const region = useRef<HTMLDivElement>(null);
 
-  const load = (open: boolean) => {
-    if (!open) return;
+  const load = () => {
+    request.current?.abort();
 
+    const controller = new AbortController();
+
+    request.current = controller;
     setBoard({ status: "loading" });
-    fetchScores()
-      .then((scores) => setBoard({ status: "ready", scores }))
-      .catch(() => setBoard({ status: "error" }));
+    fetchScores(controller.signal)
+      .then((scores) => {
+        if (!controller.signal.aborted) setBoard({ status: "ready", scores });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setBoard({ status: "error" });
+      });
+  };
+
+  const retry = () => {
+    region.current?.focus();
+    load();
+  };
+
+  const changeOpen = (isOpen: boolean) => {
+    if (isOpen) return load();
+
+    request.current?.abort();
   };
 
   return (
-    <Dialog onOpenChange={load}>
+    <Dialog onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button
           className="w-full border-2 uppercase"
@@ -83,7 +139,15 @@ export function Leaderboard() {
           <DialogTitle>Leaderboard</DialogTitle>
           <DialogDescription>The ten highest Best Scores.</DialogDescription>
         </DialogHeader>
-        <Scores board={board} />
+        <div
+          ref={region}
+          tabIndex={-1}
+          aria-live="polite"
+          aria-busy={board.status === "loading"}
+          className="outline-none"
+        >
+          {scoresContent(board, retry)}
+        </div>
       </DialogContent>
     </Dialog>
   );

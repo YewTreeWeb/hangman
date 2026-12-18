@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ShieldKind } from "@/components/gameBoard";
 import { useCall, useFriendAvailable } from "@/hooks/useCall";
 import { useAutoClose } from "@/hooks/useRoundTimers";
-import { pickZapped } from "@/lib/guess";
+import { pickZapped, powersCanFail } from "@/lib/guess";
 import { getPowers, getSpecialPowers } from "@/lib/powerList";
 import { newRound, revealWord, settleLoss } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
@@ -38,9 +38,7 @@ export function usePowers(difficulty: LevelKey) {
   const shields = useShields();
   const won = useWonPowers(difficulty);
 
-  const risky = useRiskyPowers(
-    difficulty === "medium" || difficulty === "hard",
-  );
+  const risky = useRiskyPowers(powersCanFail(difficulty));
 
   const zappedLetters = (amount: number) =>
     setZapped(pickZapped(round.word, round.guessedLetters, amount));

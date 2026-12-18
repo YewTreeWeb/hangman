@@ -17,6 +17,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
+import { powersCanFail } from "@/lib/guess";
 import type { LevelKey, PowerTypes } from "@/types/game-types";
 
 type PowerActions = {
@@ -172,14 +173,12 @@ export const getSpecialPowers = (
   difficulty: LevelKey,
   state: PowerState,
 ): PowerTypes[] => {
-  const mode = difficulty === "medium" || difficulty === "hard";
-
   const chance = (percent: number, effect: string) =>
-    mode ? ` (${percent}% chance of ${effect})` : "";
+    powersCanFail(difficulty) ? ` (${percent}% chance of ${effect})` : "";
 
   const canHeal = state.lives < 3;
 
-  const getWatchPower = {
+  const watchPower = {
     ...power(
       "Bernard's Watch",
       `Pause the timer for two rounds.${chance(20, "not working")}`,
@@ -189,7 +188,7 @@ export const getSpecialPowers = (
     weight: 3,
   };
 
-  if (difficulty === "executioner") return [getWatchPower];
+  if (difficulty === "executioner") return [watchPower];
 
   return [
     {
@@ -249,6 +248,6 @@ export const getSpecialPowers = (
           toUnlock: 2000,
           weight: 2,
         }
-      : getWatchPower,
+      : watchPower,
   ];
 };

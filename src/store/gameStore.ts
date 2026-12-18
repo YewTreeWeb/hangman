@@ -52,6 +52,7 @@ type GameState = {
 type UserState = {
   name: string;
   claimedName: string;
+  unsaved: boolean;
   score: number;
   lives: number;
   solved: number;
@@ -60,6 +61,7 @@ type UserState = {
   earned: number;
   setName: (name: string) => void;
   setClaimedName: (claimedName: string) => void;
+  setUnsaved: (unsaved: boolean) => void;
   setScore: (score: number) => void;
   setLives: (lives: number) => void;
   setSolved: (solved: number) => void;
@@ -119,6 +121,7 @@ export const useUserStore = create<UserState>()(
     (set) => ({
       name: "",
       claimedName: "",
+      unsaved: false,
       score: 0,
       lives: 3,
       solved: 0,
@@ -136,6 +139,7 @@ export const useUserStore = create<UserState>()(
         }),
       setName: (name) => set({ name: isPlayerName(name) ? name : "" }),
       setClaimedName: (claimedName) => set({ claimedName }),
+      setUnsaved: (unsaved) => set({ unsaved }),
       setScore: (score) => set({ score }),
       setLives: (lives) => set({ lives }),
       setSolved: (solved) => set({ solved }),

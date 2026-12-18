@@ -1,3 +1,5 @@
+import { CheckIcon } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
@@ -26,6 +28,17 @@ const powersLabel = (powers: boolean | number) => {
   return powers ? `${powers} powers` : "No powers";
 };
 
+/**
+ * A difficulty level the player can pick, pressed while it is the chosen one.
+ *
+ * @param props - The level's props.
+ * @param props.level - The difficulty level it picks.
+ * @param props.tries - How many wrong guesses the level allows.
+ * @param props.timer - Whether the level has a round timer.
+ * @param props.powers - Which powers the level allows: all, a count, or none.
+ * @param props.active - Whether this is the chosen level.
+ * @returns A toggle button describing the level.
+ */
 export function DifficultyLevel({
   level,
   tries,
@@ -37,6 +50,8 @@ export function DifficultyLevel({
 
   return (
     <Button
+      type="button"
+      aria-pressed={active}
       variant="outline"
       className={cn(
         "h-full w-full border-2 p-0 shadow-none",
@@ -53,7 +68,10 @@ export function DifficultyLevel({
         >
           <ItemActions className="flex-1">
             <ItemContent className="flex flex-row items-center justify-start gap-5">
-              <ItemTitle className="font-bold capitalize">{level}</ItemTitle>
+              <ItemTitle className="font-bold capitalize">
+                {active && <CheckIcon aria-hidden="true" />}
+                {level}
+              </ItemTitle>
               <ItemDescription asChild>
                 <ul className="flex w-full items-center justify-start gap-2.5 text-xs *:flex *:items-center *:gap-2.5 *:after:size-1 *:after:rounded-full *:after:bg-black/70 *:last:after:hidden">
                   <li>{tries} tries</li>

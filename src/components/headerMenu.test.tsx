@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import { SCORES_PATH } from "@/lib/scoresApi";
@@ -22,7 +22,7 @@ beforeEach(() => {
   signinRedirect.mockClear();
   signoutRedirect.mockClear();
   useGameStore.setState({ page: "game", difficulty: "easy" });
-  useUserStore.setState({ name: "Mat", score: 120 });
+  useUserStore.setState({ name: "Mat", score: 120, unsaved: false });
 });
 
 afterEach(() => {
@@ -47,14 +47,22 @@ const renderHeader = (isAuthenticated: boolean) => {
 test("a guest can sign in from the header once they confirm the game ends", () => {
   renderHeader(false);
 
-  expect(screen.queryByRole("menuitem", { name: "Sign out" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   expect(screen.queryByText("Mat")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-  expect(screen.getByText(/your game will end/i)).toBeDefined();
+  const dialog = screen.getByRole("dialog", {
+    name: "Sign in and end this game?",
+  });
+
+  expect(
+    within(dialog).getByText(
+      "Signing in ends this game, and its score won't be saved.",
+    ),
+  ).toBeDefined();
   expect(signinRedirect).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Sign in" }));
 
   expect(signinRedirect).toHaveBeenCalledTimes(1);
 });
@@ -69,21 +77,81 @@ test("a guest who cancels signing in stays in the game", () => {
   expect(useGameStore.getState().page).toBe("game");
 });
 
-test("a signed-in player can sign out and goes back to the home page", () => {
+const signOutAndConfirm = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+  const dialog = screen.getByRole("dialog", {
+    name: "Sign out and end this game?",
+  });
+
+  expect(within(dialog).getByText("Your Best Score is saved.")).toBeDefined();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
+};
+
+test("signing out of an unsaved game says its score won't be saved, and sends no save", async () => {
+  useUserStore.setState({ unsaved: true });
+  const save = serveSaves();
   renderHeader(true);
 
-  expect(screen.queryByRole("menuitem", { name: "Sign in" })).toBeNull();
-  fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
+  const dialog = screen.getByRole("dialog", {
+    name: "Sign out and end this game?",
+  });
+
+  expect(
+    within(dialog).getByText("This game's score won't be saved."),
+  ).toBeDefined();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
+
+  await settle();
+  expect(save).not.toHaveBeenCalled();
+  expect(signoutRedirect).toHaveBeenCalledTimes(1);
+});
+
+test("a signed-in player can sign out once they confirm and goes back to the home page", async () => {
+  renderHeader(true);
+
+  expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+  signOutAndConfirm();
+
+  await settle();
   expect(signoutRedirect).toHaveBeenCalledTimes(1);
   expect(useGameStore.getState().page).toBe("home");
 });
 
-test("a signed-in player's claimed Player Name shows next to Sign out", () => {
+test("a signed-in player who cancels signing out stays in the game", () => {
+  renderHeader(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+  expect(signoutRedirect).not.toHaveBeenCalled();
+  expect(useGameStore.getState().page).toBe("game");
+});
+
+test("Difficulty is the only menu; the other header controls are plain buttons", () => {
+  renderHeader(true);
+
+  const menubar = screen.getByRole("menubar");
+
+  expect(
+    within(menubar)
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent),
+  ).toEqual(["Difficulty"]);
+
+  for (const name of ["Restart", "Home", "Sign out"])
+    expect(screen.getByRole("button", { name })).toBeDefined();
+});
+
+test("a signed-in player's claimed Player Name is announced as who is signed in", () => {
   useUserStore.setState({ claimedName: "Mat" });
   renderHeader(true);
 
-  expect(screen.getByText("Mat")).toBeDefined();
+  expect(
+    screen.getByRole("navigation", { name: "Game" }).textContent,
+  ).toContain("Signed in as Mat");
 });
 
 test("a name the account hasn't claimed is not shown", () => {
@@ -104,7 +172,11 @@ const settle = () => act(async () => {});
 
 const goHome = () => {
   fireEvent.click(screen.getByRole("button", { name: "Home" }));
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  const dialog = screen.getByRole("dialog", { name: "Leave this game?" });
+
+  expect(within(dialog).getByText("Going home ends this game.")).toBeDefined();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Go home" }));
 };
 
 test("going Home saves a signed-in player's score", async () => {
@@ -161,7 +233,7 @@ test("restarting saves a signed-in player's score first", async () => {
   const save = serveSaves();
   renderHeader(true);
 
-  fireEvent.click(screen.getByRole("menuitem", { name: "Restart" }));
+  fireEvent.click(screen.getByRole("button", { name: "Restart" }));
 
   await settle();
   expect(save).toHaveBeenCalledTimes(1);
@@ -175,13 +247,48 @@ test("signing out saves the player's score first", async () => {
   const save = serveSaves();
   renderHeader(true);
 
-  fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+  signOutAndConfirm();
 
   await settle();
   expect(save).toHaveBeenCalledTimes(1);
   expect(JSON.parse(String(save.mock.calls[0]?.[1]?.body))).toEqual({
     score: 120,
   });
+});
+
+test("signing out with an expired token waits for the renewed save before leaving", async () => {
+  const save = serveSaves();
+  let savesWhenSignedOut = -1;
+
+  const auth: Pick<
+    AuthContextProps,
+    "isAuthenticated" | "user" | "signinSilent" | "signoutRedirect"
+  > = {
+    isAuthenticated: true,
+    user: testUser("stale-token", true),
+    signinSilent: async () => {
+      await Promise.resolve();
+
+      return testUser("renewed-token");
+    },
+    signoutRedirect: async () => {
+      savesWhenSignedOut = save.mock.calls.length;
+    },
+  };
+
+  render(
+    <AuthContext.Provider value={fakeAuth(auth)}>
+      <HeaderMenu />
+    </AuthContext.Provider>,
+  );
+
+  signOutAndConfirm();
+
+  await settle();
+  expect(savesWhenSignedOut).toBe(1);
+  expect(
+    new Headers(save.mock.calls[0]?.[1]?.headers).get("Authorization"),
+  ).toBe("Bearer renewed-token");
 });
 
 test("an expired token is renewed before the score is saved", async () => {

@@ -6,6 +6,15 @@ type DrawingProps = {
   wrongGuesses: number;
 };
 
+/**
+ * Draws the gallows and hangman one part per wrong guess. On levels where the
+ * gallows start built, they show from the start and only the body grows.
+ *
+ * @param props - The drawing's state.
+ * @param props.wrongGuesses - Wrong guesses so far, one part each.
+ * @param props.difficulty - The level, which decides whether the gallows start built.
+ * @returns The drawing, a fixed 16rem wide.
+ */
 export function HangmanDrawing({ wrongGuesses, difficulty }: DrawingProps) {
   const LEFT_LEG = (
     <span

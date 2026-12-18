@@ -14,6 +14,16 @@ export const gallowsBuilt = (difficulty: LevelKey | null) =>
   difficulty === "hard" || difficulty === "executioner";
 
 /**
+ * Tells whether powers on a level carry a chance of failing: the potions,
+ * Revival and Bernard's Watch can fail on medium and hard only.
+ *
+ * @param difficulty - The level, or null before one is chosen.
+ * @returns True on medium and hard.
+ */
+export const powersCanFail = (difficulty: LevelKey | null) =>
+  difficulty === "medium" || difficulty === "hard";
+
+/**
  * Gives how many wrong guesses lose a round on a level.
  *
  * @param difficulty - The level.
@@ -23,11 +33,12 @@ export const maxWrongGuesses = (difficulty: LevelKey) =>
   gallowsBuilt(difficulty) ? 6 : 11;
 
 /**
- * Counts the guessed letters that are not in the word.
+ * Counts misses, each of which draws one more part of the hangman. Repeated
+ * letters are not de-duplicated, so callers pass each guess once.
  *
- * @param word - The round's word.
- * @param guessed - Every letter guessed so far.
- * @returns The number of wrong guesses.
+ * @param word - The round's word; a guess in it at any position is a hit.
+ * @param guessed - Every letter guessed so far, hits and misses together.
+ * @returns How many guesses missed, compared against maxWrongGuesses to lose.
  */
 export const wrongGuesses = (word: string, guessed: string[]) =>
   guessed.filter((letter) => !word.includes(letter)).length;
