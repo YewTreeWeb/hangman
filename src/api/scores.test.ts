@@ -2,11 +2,11 @@ import { expect, test } from "bun:test";
 
 import { PLAYERS_PATH, SCORES_PATH } from "@/lib/scoresApi";
 
-import { memoryCallStore } from "./friend";
+import { memoryCallStorage } from "./friend";
 import type { VerifyToken } from "./playerToken";
 import {
   CLAIMS_PER_IP,
-  memoryScoreStore,
+  memoryScoreStorage,
   NAME_CHECKS_PER_IP,
   SAVES_PER_IP,
   scoresHandler,
@@ -16,14 +16,14 @@ import {
 const fakeVerify: VerifyToken = async (token) =>
   token.startsWith("token-") ? token.slice("token-".length) : undefined;
 
-const handlerWith = (players: Parameters<typeof memoryScoreStore>[0]) =>
+const handlerWith = (players: Parameters<typeof memoryScoreStorage>[0]) =>
   scoresHandler({
-    store: memoryScoreStore(players),
-    hit: memoryCallStore().hit,
+    storage: memoryScoreStorage(players),
+    hit: memoryCallStorage().hit,
     verify: fakeVerify,
   });
 
-const getScores = (players: Parameters<typeof memoryScoreStore>[0]) =>
+const getScores = (players: Parameters<typeof memoryScoreStorage>[0]) =>
   handlerWith(players)[SCORES_PATH].GET();
 
 test("the Leaderboard lists Best Scores highest first", async () => {
@@ -290,12 +290,12 @@ test("saves are rate-limited per client", async () => {
 });
 
 test("a game that scored 0 is not recorded", async () => {
-  const store = memoryScoreStore();
-  await store.claimName("a", "Mat");
+  const storage = memoryScoreStorage();
+  await storage.claimName("a", "Mat");
 
   const handler = scoresHandler({
-    store,
-    hit: memoryCallStore().hit,
+    storage,
+    hit: memoryCallStorage().hit,
     verify: fakeVerify,
   });
 

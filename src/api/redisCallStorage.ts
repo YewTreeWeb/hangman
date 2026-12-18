@@ -1,4 +1,4 @@
-import { CALL_TTL_MS, type CallRecord, type CallStore } from "./friend";
+import { CALL_TTL_MS, type CallRecord, type CallStorage } from "./friend";
 
 // The RedisClient methods used here, without its overloads, so tests can fake it
 type Redis = {
@@ -27,7 +27,7 @@ const activeKey = (callId: string) => `active:${callId}`;
 // Message Limit and rate limit hold across stateless server instances.
 // touch() writes lastActivity to its own active: key, so it never overwrites
 // an exchange saved at the same time; get() takes the later time.
-export const redisCallStore = (redis: Redis): CallStore => ({
+export const redisCallStorage = (redis: Redis): CallStorage => ({
   ping: async () => {
     await redis.ping();
   },

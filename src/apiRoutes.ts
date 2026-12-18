@@ -2,11 +2,11 @@
 // (index.ts) and the Vercel Function (api/server.ts).
 import { RedisClient } from "bun";
 
-import { memoryCallStore } from "./api/friend";
+import { memoryCallStorage } from "./api/friend";
 import { zitadelVerifier } from "./api/playerToken";
-import { redisCallStore } from "./api/redisCallStore";
-import { redisScoreStore } from "./api/redisScoreStore";
-import { memoryScoreStore, scoresHandler } from "./api/scores";
+import { redisCallStorage } from "./api/redisCallStorage";
+import { redisScoreStorage } from "./api/redisScoreStorage";
+import { memoryScoreStorage, scoresHandler } from "./api/scores";
 import { friendRoutes } from "./friendRoutes";
 
 // clientIpHeader: the header the proxy in front sets to the client's IP
@@ -23,9 +23,9 @@ export function apiRoutes(clientIpHeader?: string) {
   return {
     ...friendRoutes(redis, clientIpHeader),
     ...scoresHandler({
-      store: redis ? redisScoreStore(redis) : memoryScoreStore(),
-      // The Call store's per-IP counter, under its own names: keys
-      hit: (redis ? redisCallStore(redis) : memoryCallStore()).hit,
+      storage: redis ? redisScoreStorage(redis) : memoryScoreStorage(),
+      // The Call storage's per-IP counter, under its own names: keys
+      hit: (redis ? redisCallStorage(redis) : memoryCallStorage()).hit,
       // Unset (no Zitadel in dev) treats every player as a guest
       verify:
         issuer && clientId

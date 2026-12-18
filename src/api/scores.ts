@@ -11,7 +11,7 @@ import {
 } from "@/lib/scoresApi";
 
 import {
-  type CallStore,
+  type CallStorage,
   type ClientAddress,
   clientIp,
   readFields,
@@ -19,12 +19,12 @@ import {
 import type { VerifyToken } from "./playerToken";
 
 /**
- * The scores API behind the Leaderboard and the Player Name check. The store
+ * The scores API behind the Leaderboard and the Player Name check. The storage
  * and rate-limit counter come in through ScoresDeps, so tests pass a memory
- * store or a fake Redis.
+ * storage or a fake Redis.
  */
 
-export type ScoreStore = {
+export type ScoreStorage = {
   // The n highest Best Scores with their Player Names, highest first
   top: (n: number) => Promise<LeaderboardEntry[]>;
   // The sub of the Player Account that owns name, in any letter case
@@ -37,9 +37,9 @@ export type ScoreStore = {
 };
 
 type ScoresDeps = {
-  store: ScoreStore;
-  // The Call store's fixed-window counter, shared so limits live in one place
-  hit: CallStore["hit"];
+  storage: ScoreStorage;
+  // The Call storage's fixed-window counter, shared so limits live in one place
+  hit: CallStorage["hit"];
   // Checks a signed-in player's access token; a fake in tests
   verify: VerifyToken;
   // The header the proxy in front sets to the client's IP
@@ -62,10 +62,10 @@ export const SAVES_PER_IP = 10;
 const SAVE_WINDOW_MS = 60_000;
 
 // Best Scores in this process only, for dev without REDIS_URL. Seeded with
-// Player Accounts by sub, laid out like the Redis store.
-export const memoryScoreStore = (
+// Player Accounts by sub, laid out like the Redis storage.
+export const memoryScoreStorage = (
   players: Record<string, LeaderboardEntry> = {},
-): ScoreStore => {
+): ScoreStorage => {
   // Each account's Player Name by sub, as player:<sub> in Redis
   const names = new Map(
     Object.entries(players).map(([sub, { name }]) => [sub, name]),
@@ -77,7 +77,7 @@ export const memoryScoreStore = (
       .find(([, owned]) => owned.toLowerCase() === name.toLowerCase())?.[0];
 
   return {
-    // Like the Redis store, an account without a name is skipped
+    // Like the Redis storage, an account without a name is skipped
     top: async (n) =>
       Object.entries(players)
         .map(([sub, { name, score }]) => ({
@@ -147,7 +147,7 @@ type Limit = { key: string; windowMs: number; max: number };
 const signedInSub = async (
   req: Request,
   server: ClientAddress | undefined,
-  { hit, verify, clientIpHeader }: Omit<ScoresDeps, "store">,
+  { hit, verify, clientIpHeader }: Omit<ScoresDeps, "storage">,
   { key, windowMs, max }: Limit,
 ): Promise<string | Response> => {
   const ip = clientIp(req, server, clientIpHeader);
@@ -173,7 +173,7 @@ const nameStatus = async (
 };
 
 export const scoresHandler = ({
-  store,
+  storage,
   hit,
   verify,
   clientIpHeader,
@@ -181,7 +181,7 @@ export const scoresHandler = ({
   [SCORES_PATH]: {
     GET: async () =>
       Response.json({
-        scores: await store.top(LEADERBOARD_SIZE),
+        scores: await storage.top(LEADERBOARD_SIZE),
       } satisfies ScoresReply),
     // Records the score of a signed-in player's game as it ends
     POST: async (req: Request, server?: ClientAddress) => {
@@ -200,7 +200,7 @@ export const scoresHandler = ({
         return Response.json({ error: "invalid-score" }, { status: 400 });
 
       // An unnamed account could never show on the Leaderboard
-      if (!(await store.saveScore(sub, score)))
+      if (!(await storage.saveScore(sub, score)))
         return Response.json({ error: "no-name" }, { status: 409 });
 
       return new Response(null, { status: 204 });
@@ -223,7 +223,7 @@ export const scoresHandler = ({
       if (!name)
         return Response.json({ error: "invalid-name" }, { status: 400 });
 
-      if (!(await store.claimName(sub, name)))
+      if (!(await storage.claimName(sub, name)))
         return Response.json({ error: "name-taken" }, { status: 409 });
 
       return Response.json({ name } satisfies ClaimRequest);
@@ -246,7 +246,7 @@ export const scoresHandler = ({
 
       return Response.json({
         status: await nameStatus(
-          await store.nameOwner(name),
+          await storage.nameOwner(name),
           bearerToken(req),
           verify,
         ),

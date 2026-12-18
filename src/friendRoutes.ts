@@ -2,10 +2,10 @@
 import type { RedisClient } from "bun";
 
 import { fishTts } from "./api/fishTts";
-import { friendHandler, memoryCallStore, thresholdFrom } from "./api/friend";
+import { friendHandler, memoryCallStorage, thresholdFrom } from "./api/friend";
 import { kevClient, kevWithoutKey } from "./api/kevClient";
 import { ollamaChat } from "./api/ollamaChat";
-import { redisCallStore } from "./api/redisCallStore";
+import { redisCallStorage } from "./api/redisCallStorage";
 import words from "./data/words.json";
 
 // redis: unset keeps Calls in memory for dev
@@ -45,7 +45,7 @@ export function friendRoutes(
       rude: thresholdFrom(Bun.env.KEV_RUDE_THRESHOLD),
       jailbreak: thresholdFrom(Bun.env.KEV_JAILBREAK_THRESHOLD),
     },
-    store: redis ? redisCallStore(redis) : memoryCallStore(),
+    storage: redis ? redisCallStorage(redis) : memoryCallStorage(),
     now: Date.now,
     random: Math.random,
     words: Object.fromEntries(

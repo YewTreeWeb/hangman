@@ -1,4 +1,4 @@
-import type { ScoreStore } from "./scores";
+import type { ScoreStorage } from "./scores";
 
 // The RedisClient methods used here, without its overloads, so tests can fake it.
 // Bun's client speaks RESP3, where ZRANGE WITHSCORES answers [member, score] pairs.
@@ -25,7 +25,7 @@ const playerKey = (sub: string) => `player:${sub}`;
 // says: Best Scores in the highscores sorted set keyed by account (sub),
 // each account's Player Name under player:<sub>, and the names hash from
 // each lowercase Player Name to its sub.
-export const redisScoreStore = (redis: Redis): ScoreStore => ({
+export const redisScoreStorage = (redis: Redis): ScoreStorage => ({
   top: async (n) => {
     const ranked = await redis.send("ZRANGE", [
       "highscores",
