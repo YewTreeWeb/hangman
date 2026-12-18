@@ -34,7 +34,7 @@ test("rolling on executioner always wins and spends the cost", () => {
   expect(screen.queryByText(/might get nothing/)).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Roll the dice" }));
-  expect(useUserStore.getState().score).toBe(0);
+  expect(useUserStore.getState().score).toBe(200);
 
   act(() => jest.advanceTimersByTime(1500));
   expect(won).toEqual(["Super Zap"]);

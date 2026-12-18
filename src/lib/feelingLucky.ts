@@ -3,7 +3,7 @@ import type { LevelKey, PowerTypes } from "@/types/game-types";
 const DEFAULT_WEIGHT = 10;
 
 export const rollCost = (difficulty: LevelKey) =>
-  difficulty === "executioner" ? 1000 : difficulty === "easy" ? 250 : 500;
+  difficulty === "executioner" ? 800 : difficulty === "easy" ? 250 : 500;
 
 /**
  * Weighted pick of a special power. One extra slot of default weight past the

@@ -202,6 +202,9 @@ export function PowerBar({
     (power) => (wonPowers[power.name] ?? 0) > 0,
   );
 
+  // Executioner has no normal powers, so the bar stays hidden until one is won
+  if (powers.length === 0 && ownedSpecialPowers.length === 0) return null;
+
   return (
     <section>
       <div className="flex flex-col gap-4">

@@ -47,14 +47,17 @@ export type PowerState = {
   friendAvailable: boolean;
 };
 
+// Executioner has no normal powers
+type PowerLevel = Exclude<LevelKey, "executioner">;
+
 // Points to unlock each normal power; 0 means it starts unlocked
 const unlockCost = {
-  Clue: { easy: 0, medium: 0, hard: 300, executioner: 300 },
-  Reveal: { easy: 300, medium: 300, hard: 600, executioner: 700 },
-  Shield: { easy: 0, medium: 0, hard: 300, executioner: 900 },
-  Skip: { easy: 0, medium: 0, hard: 500, executioner: 900 },
-  Zap: { easy: 250, medium: 250, hard: 500, executioner: 500 },
-} satisfies Record<string, Record<LevelKey, number>>;
+  Clue: { easy: 0, medium: 0, hard: 300 },
+  Reveal: { easy: 300, medium: 300, hard: 600 },
+  Shield: { easy: 0, medium: 0, hard: 300 },
+  Skip: { easy: 0, medium: 0, hard: 500 },
+  Zap: { easy: 250, medium: 250, hard: 500 },
+} satisfies Record<string, Record<PowerLevel, number>>;
 
 const power = (
   name: string,
@@ -73,7 +76,7 @@ const power = (
 // Locked by default when the level charges to unlock it
 const lockable = (
   base: PowerTypes,
-  difficulty: LevelKey,
+  difficulty: PowerLevel,
   locked?: boolean,
 ): PowerTypes => {
   // SAFETY: lockable is only called with the names listed in unlockCost
@@ -87,6 +90,8 @@ export const getPowers = (
   difficulty: LevelKey,
   state: PowerState,
 ): PowerTypes[] => {
+  if (difficulty === "executioner") return [];
+
   // Reveal and Zap stay locked until a Magic Star unlocks them
   const starLocked = !state.unlockPowers;
 
@@ -152,12 +157,24 @@ export const getSpecialPowers = (
   difficulty: LevelKey,
   state: PowerState,
 ): PowerTypes[] => {
-  const hardMode = difficulty === "hard" || difficulty === "executioner";
+  const mode = difficulty === "medium" || difficulty === "hard";
 
   const chance = (percent: number, effect: string) =>
-    hardMode ? ` (${percent}% chance of ${effect})` : "";
+    mode ? ` (${percent}% chance of ${effect})` : "";
 
   const canHeal = state.lives < 3;
+
+  const getWatchPower = {
+    ...power(
+      "Bernard's Watch",
+      `Pause the timer for two rounds.${chance(20, "not working")}`,
+      faClock,
+      actions.bernardsWatch,
+    ),
+    weight: 3,
+  };
+
+  if (difficulty === "executioner") return [getWatchPower];
 
   return [
     {
@@ -217,14 +234,6 @@ export const getSpecialPowers = (
           toUnlock: 2000,
           weight: 2,
         }
-      : {
-          ...power(
-            "Bernard's Watch",
-            `Pause the timer for two rounds.${chance(20, "not working")}`,
-            faClock,
-            actions.bernardsWatch,
-          ),
-          weight: 3,
-        },
+      : getWatchPower,
   ];
 };
