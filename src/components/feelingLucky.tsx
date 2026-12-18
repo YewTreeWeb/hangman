@@ -24,6 +24,16 @@ type FeelingLuckyProps = {
   onWin: (name: string) => void;
 };
 
+/**
+ * Lets the player spend points on a roll for a special Power.
+ *
+ * @param props - The roll's props.
+ * @param props.difficulty - The level, which sets the cost and the odds.
+ * @param props.specialPowers - The special Powers the roll can win.
+ * @param props.rollBlocked - Whether the player must use their special Power before rolling again.
+ * @param props.onWin - Called with the name of the Power won.
+ * @returns The Feeling Lucky button and its dialog.
+ */
 export function FeelingLucky({
   difficulty,
   specialPowers,
@@ -54,7 +64,6 @@ export function FeelingLucky({
 
   const close = () => {
     setOpen(false);
-    // Clear after the close animation so the result doesn't flash back to the cost
     setTimeout(() => setResult(undefined), 1000);
   };
 

@@ -531,7 +531,7 @@ export const friendHandler = ({
 };
 
 /**
- * Reads the TRUST_PROXY setting.
+ * Turns the TRUST_PROXY setting on for "1" or "true" in any case.
  *
  * @param value - The raw environment value.
  * @returns True for "1" or "true" in any case.
@@ -542,7 +542,7 @@ export const trustProxyFrom = (value = "") =>
 const defaultThreshold = 0.7;
 
 /**
- * Reads a Kev threshold setting.
+ * Reads a Kev threshold setting from 0 to 1, defaulting to 0.7 when empty.
  *
  * @param value - The raw environment value.
  * @returns The default 0.7 for an empty value, otherwise the value as a number; 0 is valid.
@@ -564,7 +564,7 @@ export const thresholdFrom = (value = "") => {
  *
  * @param req - The incoming request.
  * @param server - The Bun server, for the socket address.
- * @param clientIpHeader - The trusted proxy's header. Leave it unset when the server is exposed directly, since anyone can send any header, and a plain X-Forwarded-For is client-controlled.
+ * @param clientIpHeader - The trusted proxy's client IP header. Leave unset when the server is exposed directly, since any client can forge it.
  * @returns The first address in the proxy's header, else the socket address, else "unknown".
  */
 export const clientIp = (

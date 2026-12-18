@@ -38,14 +38,13 @@ export function useAutoAdvance(
   return loading;
 }
 
-// How long a brief notice, or the Friend's last line, stays on screen
 export const AUTO_CLOSE_MS = 5000;
 
 /**
  * Closes a brief notice AUTO_CLOSE_MS after it opens.
  *
  * @param open - Whether the notice is showing.
- * @param close - Closes it.
+ * @param close - Called AUTO_CLOSE_MS after open becomes true.
  */
 export function useAutoClose(open: boolean, close: () => void) {
   const onTimeout = useEffectEvent(close);

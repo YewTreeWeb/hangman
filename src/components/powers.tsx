@@ -15,6 +15,22 @@ import type { PowerTypes } from "@/types/game-types";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
+/**
+ * Shows a Power's button with its tooltip, uses badge and, while locked, its unlock badge.
+ *
+ * @param props - The Power to show.
+ * @param props.name - The Power's name, recorded as active when used.
+ * @param props.description - What the Power does, shown in the tooltip.
+ * @param props.Icon - Renders the Power's icon.
+ * @param props.active - Whether the Power can still be used.
+ * @param props.multiUse - Whether the Power can be used more than once.
+ * @param props.uses - The uses left, shown for a multi-use Power.
+ * @param props.onUse - Called when the player uses the Power.
+ * @param props.locked - Whether the Power must be bought before use.
+ * @param props.toUnlock - The points it costs to unlock; 250 when unset.
+ * @param props.className - Classes for the wrapper.
+ * @returns The Power button.
+ */
 export function Powers(props: PowerTypes) {
   const {
     name,

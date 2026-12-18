@@ -20,8 +20,6 @@ import {
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { CallLine, LevelKey } from "@/types/game-types";
 
-// A Call that connects or fails within this never shows Ringing, so No Answer
-// doesn't flash the Call dialog first; under half a second still feels instant
 const RING_DELAY_MS = 400;
 
 const callFriend = async (operation: string, body: Record<string, string>) => {
@@ -42,11 +40,22 @@ const postFriend = async <Reply>(
   body: Record<string, string>,
 ): Promise<Reply> => (await callFriend(operation, body)).json();
 
-// No reply needed: the Call carries on, or has already ended, either way
-const tellFriend = (operation: string, callId: string) =>
+/**
+ * Tells the server about the Call without waiting on it. A failure is ignored,
+ * since the Call carries on, or has already ended, either way.
+ *
+ * @param operation - The Friend API operation, such as hang-up or activity.
+ * @param callId - The Call the operation is about.
+ */
+const tellFriend = (operation: string, callId: string) => {
   void callFriend(operation, { callId }).catch(() => {});
+};
 
-// Plays the Friend's lines, and silences them when the Call ends or the game unmounts
+/**
+ * Plays the Friend's lines, and silences them when the Call ends or the game unmounts.
+ *
+ * @returns play, which stops any line still playing first, and stop.
+ */
 function useFriendVoice() {
   const playing = useRef<HTMLAudioElement | null>(null);
 
@@ -58,7 +67,6 @@ function useFriendVoice() {
     play: (audio?: string) => {
       stop();
       playing.current = audio ? new Audio(audio) : null;
-      // If the browser blocks playback the text still shows
       playing.current?.play().catch(() => {});
     },
     stop,
@@ -83,13 +91,10 @@ export function useCall(difficulty: LevelKey) {
   const { calling, setCalling, open } = useCallShowing(callId !== "");
   const [transcript, setTranscript] = useState<CallLine[]>([]);
   const noAnswer = useNoAnswer();
-  // The mic is recording; the player is talking, so the Call isn't idle
   const [recording, setRecording] = useState(false);
 
-  // Bumped on every start and Hang-up so a late answer can tell it is stale
   const attempt = useRef(0);
 
-  // The Friend's Hang-up line stays on screen briefly before the Call closes
   const [friendHungUp, setFriendHungUp] = useState(false);
 
   const voice = useFriendVoice();
@@ -128,7 +133,6 @@ export function useCall(difficulty: LevelKey) {
 
   const hangUpOn = (id: string) => tellFriend("hang-up", id);
 
-  // Speaking counts as activity, so the server's idle clock restarts too
   const record = (on: boolean) => {
     if (on === recording) return;
 
@@ -154,7 +158,6 @@ export function useCall(difficulty: LevelKey) {
         difficulty,
       });
 
-      // The player hung up while it rang; end the Call the server just opened
       if (attempt.current !== thisAttempt) return hangUpOn(answer.callId);
 
       setCallId(answer.callId);
@@ -220,7 +223,11 @@ function useCallShowing(answered: boolean) {
   return { calling, setCalling, open: calling && (answered || ringing) };
 }
 
-// The No Answer notice, which closes on its own after a moment
+/**
+ * Tracks the No Answer notice, which closes on its own AUTO_CLOSE_MS after it shows.
+ *
+ * @returns showing, show and hide.
+ */
 function useNoAnswer() {
   const [showing, setShowing] = useState(false);
 
@@ -233,7 +240,6 @@ function useNoAnswer() {
   };
 }
 
-// Shown when a reply fails or times out; the Call stays open so they can retry
 const CONNECTION_LOST: CallLine = {
   from: "notice",
   text: "Connection lost. Try sending that again.",
@@ -262,7 +268,6 @@ function useCallMessage(
   { say, play, hangUp }: CallSide,
 ) {
   const [waiting, setWaiting] = useState(false);
-  // Messages the Friend replied to; lost ones don't count
   const [answered, setAnswered] = useState(0);
 
   const send = async (callId: string, text: string) => {
@@ -276,7 +281,6 @@ function useCallMessage(
       text,
     }).catch(() => undefined);
 
-    // The player hung up while the Friend was thinking
     if (attempt.current !== thisAttempt) return true;
 
     setWaiting(false);
@@ -346,7 +350,13 @@ export function useFriendAvailable(word: string) {
   return available;
 }
 
-// Fires after IDLE_MS with no new activity while watching
+/**
+ * Hangs up on an idle Call once IDLE_MS pass with no new activity.
+ *
+ * @param watching - Whether the Call can go idle; the clock only runs while true.
+ * @param activity - Changes on every new activity, which restarts the clock.
+ * @param onIdle - Called when the Call has been idle for IDLE_MS.
+ */
 function useIdleHangUp(
   watching: boolean,
   activity: number,

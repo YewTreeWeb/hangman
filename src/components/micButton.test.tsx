@@ -6,11 +6,9 @@ import { MicButton } from "./micButton";
 
 type FakeResults = { results: { transcript: string }[][] };
 
-// Stands in for Web Speech: hears one phrase once stopped, unless aborted
 class FakeRecognition {
   static aborted = 0;
   static heard = " Is it a dog? ";
-  // Set to make the next recognition fail the way the browser reports it
   static error = "";
   static startFails = false;
   lang = "";

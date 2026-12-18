@@ -49,7 +49,6 @@ const env = {
   SMOKE_URL: "http://app.example",
 };
 
-// A healthy Kev, Ollama, app server and Redis; failure tests break one part.
 const fakeWorld = () => {
   const keys = new Set<string>();
 
@@ -164,7 +163,6 @@ test("main exits 1 naming the missing env without touching anything", async () =
 
 type World = ReturnType<typeof fakeWorld>;
 
-// [failing step, how many steps pass before it, how to break it, reason]
 const failures: [string, number, (world: World) => void, string][] = [
   [
     "Kev reachable",

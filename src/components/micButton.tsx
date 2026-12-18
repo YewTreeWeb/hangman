@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { MAX_MESSAGE_CHARS } from "@/lib/friendApi";
 import { cn } from "@/lib/utils";
 
-// lib.dom has the events but not the recogniser itself
 type Recognition = {
   lang: string;
   onresult: ((event: SpeechRecognitionEvent) => void) | null;
@@ -34,14 +33,24 @@ const NOT_WORKING = "Speech input isn't working. Type your question instead.";
 const BLOCKED =
   "The microphone is blocked. Allow it in your browser, or type instead.";
 
-// Web Speech error codes the player can do something about; the rest aren't working
 const speechErrors: Partial<Record<SpeechRecognitionErrorCode, string>> = {
   "not-allowed": BLOCKED,
   "service-not-allowed": BLOCKED,
   "no-speech": "Didn't catch that. Try again, or type instead.",
 };
 
-/** Speech input for one Call through the browser's Web Speech. */
+/**
+ * Runs speech input for one Call through the browser's Web Speech. The mic
+ * turns off without sending anything when the Call ends, or when disabled
+ * mid-sentence because the player sent a typed message.
+ *
+ * @param props - The mic's handlers and state.
+ * @param props.onText - Called with what the player said.
+ * @param props.onListening - Told when listening starts and stops.
+ * @param props.onNotice - Told why speech couldn't be sent.
+ * @param props.disabled - Whether speech input is off.
+ * @returns available, listening and toggle.
+ */
 function useSpeechInput({
   onText,
   onListening,
@@ -57,12 +66,10 @@ function useSpeechInput({
   }, [listening]);
 
   const stop = useRef(() => {});
-  // Turns the mic off without sending anything, for when the Call ends
   const release = useRef(() => {});
 
   useEffect(() => () => release.current(), []);
 
-  // Disabled mid-sentence (the player sent a typed message), so drop the speech
   useEffect(() => {
     if (disabled) release.current();
   }, [disabled]);
@@ -117,15 +124,21 @@ function useSpeechInput({
 
 type MicButtonProps = {
   onText: (text: string) => void;
-  // Told when listening starts and stops, so the Call doesn't go idle meanwhile
   onListening?: (on: boolean) => void;
-  // Why speech couldn't be sent: too long, a blocked mic, or nothing heard
   onNotice?: (text: string) => void;
-  // While the Friend is typing, so the player can't stack messages
   disabled?: boolean;
 };
 
-/** Hidden when the browser cannot recognise speech. */
+/**
+ * Toggles speech input for a Call. Hidden when the browser cannot recognise speech.
+ *
+ * @param props - The button's props.
+ * @param props.onText - Called with what the player said.
+ * @param props.onListening - Told when listening starts and stops, so the Call doesn't go idle meanwhile.
+ * @param props.onNotice - Told why speech couldn't be sent: too long, a blocked mic, or nothing heard.
+ * @param props.disabled - Whether the button is off, such as while the Friend is typing, so the player can't stack messages.
+ * @returns The mic button, or null without speech recognition.
+ */
 export function MicButton({
   onText,
   onListening = () => {},
