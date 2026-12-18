@@ -28,6 +28,7 @@ export type ScoreStorage = {
 type ScoresDeps = {
   storage: ScoreStorage;
   hit: CallStorage["hit"];
+  release: CallStorage["release"];
   verify: VerifyToken;
   clientIpHeader?: string;
 };
@@ -36,11 +37,11 @@ export const NAME_CHECKS_PER_IP = 60;
 
 const NAME_CHECK_WINDOW_MS = 60_000;
 
-export const CLAIMS_PER_IP = 10;
+export const CLAIMS_PER_ACCOUNT = 10;
 
 const CLAIM_WINDOW_MS = 60_000;
 
-export const SAVES_PER_IP = 10;
+export const SAVES_PER_ACCOUNT = 10;
 
 const SAVE_WINDOW_MS = 60_000;
 
@@ -65,11 +66,11 @@ export const memoryScoreStorage = (
   return {
     top: async (n) =>
       Object.entries(players)
-        .map(([sub, { name, score }]) => ({
-          name: names.get(sub) ?? name,
-          score,
-        }))
-        .filter(({ name }) => name)
+        .flatMap(([sub, { score }]) => {
+          const name = names.get(sub);
+
+          return name ? [{ name, score }] : [];
+        })
         .sort((a, b) => b.score - a.score)
         .slice(0, n),
     nameOwner,
@@ -119,22 +120,34 @@ const savedScore = async (req: Request) => {
 
 type Limit = { key: string; windowMs: number; max: number };
 
-const signedInSub = async (
-  req: Request,
-  server: ClientAddress | undefined,
-  { hit, verify, clientIpHeader }: Omit<ScoresDeps, "storage">,
-  { key, windowMs, max }: Limit,
-): Promise<string | Response> => {
-  const ip = clientIp(req, server, clientIpHeader);
-
-  if ((await hit(`${key}:${ip}`, windowMs)) > max)
-    return Response.json({ error: "rate-limited" }, { status: 429 });
-
-  const token = bearerToken(req);
-  const sub = token && (await verify(token));
-
-  return sub || Response.json({ error: "invalid-token" }, { status: 401 });
+const NAME_CHECK_LIMIT = {
+  key: "names",
+  windowMs: NAME_CHECK_WINDOW_MS,
+  max: NAME_CHECKS_PER_IP,
 };
+
+const CLAIM_LIMIT = {
+  key: "claims",
+  windowMs: CLAIM_WINDOW_MS,
+  max: CLAIMS_PER_ACCOUNT,
+};
+
+export const BAD_TOKENS_PER_IP = 20;
+
+const BAD_TOKEN_LIMIT = {
+  key: "bad-tokens",
+  windowMs: 60_000,
+  max: BAD_TOKENS_PER_IP,
+};
+
+const SAVE_LIMIT = {
+  key: "saves",
+  windowMs: SAVE_WINDOW_MS,
+  max: SAVES_PER_ACCOUNT,
+};
+
+const rateLimitedReply = () =>
+  Response.json({ error: "rate-limited" }, { status: 429 });
 
 const nameStatus = async (
   owner: string | undefined,
@@ -152,6 +165,7 @@ const nameStatus = async (
  * @param deps - The storage, counter and verifier the routes use, so tests can pass fakes.
  * @param deps.storage - Where Best Scores and Player Names live.
  * @param deps.hit - The Call storage's fixed-window counter, shared so every limit lives in one place.
+ * @param deps.release - Takes back a hit, so a valid token never counts towards its IP's forged-token limit.
  * @param deps.verify - Checks a signed-in player's access token.
  * @param deps.clientIpHeader - The trusted proxy's client IP header.
  * @returns The /api/scores and /api/players route table.
@@ -159,79 +173,97 @@ const nameStatus = async (
 export const scoresHandler = ({
   storage,
   hit,
+  release,
   verify,
   clientIpHeader,
-}: ScoresDeps) => ({
-  [SCORES_PATH]: {
-    GET: async () =>
-      Response.json({
-        scores: await storage.top(LEADERBOARD_SIZE),
-      } satisfies ScoresReply),
-    POST: async (req: Request, server?: ClientAddress) => {
-      const sub = await signedInSub(
-        req,
-        server,
-        { hit, verify, clientIpHeader },
-        { key: "saves", windowMs: SAVE_WINDOW_MS, max: SAVES_PER_IP },
-      );
+}: ScoresDeps) => {
+  const isOverLimit = async ({ key, windowMs, max }: Limit, id: string) =>
+    (await hit(`${key}:${id}`, windowMs)) > max;
 
-      if (sub instanceof Response) return sub;
+  const signedInSub = async (
+    req: Request,
+    server: ClientAddress | undefined,
+    limit: Limit,
+  ): Promise<string | Response> => {
+    const ip = clientIp(req, server, clientIpHeader);
 
-      const score = await savedScore(req);
+    if (await isOverLimit(BAD_TOKEN_LIMIT, ip)) return rateLimitedReply();
 
-      if (score === undefined)
-        return Response.json({ error: "invalid-score" }, { status: 400 });
+    const token = bearerToken(req);
+    const sub = token && (await verify(token));
 
-      if (!(await storage.saveScore(sub, score)))
-        return Response.json({ error: "no-name" }, { status: 409 });
+    if (!sub) return Response.json({ error: "invalid-token" }, { status: 401 });
 
-      return new Response(null, { status: 204 });
+    await release(`${BAD_TOKEN_LIMIT.key}:${ip}`);
+
+    return (await isOverLimit(limit, sub)) ? rateLimitedReply() : sub;
+  };
+
+  return {
+    [SCORES_PATH]: {
+      GET: async () =>
+        Response.json({
+          scores: await storage.top(LEADERBOARD_SIZE),
+        } satisfies ScoresReply),
+      POST: async (req: Request, server?: ClientAddress) => {
+        const sub = await signedInSub(req, server, SAVE_LIMIT);
+
+        if (sub instanceof Response) return sub;
+
+        const score = await savedScore(req);
+
+        if (score === undefined)
+          return Response.json({ error: "invalid-score" }, { status: 400 });
+
+        if (!(await storage.saveScore(sub, score)))
+          return Response.json({ error: "no-name" }, { status: 409 });
+
+        return new Response(null, { status: 204 });
+      },
     },
-  },
-  [PLAYERS_PATH]: {
-    POST: async (req: Request, server?: ClientAddress) => {
-      const sub = await signedInSub(
-        req,
-        server,
-        { hit, verify, clientIpHeader },
-        { key: "claims", windowMs: CLAIM_WINDOW_MS, max: CLAIMS_PER_IP },
-      );
+    [PLAYERS_PATH]: {
+      POST: async (req: Request, server?: ClientAddress) => {
+        const sub = await signedInSub(req, server, CLAIM_LIMIT);
 
-      if (sub instanceof Response) return sub;
+        if (sub instanceof Response) return sub;
 
-      const name = await claimedName(req);
+        const name = await claimedName(req);
 
-      if (!name)
-        return Response.json({ error: "invalid-name" }, { status: 400 });
+        if (!name)
+          return Response.json({ error: "invalid-name" }, { status: 400 });
 
-      if (!(await storage.claimName(sub, name)))
-        return Response.json({ error: "name-taken" }, { status: 409 });
+        if (!(await storage.claimName(sub, name)))
+          return Response.json({ error: "name-taken" }, { status: 409 });
 
-      return Response.json({ name } satisfies ClaimRequest);
+        return Response.json({ name } satisfies ClaimRequest);
+      },
     },
-  },
-  [`${PLAYERS_PATH}/:name`]: {
-    GET: async (
-      req: Request & { params: { name: string } },
-      server?: ClientAddress,
-    ) => {
-      const { name } = req.params;
+    [`${PLAYERS_PATH}/:name`]: {
+      GET: async (
+        req: Request & { params: { name: string } },
+        server?: ClientAddress,
+      ) => {
+        const { name } = req.params;
 
-      if (!isPlayerName(name))
-        return Response.json({ error: "invalid-name" }, { status: 400 });
+        if (!isPlayerName(name))
+          return Response.json({ error: "invalid-name" }, { status: 400 });
 
-      const ip = clientIp(req, server, clientIpHeader);
+        if (
+          await isOverLimit(
+            NAME_CHECK_LIMIT,
+            clientIp(req, server, clientIpHeader),
+          )
+        )
+          return rateLimitedReply();
 
-      if ((await hit(`names:${ip}`, NAME_CHECK_WINDOW_MS)) > NAME_CHECKS_PER_IP)
-        return Response.json({ error: "rate-limited" }, { status: 429 });
-
-      return Response.json({
-        status: await nameStatus(
-          await storage.nameOwner(name),
-          bearerToken(req),
-          verify,
-        ),
-      } satisfies NameCheckReply);
+        return Response.json({
+          status: await nameStatus(
+            await storage.nameOwner(name),
+            bearerToken(req),
+            verify,
+          ),
+        } satisfies NameCheckReply);
+      },
     },
-  },
-});
+  };
+};

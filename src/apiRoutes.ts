@@ -19,11 +19,14 @@ export function apiRoutes(clientIpHeader?: string) {
   const issuer = Bun.env.BUN_PUBLIC_ZITADEL_ISSUER;
   const clientId = Bun.env.BUN_PUBLIC_ZITADEL_CLIENT_ID;
 
+  const counters = redis ? redisCallStorage(redis) : memoryCallStorage();
+
   return {
     ...friendRoutes(redis, clientIpHeader),
     ...scoresHandler({
       storage: redis ? redisScoreStorage(redis) : memoryScoreStorage(),
-      hit: (redis ? redisCallStorage(redis) : memoryCallStorage()).hit,
+      hit: counters.hit,
+      release: counters.release,
       verify:
         issuer && clientId
           ? zitadelVerifier(issuer, clientId)

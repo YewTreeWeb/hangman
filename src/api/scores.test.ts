@@ -2,24 +2,28 @@ import { expect, test } from "bun:test";
 
 import { PLAYERS_PATH, SCORES_PATH } from "@/lib/scoresApi";
 
-import { memoryCallStorage } from "./friend";
+import { type CallStorage, memoryCallStorage } from "./friend";
 import type { VerifyToken } from "./playerToken";
 import {
-  CLAIMS_PER_IP,
+  BAD_TOKENS_PER_IP,
+  CLAIMS_PER_ACCOUNT,
   memoryScoreStorage,
   NAME_CHECKS_PER_IP,
-  SAVES_PER_IP,
+  SAVES_PER_ACCOUNT,
   scoresHandler,
 } from "./scores";
 
 const fakeVerify: VerifyToken = async (token) =>
   token.startsWith("token-") ? token.slice("token-".length) : undefined;
 
+const countersOf = ({ hit, release }: CallStorage) => ({ hit, release });
+
 const handlerWith = (players: Parameters<typeof memoryScoreStorage>[0]) =>
   scoresHandler({
     storage: memoryScoreStorage(players),
-    hit: memoryCallStorage().hit,
+    ...countersOf(memoryCallStorage()),
     verify: fakeVerify,
+    clientIpHeader: "x-forwarded-for",
   });
 
 const getScores = (players: Parameters<typeof memoryScoreStorage>[0]) =>
@@ -115,10 +119,12 @@ test("an invalid token is treated as a guest", async () => {
   expect(await signedInCheck("Mat", "forged")).toEqual({ status: "taken" });
 });
 
-test("a name that breaks the naming rule is rejected", async () => {
-  for (const name of ["ab", "a".repeat(17), "bad name", "émile"])
+test.each(["ab", "a".repeat(17), "bad name", "émile"])(
+  "the name %p breaks the naming rule and is rejected",
+  async (name) => {
     expect((await checkName(name)).status).toBe(400);
-});
+  },
+);
 
 test("name checks are rate-limited per client", async () => {
   const handler = handlerWith({});
@@ -131,15 +137,24 @@ test("name checks are rate-limited per client", async () => {
   expect(statuses.at(-1)).toBe(429);
 });
 
+const requestHeaders = (token: string | undefined, ip: string) => {
+  const headers = new Headers({ "x-forwarded-for": ip });
+
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  return headers;
+};
+
 const claimName = (
   name: string,
   token: string | undefined,
   handler = handlerWith({ a: { name: "Mat", score: 10 } }),
+  ip = "203.0.113.1",
 ) =>
   handler[PLAYERS_PATH].POST(
     new Request(`http://localhost${PLAYERS_PATH}`, {
       method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: requestHeaders(token, ip),
       body: JSON.stringify({ name }),
     }),
   );
@@ -190,20 +205,58 @@ test("renaming keeps the Best Score and frees the old name", async () => {
   expect((await claimName("Mat", "token-b", handler)).status).toBe(200);
 });
 
-test("a claim without a valid token is refused", async () => {
-  for (const token of [undefined, "forged"])
-    expect((await claimName("Ann", token)).status).toBe(401);
+test.each([
+  { label: "no token", token: undefined },
+  { label: "a forged token", token: "forged" },
+])("a claim with $label is refused", async ({ token }) => {
+  expect((await claimName("Ann", token)).status).toBe(401);
 });
 
 test("a claim for a name that breaks the naming rule is rejected", async () => {
   expect((await claimName("a b", "token-b")).status).toBe(400);
 });
 
-test("claims are rate-limited per client", async () => {
+test("forged tokens from one IP are refused before they are checked", async () => {
+  let checks = 0;
+
+  const handler = scoresHandler({
+    storage: memoryScoreStorage(),
+    ...countersOf(memoryCallStorage()),
+    verify: async (token) => {
+      checks++;
+
+      return fakeVerify(token);
+    },
+    clientIpHeader: "x-forwarded-for",
+  });
+
+  const statuses: number[] = [];
+
+  for (let i = 0; i <= BAD_TOKENS_PER_IP; i++)
+    statuses.push((await claimName("Ann", "forged", handler)).status);
+
+  expect(statuses.at(-2)).toBe(401);
+  expect(statuses.at(-1)).toBe(429);
+  expect(checks).toBe(BAD_TOKENS_PER_IP);
+});
+
+test("valid tokens never count towards an IP's forged-token limit", async () => {
   const handler = handlerWith({});
   const statuses: number[] = [];
 
-  for (let i = 0; i <= CLAIMS_PER_IP; i++)
+  for (let i = 0; i <= BAD_TOKENS_PER_IP; i++)
+    statuses.push(
+      (await claimName(`Player${i}`, `token-account${i}`, handler)).status,
+    );
+
+  expect(statuses.every((status) => status === 200)).toBe(true);
+});
+
+test("claims are rate-limited per account", async () => {
+  const handler = handlerWith({});
+  const statuses: number[] = [];
+
+  for (let i = 0; i <= CLAIMS_PER_ACCOUNT; i++)
     statuses.push((await claimName("Ann", "token-b", handler)).status);
 
   expect(statuses.at(-2)).toBe(200);
@@ -211,14 +264,15 @@ test("claims are rate-limited per client", async () => {
 });
 
 const saveScore = (
-  score: number | string | null | number[],
+  score: number | string | null | readonly number[],
   token: string | undefined,
   handler = handlerWith({ a: { name: "Mat", score: 50 } }),
+  ip = "203.0.113.1",
 ) =>
   handler[SCORES_PATH].POST(
     new Request(`http://localhost${SCORES_PATH}`, {
       method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: requestHeaders(token, ip),
       body: JSON.stringify({ score }),
     }),
   );
@@ -252,10 +306,21 @@ test("a score has no upper cap", async () => {
   });
 });
 
-test("a score that is not a non-negative integer is rejected", async () => {
-  for (const score of [-1, 1.5, "ten", null, "80", "1e3", "0x10", [5]])
+test.each([
+  { label: "-1", score: -1 },
+  { label: "1.5", score: 1.5 },
+  { label: "the word ten", score: "ten" },
+  { label: "null", score: null },
+  { label: "the string 80", score: "80" },
+  { label: "the string 1e3", score: "1e3" },
+  { label: "the string 0x10", score: "0x10" },
+  { label: "the list [5]", score: [5] },
+])(
+  "a score of $label is not a non-negative integer and is rejected",
+  async ({ score }) => {
     expect((await saveScore(score, "token-a")).status).toBe(400);
-});
+  },
+);
 
 test("an account without a Player Name can't save a score", async () => {
   const handler = handlerWith({ a: { name: "Mat", score: 50 } });
@@ -268,16 +333,18 @@ test("an account without a Player Name can't save a score", async () => {
   });
 });
 
-test("a save without a valid token is refused", async () => {
-  for (const token of [undefined, "forged"])
-    expect((await saveScore(80, token)).status).toBe(401);
+test.each([
+  { label: "no token", token: undefined },
+  { label: "a forged token", token: "forged" },
+])("a save with $label is refused", async ({ token }) => {
+  expect((await saveScore(80, token)).status).toBe(401);
 });
 
-test("saves are rate-limited per client", async () => {
+test("saves are rate-limited per account", async () => {
   const handler = handlerWith({ a: { name: "Mat", score: 50 } });
   const statuses: number[] = [];
 
-  for (let i = 0; i <= SAVES_PER_IP; i++)
+  for (let i = 0; i <= SAVES_PER_ACCOUNT; i++)
     statuses.push((await saveScore(80, "token-a", handler)).status);
 
   expect(statuses.at(-2)).toBe(204);
@@ -290,7 +357,7 @@ test("a game that scored 0 is not recorded", async () => {
 
   const handler = scoresHandler({
     storage,
-    hit: memoryCallStorage().hit,
+    ...countersOf(memoryCallStorage()),
     verify: fakeVerify,
   });
 
@@ -299,3 +366,48 @@ test("a game that scored 0 is not recorded", async () => {
     scores: [],
   });
 });
+
+const accountLimited = [
+  {
+    route: "claims",
+    max: CLAIMS_PER_ACCOUNT,
+    send: (handler: ReturnType<typeof handlerWith>, sub: string, ip: string) =>
+      claimName(`Player-${sub}`, `token-${sub}`, handler, ip),
+  },
+  {
+    route: "saves",
+    max: SAVES_PER_ACCOUNT,
+    send: (handler: ReturnType<typeof handlerWith>, sub: string, ip: string) =>
+      saveScore(80, `token-${sub}`, handler, ip),
+  },
+];
+
+const twoPlayers = {
+  a: { name: "Mat", score: 50 },
+  b: { name: "Bob", score: 50 },
+};
+
+test.each(accountLimited)(
+  "$route from two accounts on one IP each get their own limit",
+  async ({ max, send }) => {
+    const handler = handlerWith(twoPlayers);
+    const statuses: number[] = [];
+
+    for (let i = 0; i <= max; i++)
+      statuses.push((await send(handler, "a", "203.0.113.1")).status);
+
+    expect(statuses.at(-1)).toBe(429);
+    expect((await send(handler, "b", "203.0.113.1")).status).not.toBe(429);
+  },
+);
+
+test.each(accountLimited)(
+  "$route from one account across IPs share one limit",
+  async ({ max, send }) => {
+    const handler = handlerWith(twoPlayers);
+
+    for (let i = 0; i < max; i++) await send(handler, "a", `203.0.113.${i}`);
+
+    expect((await send(handler, "a", "198.51.100.1")).status).toBe(429);
+  },
+);

@@ -5,9 +5,11 @@ type Redis = {
   mget: (...keys: string[]) => Promise<(string | null)[]>;
   get: (key: string) => Promise<string | null>;
   hget: (key: string, field: string) => Promise<string | null>;
-  hsetnx: (key: string, field: string, value: string) => Promise<boolean>;
-  hdel: (key: string, field: string) => Promise<number>;
-  set: (key: string, value: string, get: "GET") => Promise<string | null>;
+  eval: (
+    script: string,
+    keys: number,
+    ...keysAndArgs: string[]
+  ) => Promise<number>;
   zadd: (
     key: string,
     gt: "GT",
@@ -17,6 +19,21 @@ type Redis = {
 };
 
 const playerKey = (sub: string) => `player:${sub}`;
+
+const claimScript = `
+if redis.call("HSETNX", KEYS[1], ARGV[1], ARGV[2]) == 0
+  and redis.call("HGET", KEYS[1], ARGV[1]) ~= ARGV[2] then
+  return 0
+end
+local old = redis.call("SET", KEYS[2], ARGV[3], "GET")
+if old then
+  local oldField = string.lower(old)
+  if oldField ~= ARGV[1] and redis.call("HGET", KEYS[1], oldField) == ARGV[2] then
+    redis.call("HDEL", KEYS[1], oldField)
+  end
+end
+return 1
+`;
 
 /**
  * Keeps the Leaderboard in Redis as ADR 0003 lays it out: highscores, player:<sub> and names.
@@ -46,21 +63,16 @@ export const redisScoreStorage = (redis: Redis): ScoreStorage => ({
   },
   nameOwner: async (name) =>
     (await redis.hget("names", name.toLowerCase())) ?? undefined,
-  claimName: async (sub, name) => {
-    const field = name.toLowerCase();
-
-    if (
-      !(await redis.hsetnx("names", field, sub)) &&
-      (await redis.hget("names", field)) !== sub
-    )
-      return false;
-
-    const old = (await redis.set(playerKey(sub), name, "GET"))?.toLowerCase();
-
-    if (old && old !== field) await redis.hdel("names", old);
-
-    return true;
-  },
+  claimName: async (sub, name) =>
+    (await redis.eval(
+      claimScript,
+      2,
+      "names",
+      playerKey(sub),
+      name.toLowerCase(),
+      sub,
+      name,
+    )) === 1,
   saveScore: async (sub, score) => {
     if (!(await redis.get(playerKey(sub)))) return false;
 

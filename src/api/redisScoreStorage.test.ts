@@ -36,15 +36,6 @@ const fakeRedis = (
 
       return hash.get(field) ?? null;
     },
-    hsetnx: async (key: string, field: string, value: string) => {
-      commands.push(["HSETNX", key, field, value].join(" "));
-
-      if (hash.has(field)) return false;
-
-      hash.set(field, value);
-
-      return true;
-    },
     zadd: async (key: string, gt: "GT", score: number, sub: string) => {
       commands.push(["ZADD", key, gt, score, sub].join(" "));
 
@@ -52,20 +43,44 @@ const fakeRedis = (
 
       return 0;
     },
-    hdel: async (key: string, field: string) => {
-      commands.push(["HDEL", key, field].join(" "));
+    eval: async (
+      _script: string,
+      _keys: number,
+      namesKey: string,
+      player: string,
+      field: string,
+      sub: string,
+      name: string,
+    ) => {
+      commands.push(["HSETNX", namesKey, field, sub].join(" "));
 
-      return Number(hash.delete(field));
-    },
-    set: async (key: string, value: string, get: "GET") => {
-      commands.push(["SET", key, value, get].join(" "));
+      const isClaimed = !hash.has(field);
 
-      const sub = key.replace("player:", "");
-      const old = names[sub] ?? null;
+      if (isClaimed) hash.set(field, sub);
 
-      names[sub] = value;
+      if (!isClaimed) {
+        commands.push(["HGET", namesKey, field].join(" "));
 
-      return old;
+        if (hash.get(field) !== sub) return 0;
+      }
+
+      commands.push(["SET", player, name, "GET"].join(" "));
+
+      const owner = player.replace("player:", "");
+      const oldField = names[owner]?.toLowerCase();
+
+      names[owner] = name;
+
+      if (!oldField || oldField === field) return 1;
+
+      commands.push(["HGET", namesKey, oldField].join(" "));
+
+      if (hash.get(oldField) !== sub) return 1;
+
+      commands.push(["HDEL", namesKey, oldField].join(" "));
+      hash.delete(oldField);
+
+      return 1;
     },
   };
 };
@@ -185,4 +200,17 @@ test("a game that scored 0 is not recorded", async () => {
 
   expect(await redisScoreStorage(redis).saveScore("sub-mat", 0)).toBe(true);
   expect(redis.commands).toEqual(["GET player:sub-mat"]);
+});
+
+test("re-claiming the old name while renaming in another tab keeps the names consistent", async () => {
+  const storage = redisScoreStorage(fakeRedis({}, { "sub-mat": "Ann" }));
+
+  await Promise.all([
+    storage.claimName("sub-mat", "Bob"),
+    storage.claimName("sub-mat", "Ann"),
+  ]);
+
+  expect(await storage.nameOwner("ann")).toBe("sub-mat");
+  expect(await storage.nameOwner("bob")).toBeUndefined();
+  expect(await storage.claimName("sub-cat", "Ann")).toBe(false);
 });

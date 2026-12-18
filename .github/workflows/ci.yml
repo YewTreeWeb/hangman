@@ -11,6 +11,17 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # a throwaway Redis, so src/api/redis.integration.test.ts runs the real Lua scripts on every push
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
 
@@ -29,6 +40,8 @@ jobs:
 
       - name: Test
         run: bun test
+        env:
+          REDIS_TEST_URL: redis://localhost:6379/15
 
       - name: Build
         run: bun run build
