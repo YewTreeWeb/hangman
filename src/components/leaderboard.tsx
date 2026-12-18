@@ -28,8 +28,9 @@ const fetchScores = async () => {
 
   if (!res.ok) throw new Error(`GET ${SCORES_PATH} answered ${res.status}`);
 
-  // SAFETY: the scores API answers 200 with a ScoresReply
-  return ((await res.json()) as ScoresReply).scores;
+  const reply: ScoresReply = await res.json();
+
+  return reply.scores;
 };
 
 function Scores({ board }: { board: Board }) {
@@ -53,7 +54,6 @@ function Scores({ board }: { board: Board }) {
   );
 }
 
-// The ten highest Best Scores, fetched afresh each time it opens
 export function Leaderboard() {
   const [board, setBoard] = useState<Board>({ status: "loading" });
 

@@ -8,7 +8,6 @@ const ISSUER = "https://zitadel.test";
 
 const CLIENT_ID = "404225282187266768";
 
-// A key set standing in for Zitadel's JWKS, and one it doesn't know about
 const zitadel = await generateKeyPair("RS256");
 const stranger = await generateKeyPair("RS256");
 
@@ -24,7 +23,6 @@ const token = ({
   issuer = ISSUER,
   expires = "5m",
   key = zitadel.privateKey,
-  // Zitadel puts the project ID and the project's client IDs in aud
   audience = ["404225000000000000", CLIENT_ID],
 }: {
   issuer?: string;

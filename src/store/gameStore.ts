@@ -20,7 +20,6 @@ type RoundTypes = {
   status: RoundStatus;
   timeLeft: number | null;
   timerSpeed: number | null;
-  // Held while a Phone a Friend Call is open
   timerPaused: boolean;
   revealedSlots: number;
 };
@@ -52,14 +51,12 @@ type GameState = {
 
 type UserState = {
   name: string;
-  // The name Play last claimed for the signed-in Player Account; "" until then
   claimedName: string;
   score: number;
   lives: number;
   solved: number;
   activePowers: string[];
   streak: number;
-  // Points the last won round added, shown in the win dialog
   earned: number;
   setName: (name: string) => void;
   setClaimedName: (claimedName: string) => void;
@@ -108,7 +105,6 @@ export const useGameStore = create<GameState>()(
     {
       name: "hangman",
       version: 2,
-      // v1 stored capitalised levels ("Easy"); drop it rather than migrate
       migrate: () => ({}),
       partialize: (s) => ({
         difficulty: s.difficulty,
@@ -130,7 +126,6 @@ export const useUserStore = create<UserState>()(
       streak: 0,
       earned: 0,
       setActivePowers: (powers) => set({ activePowers: powers }),
-      // Frees one use of a power so its button enables again
       cancelPower: (power) =>
         set((s) => {
           const index = s.activePowers.indexOf(power);
@@ -139,7 +134,6 @@ export const useUserStore = create<UserState>()(
             ? s
             : { activePowers: s.activePowers.toSpliced(index, 1) };
         }),
-      // Only a name that keeps the naming rule is stored; anything else clears it
       setName: (name) => set({ name: isPlayerName(name) ? name : "" }),
       setClaimedName: (claimedName) => set({ claimedName }),
       setScore: (score) => set({ score }),
@@ -149,8 +143,6 @@ export const useUserStore = create<UserState>()(
       setEarned: (earned) => set({ earned }),
     }),
     {
-      // Kept apart from the game's "hangman" key, so its migrations leave it alone.
-      // The name survives the sign-in redirect and later visits.
       name: "hangman-user",
       partialize: (s) => ({ name: s.name }),
     },

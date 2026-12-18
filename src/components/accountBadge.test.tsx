@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import { useUserStore } from "@/store/gameStore";
+import { fakeAuth } from "@/test-utils";
 
 import { AccountBadge } from "./accountBadge";
 
@@ -24,10 +25,7 @@ const renderBadge = (isAuthenticated: boolean) => {
   > = { isAuthenticated, signinRedirect, signoutRedirect };
 
   return render(
-    <AuthContext.Provider
-      // SAFETY: the badge only reads isAuthenticated and the two redirects
-      value={auth as AuthContextProps}
-    >
+    <AuthContext.Provider value={fakeAuth(auth)}>
       <AccountBadge />
     </AuthContext.Provider>,
   );

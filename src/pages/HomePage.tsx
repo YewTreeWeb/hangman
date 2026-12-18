@@ -11,12 +11,10 @@ import { useState } from "react";
 import { PlayerNameField } from "@/components/playerNameField";
 import { usePlayerToken } from "@/hooks/usePlayerToken";
 import { type ClaimRequest, PLAYERS_PATH } from "@/lib/scoresApi";
-import { cn, levelOptions, levels, newRound, resetGame } from "@/lib/utils";
+import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
+import { levels } from "@/types/game-types";
 
-// Claims name for the signed-in player: "taken" when another account owns
-// it, "failed" for any other failure, as a score could never be saved
-// under a name the account doesn't hold
 const claimName = async (name: string, token: string) => {
   const res = await fetch(PLAYERS_PATH, {
     method: "POST",
@@ -36,20 +34,14 @@ export function HomePage() {
   const { setCategory, setPage, difficulty, category, setRound } =
     useGameStore();
 
-  // Only a name that keeps the naming rule is ever stored
   const { name, setClaimedName } = useUserStore();
   const playerToken = usePlayerToken();
-  // The name Play last failed to claim, so the field shows it as taken
   const [takenName, setTakenName] = useState<string>();
-  // The name Play last failed to claim for another reason, shown as an error
   const [failedName, setFailedName] = useState<string>();
 
-  // A signed-in player's name is claimed first, so a score save can never
-  // clash with another account's name; the game only starts once it is held
   const startGame = async () => {
     if (!difficulty) return;
 
-    // No token (a guest, or one that couldn't be renewed) plays as a guest
     const token = await playerToken();
 
     if (token) {
@@ -92,7 +84,6 @@ export function HomePage() {
 
   return (
     <div className="container mx-auto flex flex-col items-center justify-center gap-8 px-20 py-5">
-      {/* In the page flow, so it sits above the title and never overlaps it */}
       <div className="flex w-full justify-end">
         <AccountBadge />
       </div>

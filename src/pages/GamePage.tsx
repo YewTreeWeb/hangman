@@ -40,14 +40,10 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const gameWon = status === "won";
   const gameLost = status === "lost";
   const roundOver = gameWon || gameLost;
-  // A poison can take the last life in a round the player then wins, so the
-  // game is over whenever a round ends with no lives left. useAutoAdvance
-  // stops at 0 lives, so the Game Over dialog's Main Menu is the way on.
   const gameOver = roundOver && lives === 0;
 
   const saveScore = useSaveScore();
 
-  // The game ends when the last life goes, whichever guess or power took it
   useEffect(() => {
     if (gameOver) saveScore();
   }, [gameOver, saveScore]);

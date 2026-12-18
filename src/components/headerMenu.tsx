@@ -1,7 +1,8 @@
 import { useAccount } from "@/hooks/useAccount";
 import { useSaveScore } from "@/hooks/useSaveScore";
-import { endGame, levels, resetGame } from "@/lib/utils";
+import { endGame, resetGame } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
+import { levels } from "@/types/game-types";
 
 import { Button } from "./ui/button";
 import {
@@ -25,7 +26,6 @@ import {
   MenubarTrigger,
 } from "./ui/menubar";
 
-// Asks before leaving the game; children explain what the player loses
 function ConfirmLeave({
   trigger,
   onContinue,
@@ -121,7 +121,6 @@ export function HeaderMenu() {
           <MenubarTrigger
             className="hover:cursor-pointer"
             onClick={() => {
-              // Zitadel sends the player back to the app root, which then shows the home page
               saveScore();
               endGame();
               signOut();
@@ -130,7 +129,6 @@ export function HeaderMenu() {
             Sign out
           </MenubarTrigger>
         ) : (
-          // A guest's score isn't saved, so signing in ends the game for good
           <ConfirmLeave trigger="Sign in" onContinue={signIn}>
             Signing in takes you away from this game, so your game will end and
             its score won't be saved. Are you sure you want to continue?

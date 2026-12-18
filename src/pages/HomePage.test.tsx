@@ -9,11 +9,11 @@ import {
 } from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { User } from "oidc-client-ts";
 import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import type { NameCheckReply } from "@/lib/scoresApi";
 import { useGameStore, useUserStore } from "@/store/gameStore";
+import { fakeAuth, testUser } from "@/test-utils";
 
 import { HomePage } from "./HomePage";
 
@@ -29,7 +29,6 @@ afterEach(() => {
   mock.restore();
 });
 
-// Answers every name check with this reply
 const serveNameCheck = (reply: () => Promise<Response>) =>
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(reply, { preconnect: fetch.preconnect }),
@@ -47,16 +46,12 @@ type PlayerAuth = Pick<AuthContextProps, "isAuthenticated" | "user"> &
 
 const signedIn: PlayerAuth = {
   isAuthenticated: true,
-  // SAFETY: the home page only reads the user's access token
-  user: { access_token: "player-token" } as AuthContextProps["user"],
+  user: testUser("player-token"),
 };
 
 const renderHome = (auth: GuestAuth | PlayerAuth = guest) =>
   render(
-    <AuthContext.Provider
-      // SAFETY: the home page only reads isAuthenticated, user and signinRedirect
-      value={auth as AuthContextProps}
-    >
+    <AuthContext.Provider value={fakeAuth(auth)}>
       <HomePage />
     </AuthContext.Provider>,
   );
@@ -65,7 +60,6 @@ const nameInput = () => screen.getByLabelText("Player name");
 
 const playButton = () => screen.getByRole("button", { name: "Play" });
 
-// Types a name, then moves focus on, as tabbing to the difficulty picker does
 const enterName = (name: string) => {
   fireEvent.change(nameInput(), { target: { value: name } });
   fireEvent.blur(nameInput());
@@ -150,10 +144,8 @@ test("an expired token is renewed before the name check", async () => {
 
   renderHome({
     isAuthenticated: true,
-    // SAFETY: the home page only reads the user's access token and expiry
-    user: { access_token: "stale", expired: true } as AuthContextProps["user"],
-    // SAFETY: the check only reads the renewed user's access token
-    signinSilent: async () => ({ access_token: "renewed" }) as User,
+    user: testUser("stale", true),
+    signinSilent: async () => testUser("renewed"),
   });
 
   enterName("Mat");
@@ -217,7 +209,6 @@ test("the check waits for typing to stop, then runs once", async () => {
   expect(check).toHaveBeenCalledWith("/api/players/Matty", expect.anything());
 });
 
-// Answers name checks with status and claims (POST) with claimStatus
 const answerWithClaim = (
   status: NameCheckReply["status"],
   claimStatus: number,
@@ -288,8 +279,7 @@ test("a player whose expired token can't be renewed plays as a guest", async () 
 
   renderHome({
     isAuthenticated: true,
-    // SAFETY: the home page only reads the user's access token and expiry
-    user: { access_token: "stale", expired: true } as AuthContextProps["user"],
+    user: testUser("stale", true),
     signinSilent: () => Promise.reject(new Error("invalid_grant")),
   });
 

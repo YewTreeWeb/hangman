@@ -3,8 +3,6 @@ import { useAccount } from "@/hooks/useAccount";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
-// The home page's sign-in state; no game is in progress here, so signing
-// in or out needs no confirmation and has no score to save
 export function AccountBadge() {
   const { isSignedIn, claimedName, signIn, signOut } = useAccount();
 
@@ -19,7 +17,6 @@ export function AccountBadge() {
   const label = claimedName ? `Signed in as ${claimedName}` : "Signed in";
 
   return (
-    // Wraps rather than overflowing at phone width
     <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
       <Badge
         role="status"

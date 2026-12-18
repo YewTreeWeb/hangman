@@ -21,7 +21,12 @@ const TTS_TIMEOUT_MS = 8_000;
 // omitted model header falls back to the paid s3-pro, so this is never optional.
 const freeModel = "s3-pro-free";
 
-// The key is only ever sent to Fish Audio, never to the client
+/**
+ * Creates the Fish Audio voice client; the key is only ever sent to Fish Audio, never to the browser.
+ *
+ * @param key - The Fish Audio API key.
+ * @returns A TtsClient whose synthesise rejects when the key is unset or Fish Audio refuses.
+ */
 export const fishTts = (key = Bun.env.FISH_API_KEY): TtsClient => ({
   synthesise: async (text, voice) => {
     if (!key) throw new Error("FISH_API_KEY is not set");

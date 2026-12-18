@@ -8,7 +8,15 @@ const CHAT_TIMEOUT_MS = 20_000;
 // The chat model the Friend runs on unless OLLAMA_MODEL names another
 export const defaultOllamaModel = "llama3.2";
 
-// Ollama's /api/chat, non-streaming
+/**
+ * Creates a client for Ollama's non-streaming /api/chat.
+ *
+ * @param url - Ollama's base URL.
+ * @param model - The chat model the Friend runs on.
+ * @param headers - Cloudflare Access headers for the tunnel.
+ * @param fetch - The fetch to send requests with; a fake in tests.
+ * @returns A ChatClient whose ping rejects unless the model is pulled.
+ */
 export const ollamaChat = (
   url: string,
   model = Bun.env.OLLAMA_MODEL || defaultOllamaModel,

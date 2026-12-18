@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-type LevelTypes = "Easy" | "Medium" | "Hard" | "Executioner";
+export const levels = ["easy", "medium", "hard", "executioner"] as const;
 
-export type LevelKey = Lowercase<LevelTypes>;
+export type LevelKey = (typeof levels)[number];
 
 export type GamePageProps = "home" | "game" | "result";
 

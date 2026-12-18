@@ -12,7 +12,6 @@ import {
   scoresHandler,
 } from "./scores";
 
-// Stands in for Zitadel: "token-<sub>" is a valid token for that sub
 const fakeVerify: VerifyToken = async (token) =>
   token.startsWith("token-") ? token.slice("token-".length) : undefined;
 
@@ -53,7 +52,6 @@ test("an account without a Player Name is left off the Leaderboard", async () =>
 });
 
 test("the Leaderboard stops at the top 10", async () => {
-  // Twelve players scoring 1 to 12
   const players = Object.fromEntries(
     Array.from({ length: 12 }, (_, i) => [
       `sub${i}`,
@@ -72,7 +70,6 @@ test("an empty Leaderboard is an empty list", async () => {
   expect(await (await getScores({})).json()).toEqual({ scores: [] });
 });
 
-// Asks whether a Player Name is free, as Bun's router would pass it
 const checkName = (
   name: string,
   handler = handlerWith({ a: { name: "Mat", score: 10 } }),
@@ -134,7 +131,6 @@ test("name checks are rate-limited per client", async () => {
   expect(statuses.at(-1)).toBe(429);
 });
 
-// Claims a Player Name, as Play does for a signed-in player
 const claimName = (
   name: string,
   token: string | undefined,
@@ -214,7 +210,6 @@ test("claims are rate-limited per client", async () => {
   expect(statuses.at(-1)).toBe(429);
 });
 
-// Saves a score, as the end of a signed-in player's game does
 const saveScore = (
   score: number | string | null | number[],
   token: string | undefined,

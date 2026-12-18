@@ -8,7 +8,6 @@ afterEach(() => {
   mock.restore();
 });
 
-// Answers GET /api/scores with this reply
 const serveScores = (reply: () => Promise<Response>) =>
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(reply, { preconnect: fetch.preconnect }),

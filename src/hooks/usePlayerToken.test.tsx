@@ -1,23 +1,22 @@
 import { expect, mock, test } from "bun:test";
 
 import { renderHook } from "@testing-library/react";
-import type { User } from "oidc-client-ts";
 import type { ReactNode } from "react";
 import { AuthContext, type AuthContextProps } from "react-oidc-context";
+
+import { fakeAuth, testUser } from "@/test-utils";
 
 import { usePlayerToken } from "./usePlayerToken";
 
 type TokenAuth = Pick<AuthContextProps, "user" | "signinSilent">;
 
-// SAFETY: the hook only reads the user's access token and expiry
 const user = (access_token: string, expired: boolean) =>
-  ({ access_token, expired }) as User;
+  testUser(access_token, expired);
 
 const tokenWith = (auth: TokenAuth) =>
   renderHook(() => usePlayerToken(), {
     wrapper: ({ children }: { children: ReactNode }) => (
-      // SAFETY: the hook only reads user and signinSilent
-      <AuthContext.Provider value={auth as AuthContextProps}>
+      <AuthContext.Provider value={fakeAuth(auth)}>
         {children}
       </AuthContext.Provider>
     ),

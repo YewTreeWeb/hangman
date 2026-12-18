@@ -7,19 +7,19 @@ import { usePlayerToken } from "./usePlayerToken";
 
 /**
  * Saves a signed-in player's score as their game ends, so the server can
- * keep it as their Best Score. Does nothing for a guest, or for a player
- * whose expired token couldn't be renewed.
+ * keep it as their Best Score. The save uses fetch keepalive so it finishes
+ * as the player leaves, and a failed save is dropped rather than holding
+ * them up.
+ *
+ * @returns A function that saves the current score; it does nothing for a
+ * guest, or for a player whose expired token couldn't be renewed.
  */
 export const useSaveScore = () => {
   const playerToken = usePlayerToken();
 
   return useCallback(() => {
-    // Read now: the game resets the score straight after asking for a save
     const { score } = useUserStore.getState();
 
-    // keepalive lets the save finish as the player leaves the game. A failed
-    // save only costs this game's chance at a Best Score, so it is dropped
-    // rather than holding the player up.
     void playerToken().then((token) => {
       if (!token) return;
 

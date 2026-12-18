@@ -15,7 +15,6 @@ const livesColour = {
   super: "text-teal-700 dark:text-teal-400",
 };
 
-// First heart glows after a red potion and turns green while poisoned
 const heartColour = (extraLife: boolean, poisoned: boolean) => {
   if (extraLife)
     return "text-yellow-700! drop-shadow-[0_0_0.25rem_var(--color-yellow-300)] dark:text-yellow-300!";
@@ -30,7 +29,6 @@ type StatsProps = {
   shield: ShieldKind;
   extraLife: boolean;
   poisoned: boolean;
-  // Seconds left in the round; null on levels without a timer
   timeLeft?: number | null;
 };
 
@@ -147,7 +145,6 @@ type KeyboardProps = {
   onGuess: (letter: string) => void;
 };
 
-// Zapped letters are hidden so they can't be guessed
 export function Keyboard({
   guessedLetters,
   zapped,
@@ -190,7 +187,6 @@ type PowerBarProps = {
   onUseSpecial: (power: PowerTypes) => void;
 };
 
-// Normal powers, then each special power the player currently holds
 export function PowerBar({
   powers,
   specialPowers,
@@ -202,7 +198,6 @@ export function PowerBar({
     (power) => (wonPowers[power.name] ?? 0) > 0,
   );
 
-  // Executioner has no normal powers, so the bar stays hidden until one is won
   if (powers.length === 0 && ownedSpecialPowers.length === 0) return null;
 
   return (

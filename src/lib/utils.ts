@@ -16,10 +16,20 @@ const { setDifficulty, setPage, setUnlockPowers, setRound } =
 const { setScore, setLives, setSolved, setStreak, setActivePowers, setEarned } =
   useUserStore.getState();
 
+/**
+ * Joins class names, letting later Tailwind classes override earlier ones.
+ *
+ * @param inputs - Class names, conditionals and arrays, as clsx takes them.
+ * @returns One merged class string.
+ */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * Starts a fresh game: score, lives, streak, used powers and round. Only the
+ * game's saved state is cleared, so the Player Name in hangman-user survives.
+ */
 export const resetGame = () => {
   setScore(0);
   setLives(3);
@@ -30,7 +40,6 @@ export const resetGame = () => {
     guessedLetters: [],
     status: "in-progress",
   });
-  // Only the game's own key: the Player Name in hangman-user must survive
   useGameStore.persist.clearStorage();
 };
 
@@ -60,9 +69,6 @@ export const levelOptions: Record<
   },
 };
 
-// SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
-export const levels = Object.keys(levelOptions) as LevelKey[];
-
 const wordLengths: Record<LevelKey, [number, number]> = {
   easy: [3, 5],
   medium: [6, 7],
@@ -79,14 +85,8 @@ const wordScores: Record<LevelKey, number> = {
 
 const randomWord = <T>(w: T[]) => w[Math.floor(Math.random() * w.length)]!;
 
-/**
- * Picks a random word whose length fits the level, from one category or all
- * of them when `cat` is "Random". Falls back to any word in the pool when no
- * word fits the length range.
- */
 const getWord = (cat: string, lvl: LevelKey) => {
-  // SAFETY: words.json maps each category name to an array of { word, hint } objects
-  const lists = words as Record<string, WordsObjType[]>;
+  const lists: Record<string, WordsObjType[]> = words;
 
   const wordPool =
     cat === "Random" ? Object.values(lists).flat() : (lists[cat] ?? []);
@@ -100,14 +100,30 @@ const getWord = (cat: string, lvl: LevelKey) => {
   return randomWord(wordLvlSize.length ? wordLvlSize : wordPool);
 };
 
-// 10 points per unique letter, multiplied by the level's word score
+/**
+ * Scores a word: 10 points per unique letter, times the level's word score.
+ *
+ * @param word - The word.
+ * @param level - The level being played.
+ * @returns The word's points.
+ */
 export const wordPoints = (word: string, level: LevelKey) =>
   new Set(word).size * 10 * wordScores[level];
 
-// A streak above 1 multiplies the word's points
+/**
+ * Scores a won round, where a streak above 1 multiplies the word's points.
+ *
+ * @param word - The round's word.
+ * @param level - The level being played.
+ * @param streak - The player's streak before this round.
+ * @returns The round's points.
+ */
 export const roundPoints = (word: string, level: LevelKey, streak: number) =>
   wordPoints(word, level) * Math.max(streak, 1);
 
+/**
+ * Ends the game and goes back to the home page.
+ */
 export const endGame = () => {
   setDifficulty(null);
   setUnlockPowers(false);
@@ -115,6 +131,13 @@ export const endGame = () => {
   setPage("home");
 };
 
+/**
+ * Adds a won round's points to the score and grows the streak.
+ *
+ * @param points - Bonus points on top of the round's own.
+ * @param streakAddon - How much the streak grows.
+ * @returns The points the round added, or 0 when no level is set.
+ */
 export const settleWin = (points = 0, streakAddon = 1) => {
   const { round, difficulty } = useGameStore.getState();
   const { score, streak } = useUserStore.getState();
@@ -131,7 +154,13 @@ export const settleWin = (points = 0, streakAddon = 1) => {
   return totalPoints;
 };
 
-// A shield saves the life, a super shield saves the life, the streak and from the bomb
+/**
+ * Settles a lost round. A super shield saves everything; otherwise the streak
+ * resets, a bomb takes every life and a shield saves the life.
+ *
+ * @param shields - The shields up when the round was lost.
+ * @param bomb - Whether a bomb lost the round.
+ */
 export const settleLoss = (shields: Shields, bomb = false) => {
   const { lives } = useUserStore.getState();
 
@@ -143,7 +172,12 @@ export const settleLoss = (shields: Shields, bomb = false) => {
   else if (!shields.shield) setLives(lives - 1);
 };
 
-// Wins the round with or without points, for powers that reveal the word
+/**
+ * Wins the round by revealing the whole word, for powers that do so.
+ *
+ * @param points - Bonus points the power gives.
+ * @param streak - How much the streak grows.
+ */
 export const revealWord = (points = 0, streak = 0) => {
   const { round } = useGameStore.getState();
 
@@ -154,6 +188,14 @@ export const revealWord = (points = 0, streak = 0) => {
   settleWin(points, streak);
 };
 
+/**
+ * Starts a round with a random word that fits the level, from one category or
+ * all of them for "Random". Falls back to any word in the pool when none fits.
+ *
+ * @param cat - The category, or "Random".
+ * @param lvl - The level, which sets the word length and timer.
+ * @returns The round's word, hint, empty guesses and starting time.
+ */
 export const newRound = (cat: string, lvl: LevelKey) => ({
   ...getWord(cat, lvl),
   guessedLetters: [],

@@ -2,23 +2,18 @@ import { expect, test } from "bun:test";
 
 import { redisScoreStorage } from "./redisScoreStorage";
 
-// Just enough of Redis to hold the highscores sorted set, player: names and
-// the names hash, answering as Bun's RESP3 client does. Records each command
-// it was sent.
 const fakeRedis = (
   scores: Record<string, number>,
   names: Record<string, string>,
 ) => {
   const commands: string[] = [];
 
-  // The names hash, from each lowercase Player Name to its sub
   const hash = new Map(
     Object.entries(names).map(([sub, name]) => [name.toLowerCase(), sub]),
   );
 
   return {
     commands,
-    // Understands the one sorted-set read the storage makes: ZRANGE key 0 stop REV WITHSCORES
     send: async (command: string, args: string[]) => {
       commands.push([command, ...args].join(" "));
 
@@ -41,7 +36,6 @@ const fakeRedis = (
 
       return hash.get(field) ?? null;
     },
-    // Claims a lowercase Player Name for a sub unless it already has an owner
     hsetnx: async (key: string, field: string, value: string) => {
       commands.push(["HSETNX", key, field, value].join(" "));
 
@@ -51,7 +45,6 @@ const fakeRedis = (
 
       return true;
     },
-    // Understands the one sorted-set write the storage makes: ZADD key GT score member
     zadd: async (key: string, gt: "GT", score: number, sub: string) => {
       commands.push(["ZADD", key, gt, score, sub].join(" "));
 
@@ -64,7 +57,6 @@ const fakeRedis = (
 
       return Number(hash.delete(field));
     },
-    // SET key value GET answers the value it replaced
     set: async (key: string, value: string, get: "GET") => {
       commands.push(["SET", key, value, get].join(" "));
 

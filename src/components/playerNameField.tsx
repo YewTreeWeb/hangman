@@ -18,20 +18,15 @@ import {
 } from "@/lib/scoresApi";
 import { useUserStore } from "@/store/gameStore";
 
-// How long typing has to stop before the name is checked
 const CHECK_DELAY_MS = 400;
 
-// "unknown": the check failed or was rate-limited, so no verdict is shown
 type Verdict = NameCheckReply["status"] | "unknown";
 
-// "typing": a valid name that hasn't been asked about yet. "failed": Play
-// couldn't claim the name for a reason other than it being taken.
 type FieldState =
   "empty" | "invalid" | "typing" | "checking" | "failed" | Verdict;
 
 type Answer = { name: string; verdict: Verdict };
 
-// token: a signed-in player's access token, so the server can answer "yours"
 const checkName = async (
   name: string,
   token: string | undefined,
@@ -42,8 +37,11 @@ const checkName = async (
     signal,
   });
 
-  // SAFETY: the players API answers 200 with a NameCheckReply
-  return res.ok ? ((await res.json()) as NameCheckReply).status : "unknown";
+  if (!res.ok) return "unknown";
+
+  const reply: NameCheckReply = await res.json();
+
+  return reply.status;
 };
 
 const fieldState = (
@@ -60,11 +58,6 @@ const fieldState = (
   return answer?.name === input ? answer.verdict : "checking";
 };
 
-/**
- * Checks input once typing stops, or straight away on checkNow (focus moving
- * on). Never asks about a name that breaks the naming rule, and never asks
- * twice in a row about the same name.
- */
 function useNameCheck(input: string) {
   const playerToken = usePlayerToken();
   const [asked, setAsked] = useState(input);
@@ -97,7 +90,6 @@ function useNameCheck(input: string) {
   };
 }
 
-// Draws itself in through the .tick rule in index.css
 function Tick({ label }: { label: string }) {
   return (
     <svg
@@ -162,7 +154,6 @@ function Description({ state }: { state: FieldState }) {
   );
 }
 
-// What Play's last claim of input says, if it was refused
 const claimState = (
   input: string,
   takenName?: string,

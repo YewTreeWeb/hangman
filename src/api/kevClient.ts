@@ -33,6 +33,11 @@ type SystemOneRequest = {
   questions: typeof kevQuestions;
 };
 
+/**
+ * Rejects every Kev request because the server has no key for Kev.
+ *
+ * @throws {Error} Always, so the Call gets No Answer.
+ */
 const noKey = async () => {
   throw new Error("KEV_API_KEY is not set");
 };
@@ -44,8 +49,15 @@ export const kevWithoutKey: KevClient = { ping: noKey, judge: noKey };
 // Past this Kev counts as down: No Answer at Call start, judged as fine mid-Call
 const KEV_TIMEOUT_MS = 10_000;
 
-// Kev's System One API (https://github.com/jaredpalmer/kev); the key is required
-// because Kev refuses any request without it, even through the tunnel
+/**
+ * Creates a client for Kev's System One API (https://github.com/jaredpalmer/kev).
+ *
+ * @param apiKey - Kev's API key; Kev refuses any request without it, even through the tunnel.
+ * @param url - Kev's base URL.
+ * @param access - Cloudflare Access headers for the tunnel.
+ * @param fetch - The fetch to send requests with; a fake in tests.
+ * @returns A KevClient whose calls reject unless Kev answers OK within its timeout.
+ */
 export const kevClient = (
   apiKey: string,
   url: string,

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { User } from "oidc-client-ts";
 import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import { SCORES_PATH } from "@/lib/scoresApi";
 import { useGameStore, useUserStore } from "@/store/gameStore";
+import { fakeAuth, testUser } from "@/test-utils";
 
 import { HeaderMenu } from "./headerMenu";
 
@@ -34,17 +34,11 @@ const renderHeader = (isAuthenticated: boolean) => {
     isAuthenticated,
     signinRedirect,
     signoutRedirect,
-    // SAFETY: the header only reads the user's access token
-    user: isAuthenticated
-      ? ({ access_token: "player-token" } as AuthContextProps["user"])
-      : null,
+    user: isAuthenticated ? testUser("player-token") : null,
   };
 
   return render(
-    <AuthContext.Provider
-      // SAFETY: the header only reads isAuthenticated, user and the two redirects
-      value={auth as AuthContextProps}
-    >
+    <AuthContext.Provider value={fakeAuth(auth)}>
       <HeaderMenu />
     </AuthContext.Provider>,
   );
@@ -99,7 +93,6 @@ test("a name the account hasn't claimed is not shown", () => {
   expect(screen.queryByText("Mat")).toBeNull();
 });
 
-// Answers every save as the scores API does
 const serveSaves = () =>
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(async () => new Response(null, { status: 204 }), {
@@ -107,7 +100,6 @@ const serveSaves = () =>
     }),
   );
 
-// Lets a save finish getting the player's token
 const settle = () => act(async () => {});
 
 const goHome = () => {
@@ -200,20 +192,12 @@ test("an expired token is renewed before the score is saved", async () => {
     "isAuthenticated" | "user" | "signinSilent"
   > = {
     isAuthenticated: true,
-    // SAFETY: saving only reads the user's access token and expiry
-    user: {
-      access_token: "stale-token",
-      expired: true,
-    } as AuthContextProps["user"],
-    // SAFETY: saving only reads the renewed user's access token
-    signinSilent: async () => ({ access_token: "renewed-token" }) as User,
+    user: testUser("stale-token", true),
+    signinSilent: async () => testUser("renewed-token"),
   };
 
   render(
-    <AuthContext.Provider
-      // SAFETY: the header only reads isAuthenticated, user and signinSilent here
-      value={auth as AuthContextProps}
-    >
+    <AuthContext.Provider value={fakeAuth(auth)}>
       <HeaderMenu />
     </AuthContext.Provider>,
   );

@@ -85,7 +85,6 @@ export function Powers(props: PowerTypes) {
 
 type UnlockBadgeProps = { name: string; cost: number; onUnlock: () => void };
 
-// Lock icon that becomes an unlock button once the player can afford it
 function UnlockBadge({ name, cost, onUnlock }: UnlockBadgeProps) {
   const { score, setScore } = useUserStore();
   const affordable = score >= cost;

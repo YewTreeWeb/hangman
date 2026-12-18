@@ -18,9 +18,13 @@ const shieldKindOf = (shield: boolean, superShield: boolean): ShieldKind => {
 };
 
 /**
- * Power state for one game: what each normal and special power does when
- * used, the shields and zapped letters guessing depends on, and the dialogs
- * powers open.
+ * Holds the power state for one game: what each normal and special power does
+ * when used, the shields and zapped letters guessing depends on, and the
+ * dialogs powers open.
+ *
+ * @param difficulty - The level, which decides the powers on offer and whether they can fail.
+ * @returns The powers, held special powers, shields, zapped letters, dialog
+ * state, the Call, and resetPowers for the next round.
  */
 export function usePowers(difficulty: LevelKey) {
   const { category, round, setRound, unlockPowers } = useGameStore();
@@ -41,7 +45,6 @@ export function usePowers(difficulty: LevelKey) {
   const zappedLetters = (amount: number) =>
     setZapped(pickZapped(round.word, round.guessedLetters, amount));
 
-  // Clears per-round effects; a super shield survives a won round
   const resetPowers = (lost: boolean) => {
     clue.reset();
     shields.reset(lost);
@@ -126,10 +129,6 @@ export function usePowers(difficulty: LevelKey) {
   };
 }
 
-/**
- * The word's clue. The first magic star unlocks powers; later stars keep the
- * clue on screen for every round.
- */
 function useClue() {
   const { unlockPowers, setUnlockPowers } = useGameStore();
 
@@ -150,7 +149,6 @@ function useClue() {
   };
 }
 
-// The shield and super shield, and the brief dialog when one goes up
 function useShields() {
   const [shield, setShield] = useState(false);
   const [superShield, setSuperShield] = useState(false);
@@ -169,7 +167,6 @@ function useShields() {
     showShield,
     raiseShield: () => raise(setShield),
     raiseSuperShield: () => raise(setSuperShield),
-    // A super shield survives a won round
     reset: (lost: boolean) => {
       setSuperShield(superShield && !lost);
       setShield(false);
@@ -177,7 +174,6 @@ function useShields() {
   };
 }
 
-// Special powers won during the game and how many of each are held
 function useWonPowers(difficulty: LevelKey) {
   const [wonPowers, setWonPowers] = useState<Record<string, number>>({});
 
@@ -191,17 +187,12 @@ function useWonPowers(difficulty: LevelKey) {
       addWonPower(power.name, -1);
       power.onUse();
     },
-    // executioner can only hold one special power at a time
     rollBlocked:
       difficulty === "executioner" &&
       Object.values(wonPowers).some((count) => count > 0),
   };
 }
 
-/**
- * Potions, Revival and Bernard's Watch. On medium and hard each has a chance to fail, and a red
- * potion can poison the player instead of healing.
- */
 function useRiskyPowers(riskMode: boolean) {
   const { lives, setLives } = useUserStore();
 
@@ -254,10 +245,6 @@ function useRiskyPowers(riskMode: boolean) {
   };
 }
 
-/**
- * The bomb's dialog state. A lost bomb sets lives to 0 and loses the round,
- * which shows the Game Over screen; only a super shield saves the player.
- */
 function useBomb(shields: Shields, returnBomb: () => void) {
   const { setRound } = useGameStore();
   const { cancelPower } = useUserStore();
@@ -269,7 +256,6 @@ function useBomb(shields: Shields, returnBomb: () => void) {
     bombArmed,
     bombed,
     armBomb: () => setBombArmed(true),
-    // Gives the bomb back: frees its use and returns it to the held powers
     cancelBomb: () => {
       setBombArmed(false);
       cancelPower("Bomb");

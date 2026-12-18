@@ -41,13 +41,11 @@ type RoundLostDialogProps = {
   open: boolean;
   word: string;
   dead: boolean;
-  // Lost to the bomb power rather than by guessing
   bombed?: boolean;
   shielded: boolean;
   loading: boolean;
 };
 
-// Death by the bomb shows Game Over; a shield that saved the player says so
 const lostText = (dead: boolean, bombed: boolean, shielded: boolean) => {
   if (dead && bombed)
     return {
@@ -147,14 +145,16 @@ export function RoundWonDialog({ open, earned, loading }: RoundWonDialogProps) {
 }
 
 const ordinal = (n: number) => {
-  const suffix = { one: "st", two: "nd", few: "rd", other: "th" } as const;
+  const suffix: Record<Intl.LDMLPluralRule, string> = {
+    zero: "th",
+    one: "st",
+    two: "nd",
+    few: "rd",
+    many: "th",
+    other: "th",
+  };
 
-  // SAFETY: ordinal PluralRules only returns the one, two, few and other categories for "en"
-  const rule = new Intl.PluralRules("en", { type: "ordinal" }).select(
-    n,
-  ) as keyof typeof suffix;
-
-  return `${n}${suffix[rule]}`;
+  return `${n}${suffix[new Intl.PluralRules("en", { type: "ordinal" }).select(n)]}`;
 };
 
 type RevealDialogProps = {
@@ -235,7 +235,6 @@ export function ShieldDialog({ open }: { open: boolean }) {
 
 type NoAnswerDialogProps = { open: boolean; onClose: () => void };
 
-// Shown briefly when a Call can't connect; closes on its own or with Escape
 export function NoAnswerDialog({ open, onClose }: NoAnswerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(stillOpen) => stillOpen || onClose()}>
@@ -387,14 +386,12 @@ export function FailedPowerDialog({
   );
 }
 
-// Friend left, player right, and the game's own notices centred between them
 const lineStyle: Record<CallLine["from"], string> = {
   friend: "self-start bg-sky-100 dark:bg-sky-900",
   player: "self-end bg-gray-100 dark:bg-gray-800",
   notice: "self-center text-red-600 italic dark:text-red-400",
 };
 
-// Each new line scrolls itself into view once, as it appears
 const scrollIntoView = (line: HTMLLIElement | null) =>
   line?.scrollIntoView({ block: "nearest" });
 
@@ -404,10 +401,8 @@ export function CallDialog({ call }: { call: Call }) {
 
   const [draft, setDraft] = useState("");
   const canType = friend !== "" && !ended;
-  // The player can type ahead while the Friend thinks, but not send
   const canSend = canType && !waiting;
 
-  // A lost message goes back in the box, unless the player has typed since
   const send = async (text: string) => {
     if (!(await call.send(text))) setDraft((typed) => typed || text);
   };
@@ -420,7 +415,6 @@ export function CallDialog({ call }: { call: Call }) {
       <DialogContent
         className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 border-2 border-sky-500"
         showCloseButton={false}
-        // Only Escape or Hang up end the Call, not a stray tap outside it
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader className="flex flex-col items-center gap-2 text-sky-700 dark:text-sky-500">
@@ -435,7 +429,6 @@ export function CallDialog({ call }: { call: Call }) {
         <ol
           className="flex max-h-80 min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm"
           aria-live="polite"
-          // Kept out of LogRocket recordings: it holds what the player and Friend say
           data-private
         >
           {transcript.map((line, i) => (

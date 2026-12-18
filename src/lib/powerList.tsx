@@ -43,14 +43,11 @@ export type PowerState = {
   lives: number;
   usedPowers: string[];
   unlockPowers: boolean;
-  // The server says a Call can work; Phone a Friend is hidden otherwise
   friendAvailable: boolean;
 };
 
-// Executioner has no normal powers
 type PowerLevel = Exclude<LevelKey, "executioner">;
 
-// Points to unlock each normal power; 0 means it starts unlocked
 const unlockCost = {
   Clue: { easy: 0, medium: 0, hard: 300 },
   Reveal: { easy: 300, medium: 300, hard: 600 },
@@ -59,12 +56,16 @@ const unlockCost = {
   Zap: { easy: 250, medium: 250, hard: 500 },
 } satisfies Record<string, Record<PowerLevel, number>>;
 
-const power = (
-  name: string,
+interface NamedPower<Name extends string> extends PowerTypes {
+  name: Name;
+}
+
+const power = <Name extends string>(
+  name: Name,
   description: string,
   icon: IconDefinition,
   onUse: () => void,
-): PowerTypes => ({
+): NamedPower<Name> => ({
   name,
   description,
   Icon: () => <FontAwesomeIcon icon={icon} size="lg" />,
@@ -73,18 +74,24 @@ const power = (
   onUse,
 });
 
-// Locked by default when the level charges to unlock it
 const lockable = (
-  base: PowerTypes,
+  base: NamedPower<keyof typeof unlockCost>,
   difficulty: PowerLevel,
   locked?: boolean,
 ): PowerTypes => {
-  // SAFETY: lockable is only called with the names listed in unlockCost
-  const cost = unlockCost[base.name as keyof typeof unlockCost][difficulty];
+  const cost = unlockCost[base.name][difficulty];
 
   return { ...base, locked: locked ?? cost > 0, toUnlock: cost };
 };
 
+/**
+ * Lists the normal powers on offer, each locked until bought where the level charges for it.
+ *
+ * @param actions - What each power does when used.
+ * @param difficulty - The level; executioner has no normal powers.
+ * @param state - The lives, used powers, Magic Star unlock and whether a Call can work.
+ * @returns The normal powers, with Phone a Friend only on easy and medium while a Call can work.
+ */
 export const getPowers = (
   actions: PowerActions,
   difficulty: LevelKey,
@@ -92,7 +99,6 @@ export const getPowers = (
 ): PowerTypes[] => {
   if (difficulty === "executioner") return [];
 
-  // Reveal and Zap stay locked until a Magic Star unlocks them
   const starLocked = !state.unlockPowers;
 
   return [
@@ -152,6 +158,15 @@ export const getPowers = (
   ];
 };
 
+/**
+ * Lists the special powers Feeling Lucky can win. On medium and hard the
+ * potions, Revival and Bernard's Watch say their chance of failing.
+ *
+ * @param actions - What each special power does when used.
+ * @param difficulty - The level; executioner offers only Bernard's Watch.
+ * @param state - The lives and used powers that decide which powers are active.
+ * @returns The special powers, with Magic Star in place of Bernard's Watch on easy.
+ */
 export const getSpecialPowers = (
   actions: SpecialPowerActions,
   difficulty: LevelKey,

@@ -15,6 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AUTO_CLOSE_MS } from "@/hooks/useRoundTimers";
 import { SCORES_PATH } from "@/lib/scoresApi";
 import { useGameStore, useUserStore } from "@/store/gameStore";
+import { fakeAuth, testUser } from "@/test-utils";
 import type { LevelKey } from "@/types/game-types";
 
 import { GamePage } from "./GamePage";
@@ -42,8 +43,7 @@ const guest: GameAuth = { isAuthenticated: false, user: null };
 
 const renderGame = (difficulty: LevelKey = "easy", auth = guest) =>
   render(
-    // SAFETY: the game only reads isAuthenticated and the user's access token until a header button is pressed
-    <AuthContext.Provider value={auth as AuthContextProps}>
+    <AuthContext.Provider value={fakeAuth(auth)}>
       <TooltipProvider>
         <GamePage difficulty={difficulty} />
       </TooltipProvider>
@@ -109,7 +109,6 @@ afterEach(() => {
 });
 
 test("Phone a Friend that can't connect shows No Answer without flashing the Call", async () => {
-  // Phone a Friend is offered, then the Call fails to connect
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       async (input: RequestInfo | URL) =>
@@ -121,10 +120,8 @@ test("Phone a Friend that can't connect shows No Answer without flashing the Cal
   );
   jest.useFakeTimers();
   renderGame();
-  // Only offered once the status check says a Call can work
   await act(async () => {});
 
-  // Records whether the Call dialog was ever on screen
   let rang = false;
 
   const watcher = new MutationObserver(() => {
@@ -153,7 +150,6 @@ test("running out of time loses the round and a life", () => {
   expect(useUserStore.getState().lives).toBe(2);
 });
 
-// Every request the game sends to the scores API
 const watchSaves = () => {
   const fetches = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(async () => new Response(null, { status: 204 }), {
@@ -165,10 +161,8 @@ const watchSaves = () => {
     fetches.mock.calls.filter(([input]) => String(input) === SCORES_PATH);
 };
 
-// Lets a save finish getting the player's token
 const settle = () => act(async () => {});
 
-// Starts on the last life, then guesses wrong until the game is over
 const loseLastLife = () => {
   useUserStore.setState({ lives: 1, score: 90 });
 
@@ -182,8 +176,7 @@ test("game over saves a signed-in player's score once", async () => {
   const lose = loseLastLife();
   renderGame("easy", {
     isAuthenticated: true,
-    // SAFETY: the game only reads the user's access token
-    user: { access_token: "player-token" } as AuthContextProps["user"],
+    user: testUser("player-token"),
   });
 
   lose();
@@ -216,12 +209,10 @@ test("a poison that takes the last life ends the game even when the round is won
   useUserStore.setState({ lives: 1, score: 90 });
   renderGame("easy", {
     isAuthenticated: true,
-    // SAFETY: the game only reads the user's access token
-    user: { access_token: "player-token" } as AuthContextProps["user"],
+    user: testUser("player-token"),
   });
 
   for (const letter of "cat") press(letter);
-  // The red potion's poison lands after the round is won
   act(() => useUserStore.setState({ lives: 0 }));
   act(() => jest.advanceTimersByTime(4000));
 
