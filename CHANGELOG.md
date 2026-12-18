@@ -2,6 +2,13 @@
 
 ### Features
 
+- **powers**: limit executioner to Bernard's Watch from Feeling Lucky ([`d00d604`](https://github.com/YewTreeWeb/hangman/commit/d00d6044e323a8e6c1a89df82a3b8b5d27314224)) by Mathew Teague
+
+  Executioner has no normal powers and its only special power is Bernard's
+  Watch, won by rolling Feeling Lucky (now 800 points). Risky powers can
+  fail on medium and hard instead of hard and executioner. The power bar
+  hides while it has nothing to show.
+
 - **home**: show the sign-in state with an account badge ([`cfe93ed`](https://github.com/YewTreeWeb/hangman/commit/cfe93ed1ac36bb79a526abfbb21d22490ad03454)) by Mathew Teague
 
   Closes #42
@@ -589,6 +596,11 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 - rewrite word hints that leak the answer or state wrong facts ([`967a2c7`](https://github.com/YewTreeWeb/hangman/commit/967a2c786f08bb023c0c44c51d1e6c3f27ca7d91)) by Mathew Teague
 
 ### Refactoring
+
+- **api**: rename Call and Score stores to storage ([`0bd055d`](https://github.com/YewTreeWeb/hangman/commit/0bd055d8a908e9efa342543dc80393d720b0cd87)) by Mathew Teague
+
+  Store is kept for Zustand state in src/store. The server-side Redis and
+  in-memory backends are now CallStorage and ScoreStorage.
 
 - **header**: sign in and out through the shared useAccount hook ([`4e876a5`](https://github.com/YewTreeWeb/hangman/commit/4e876a5c85a9c83dd611207968079c5459575d68)) by Mathew Teague
 - **smoke**: inline expectOk into its one caller, post ([`f6a09cd`](https://github.com/YewTreeWeb/hangman/commit/f6a09cd457962a281f307bfdda74d2958513ec9b)) by Mathew Teague
