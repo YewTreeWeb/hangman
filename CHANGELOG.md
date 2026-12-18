@@ -1020,6 +1020,19 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Build
 
+- drop eslint-plugin-jsdoc, which failed Snyk ([`814a868`](https://github.com/YewTreeWeb/hangman/commit/814a86819451803819b88cea172b75cf2ee43c06)) by Mathew Teague
+
+  eslint-plugin-jsdoc pulled in eslint, then ajv@6, then uri-js@4.4.1,
+  which has a high-severity infinite-loop vulnerability
+  (SNYK-JS-URIJS-19963963) with no fixed release. Snyk's gate failed on
+  the branch's first push.
+
+  oxlint's native jsdoc rules stay: they check every @param, @returns and
+  @throws in the blocks that exist. They don't require a block on every
+  exported function or catch {type} braces, so conventions.md now says
+  reviews check those. Every exported function and component already has
+  one.
+
 - let Vercel deploy only main from GitHub ([`6942830`](https://github.com/YewTreeWeb/hangman/commit/694283079ca8cb6ef60cadb5a2e3e313407bbb2d)) by Mathew Teague
 
   Pushes to other branches no longer build previews; main deploys to
