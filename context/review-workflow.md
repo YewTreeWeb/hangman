@@ -1,6 +1,6 @@
 # Feature Review Workflow
 
-Mandatory after every feature. A feature is one item from the list in [`task.md`](task.md#features) (line items, discount code input, order summary, empty state, loading and load-error states), or any other change of similar size the user asks for.
+Mandatory after every feature. A feature is one GitHub issue on `YewTreeWeb/hangman` (see [`docs/agents/issue-tracker.md`](../docs/agents/issue-tracker.md)), or any other change of similar size the user asks for.
 
 Do not start the next feature until this workflow is finished and the report is written.
 
@@ -10,7 +10,7 @@ Run every skill below against the files changed for the feature. Run them all be
 
 | Skill                                                 | Looks for                                                                                                                             |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `modern-web-guidance`                                 | Outdated or non-idiomatic web platform, Vue and CSS patterns.                                                                         |
+| `modern-web-guidance`                                 | Outdated or non-idiomatic web platform, React and CSS patterns.                                                                       |
 | `caveman:caveman-review`                              | Correctness bugs and code issues, one line per finding.                                                                               |
 | `ponytail:ponytail-review`                            | Over-engineering: speculative abstractions, reinvented stdlib, needless dependencies.                                                 |
 | `fallow-review`                                       | Structural risk from the code graph: dead code, duplication, complexity, boundaries, tokens.                                          |
@@ -40,20 +40,20 @@ Then check the diff against the human taste list, drawn from the user's PR comme
 
 ## 2. Fix the findings
 
-- Fix every finding that is valid. Each fix must still meet the rules in [`task.md`](task.md) and [`architecture.md`](architecture.md).
-- A finding can be rejected only with a stated reason (false positive, conflicts with the brief, out of scope). Record it in the report.
+- Fix every finding that is valid. Each fix must still meet the feature's issue, the decisions in [`docs/adr/`](../docs/adr/) and the terms in [`GLOSSARY.md`](../GLOSSARY.md).
+- A finding can be rejected only with a stated reason (false positive, conflicts with the issue or an ADR, out of scope). Record it in the report.
 - When reviewers conflict, priority is: correctness and business rules, then accessibility, then structure, then simplicity.
 - Add or update tests for any fix that changes behaviour.
-- Never fix a finding by removing existing content from a starter file. See [`conventions.md`](conventions.md#starter-files).
+- Never fix a finding by removing existing behaviour or content the feature did not add. Ask first.
 - Treat correctness findings as bugs: diagnose them with `mattpocock-skills:diagnosing-bugs` before fixing.
 - A finding marked Fix cannot be moved to deferred without the orchestrator agreeing.
 - Fixes must follow [`conventions.md`](conventions.md): no comments, JSDoc on exported functions (see the scope in [`conventions.md`](conventions.md#jsdoc)).
-- After fixing, run `npm run check`, and re-run any review whose findings were fixed to confirm they are gone.
-- For UI changes, also run `npm run a11y`: pa11y with axe against every widget state (ready, empty, load error, discount error, discount applied). It uses `PUPPETEER_EXECUTABLE_PATH`, or the macOS Chrome path when that is unset. Known false positives are listed in `scripts/a11y.mjs`.
+- After fixing, run `bun check`, `bun test`, `bunx oxlint` and `bunx fallow audit --format json --quiet` (or `bun run lint` for types, lint and fallow together), and re-run any review whose findings were fixed to confirm they are gone.
+- There is no automated accessibility run. For UI changes, the `accessibility-engineering` and `antislop-human` reviews check the code, and you then check every changed state by hand in a browser (home, a game in progress, an open Call, game over, signed in and signed out).
 
 ## 3. Write the report
 
-Write one report per feature to `context/reviews/NN-<feature-slug>.md` (for example `01-line-items.md`), numbered in the order features are built. Then give the user a short summary and the path to the report.
+Write one report per feature to `context/reviews/NN-<feature-slug>.md` (for example `01-high-scores.md`), numbered in the order features are built. Then give the user a short summary and the path to the report.
 
 Use this template:
 
@@ -71,7 +71,7 @@ Use this template:
 - **Reviewer:** <skill name>
 - **Location:** `path/to/file.ts:line`
 - **What was found:** <the problem, in one or two sentences>
-- **Why it was flagged:** <the rule, guideline or risk that caught it, e.g. WCAG 4.1.3, rounding drift, unused export>
+- **Why it was flagged:** <the rule, guideline or risk that caught it, e.g. WCAG 4.1.3, unvalidated input, unused export>
 - **Fix:** <what was changed and why that fixes it>. Or **Rejected:** <reason>.
 - **Tests:** <test added or updated, or "none needed" with reason>
 
@@ -79,9 +79,9 @@ Use this template:
 
 ## Verification
 
-- `npm run check`: pass/fail
-- `npm run a11y`: issues per state (UI changes)
+- `bun check`, `bun test`, `bunx oxlint`, `bunx fallow audit`: pass/fail
+- Manual browser check: states checked and issues found (UI changes)
 - Re-run reviews: <which ones, and whether they came back clean>
 ```
 
-These reports also feed the **Tools** and **Decisions** sections of `NOTES.md`. For what changed and when, see [`CHANGELOG.md`](../CHANGELOG.md).
+These reports hold the reasoning behind each fix. Decisions that outlive the feature also get an ADR in [`docs/adr/`](../docs/adr/). For what changed and when, see [`CHANGELOG.md`](../CHANGELOG.md).

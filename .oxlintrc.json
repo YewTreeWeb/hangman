@@ -24,7 +24,7 @@
   ],
   "overrides": [
     {
-      "files": ["src/**/*.ts"],
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
       "rules": {
         "jsdoc-js/require-jsdoc": [
           "error",
@@ -53,7 +53,12 @@
       }
     },
     {
-      "files": ["src/**/*.test.ts", "src/test-utils.ts", "src/test-setup.ts"],
+      "files": [
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+        "src/test-utils.ts",
+        "src/components/ui/**"
+      ],
       "rules": {
         "jsdoc-js/require-jsdoc": "off",
         "jsdoc/require-param": "off",

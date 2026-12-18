@@ -1,20 +1,20 @@
-# Code Conventions and standards
+# Code conventions and standards
 
-Project history is in [`CHANGELOG.md`](../CHANGELOG.md).
+Project history is in [`CHANGELOG.md`](../CHANGELOG.md). Domain terms are in [`GLOSSARY.md`](../GLOSSARY.md), and architecture decisions are in [`docs/adr/`](../docs/adr/).
 
 ## Comments
 
 Follow Lauren Tan's approach: no comments. Code explains itself through names, small functions and types. A comment is a sign the code is not yet clear enough, and it goes stale as the code changes.
 
-- No inline (`//`), block (`/* */`) or template (`<!-- -->`) comments.
+- No inline (`//`), block (`/* */`) or JSX (`{/* */}`) comments.
 - When code needs explaining, rename the variable, extract a well-named function or constant, or tighten the type instead.
-- Reasoning behind a decision goes in the commit message, the feature's review report or `NOTES.md`, not in the source.
+- Reasoning behind a decision goes in the commit message, an ADR in `docs/adr/` or the feature's review report in `context/reviews/`, not in the source.
 - Do not add `ponytail:` marker comments, even though the ponytail skill asks for them. Record the shortcut in the review report instead.
-- Exceptions: JSDoc blocks on functions (below) and tool directives that must be comments (`eslint-disable-next-line` with a reason, `@ts-expect-error` with a reason). Keep directives rare.
+- Exceptions: JSDoc blocks on functions (below) and tool directives that must be comments (`oxlint-disable-next-line` with a reason, `@ts-expect-error` with a reason). Keep directives rare, and never use one to get past a check (see [`AGENTS.md`](../AGENTS.md#agent-rules)).
 
 ## JSDoc
 
-Every exported function in a `src/` module gets a JSDoc block, including composables. Internal functions get one only when they do something their name cannot carry. Test helpers (in specs and `src/test-utils.ts`) and functions local to a component's `<script setup>` do not, because their name and the surrounding test or template already say what they do; give them a clearer name instead. Keep a block on a component-local function only when it does something a name cannot carry, such as where focus moves after a Line is removed. Vue templates and inline callbacks passed straight to `map`, `filter` and similar do not either. A block that only restates the function name adds nothing; improve the name instead.
+Every exported function in a `src/` module gets a JSDoc block, including hooks. Internal functions get one only when they do something their name cannot carry. Test helpers (in `*.test.ts` files and `src/test-utils.ts`) and functions declared inside a React component do not, because their name and the surrounding test or JSX already say what they do; give them a clearer name instead. Keep a block on a function inside a component only when it does something a name cannot carry, such as where focus moves after a dialog closes. JSX and inline callbacks passed straight to `map`, `filter` and similar do not get one either. A block that only restates the function name adds nothing; improve the name instead.
 
 Rules:
 
@@ -24,25 +24,22 @@ Rules:
 - `@throws` only when the function throws or rejects on purpose, once per error.
 - Use the TypeScript-flavoured style: no `{type}` braces, because TypeScript is the source of truth for types and braces drift out of sync. Separate names from descriptions with a hyphen.
 - No `@author`, `@since`, `@function` or other tags that restate what git or the code already says.
-- `@example` is optional; use it for money helpers where an input and output make the rounding rule obvious.
+- `@example` is optional; use it where an input and output make a rule obvious, such as a parser or a score calculation.
 - Keep the block in sync with the signature. A wrong JSDoc is a bug.
 
-`eslint-plugin-jsdoc` enforces this on exported functions in `src/**/*.ts` (not specs, `test-utils.ts` or `test-setup.ts`): a block, every `@param`, `@returns` unless void, no `@returns` on a function that returns nothing, and `@throws` when it throws.
+Oxlint enforces this on exported functions and components in `src/**/*.ts` and `src/**/*.tsx` through `.oxlintrc.json`. It runs the native `jsdoc` plugin and `eslint-plugin-jsdoc` (loaded as the JS plugin `jsdoc-js`), which require a block on exported functions, every `@param` with a matching name and a hyphen before its description, `@returns` with a description, a type and description on `@throws`, and no `{type}` braces elsewhere. Tests, `src/test-utils.ts` and the vendored `src/components/ui/` are exempt. Run it with `bunx oxlint`.
 
-Example:
+Example, from `src/api/friend.ts`:
 
 ```ts
 /**
- * Calculates the discount in pence for a validated code against a subtotal.
+ * Reads a Kev threshold setting from 0 to 1, defaulting to 0.7 when empty.
  *
- * @param subtotalPence - Basket subtotal in whole pence.
- * @param discount - The validated discount returned by the API.
- * @returns The discount in whole pence, rounded half-up and never more than the subtotal.
- * @throws {RangeError} When `subtotalPence` is negative.
- * @example
- * discountPence(4832, { code: 'EMBER10', type: 'percentage', value: 10 }) // 483
+ * @param value - The raw environment value.
+ * @returns The default 0.7 for an empty value, otherwise the value as a number; 0 is valid.
+ * @throws {Error} When the value is not a number from 0 to 1.
  */
-export function discountPence(subtotalPence: number, discount: Discount): number {
+export const thresholdFrom = (value = "") => {
 ```
 
 `@throws` keeps its `{ErrorType}`, because TypeScript does not describe thrown errors.
@@ -53,42 +50,42 @@ Use the `mattpocock-skills:diagnosing-bugs` skill for every bug: failing tests, 
 
 ## TypeScript
 
-- Strict mode enabled
-- No `any` types - use proper typing or `unknown`
-- Define interfaces for all props, API responses, and data models
-- Use type inference where obvious, explicit types where helpful
-- Don't use double assertions and instead find a safer type assertion
-- Don't use **'as'** because it can be used to **cheat** TypeScript
-- User interface extends instead of **'Pick'** and **'&'**
-- Domain enum values (discount types, failure reasons) live in one `as const` object, such as `DiscountType` in `src/money.ts`. Compare against its members, never the raw string; ESLint bans `'fixed'` and `'percentage'` literals outside `src/money.ts`.
+- Strict mode is on. Check types with `bun check`.
+- No `any` types. Use proper typing or `unknown`.
+- Define types for all props, API responses and data models.
+- Use type inference where obvious, explicit types where helpful.
+- No `as` assertions, double or single, because they let code cheat TypeScript. The anti-slop rule `require-safety-comment-for-type-assertion` fails any assertion without a SAFETY comment, and comments are banned, so assertions are effectively banned. Use a type annotation, a type guard, `satisfies` or a typed builder instead. `as const` is fine.
+- Extend interfaces instead of combining types with `Pick` and `&`.
+- Domain values (difficulty levels, failure reasons) live in one `as const` object or array, such as `levels` in `src/types/game-types.ts`, from which `LevelKey` derives. Compare against its members or the derived type, never a raw string typed somewhere else.
 
 ## React
 
-These conventions apply across this repository. Follow them for any code you help write, review, or refactor along with using the skill `vercel-react-best-practices`.
+These conventions apply across this repository. Follow them for any code you help write, review or refactor, along with the `vercel-react-best-practices` skill.
 
 ### Testing components
 
-- Test behaviour through the rendered output and emitted events, not internal state.
+- Test behaviour through the rendered output and the callbacks a component calls, not internal state.
 - Find elements by role, label or a `data-testid`, not by CSS class.
-- Stub `fetch` and use `flushPromises()` for async state. Never depend on the dev server.
+- Stub `fetch` with `spyOn(globalThis, "fetch")` and wait for async state with Testing Library's `findBy*` or `waitFor`. Never depend on the dev server, Redis, Zitadel or Kev.
+- Shared fakes live in `src/test-utils.ts` (`fakeAuth`, `testUser`). The DOM comes from happy-dom, which `bunfig.toml` preloads through `happydom.ts`.
 
 ## Tests
 
-Every test must earn its place.
+Every test must earn its place. Run them with `bun test`.
 
-- Each test fails when one specific behaviour from the brief or an agreed decision breaks. If deleting a test would hide no bug, delete the test.
-- No snapshot tests. Do not test Vue, axios or browser internals, do not assert constants or catalogue data, and do not write tests that only check that something renders.
-- Assert outcomes the user sees (text, disabled state, focus) or values returned by pure functions, never implementation details.
-- `describe` and `it` names state the behaviour under test ("keeps the quantity at the maximum"), not the function or component name.
-- No nested loops in tests; ESLint bans nested `for` in `__tests__/`. Use `it.each` or a `flatMap` table.
+- Each test fails when one specific behaviour from the issue or an agreed decision breaks. If deleting a test would hide no bug, delete the test.
+- No snapshot tests. Do not test React, Zustand or browser internals, do not assert constants or word lists, and do not write tests that only check that something renders.
+- Assert outcomes the player sees (text, disabled state, focus) or values returned by pure functions, never implementation details.
+- `describe` and `test` names state the behaviour under test ("a Leaderboard that can't load says so"), not the function or component name.
+- No nested loops in tests. Use `test.each` or a `flatMap` table.
 - Include attack tests that try to break each line of defence:
-  - **API boundary**: malformed bodies (HTML, `null`, `{}`, wrong types, missing fields), unknown discount `type`, negative or string `value`, percentage above 100, unexpected statuses, network rejection and timeout. Each resolves to an `unknown` failure, never a crash.
-  - **Saved basket clean-up**: unknown product IDs, quantities of 0, negative, fractional, `NaN` or huge, duplicate IDs whose merged quantity exceeds the maximum, and a basket where every line is invalid (ends Empty, not in error).
-  - **Misuse and races**: double Apply or double Enter sends one request, repeated + stays at the maximum, removing the last Line while a discount is pending leaves the basket Empty with no discount, repeated Retry while loading, whitespace-only codes, and a very long code.
+  - **API boundary**: malformed bodies (HTML, `null`, `{}`, wrong types, missing fields), a missing, expired or forged access token, a Player Name that breaks the rule, a negative, fractional or string score, unexpected statuses from Redis, Kev or the chat model, network rejection and timeout. Each resolves to a clear error response or failure state, never a crash.
+  - **Saved state clean-up**: persisted Zustand state that is missing fields, has an unknown difficulty level or holds values of the wrong type.
+  - **Misuse and races**: double Play or double Enter sends one request, guessing the same letter twice, using a Power twice, ending a game while a score save is pending, repeated retries while loading, whitespace-only input and very long input.
 
-## Naming Conventions
+## Naming conventions
 
-Use names that make the responsibility of variables, functions, components, and hooks clear.
+Use names that make the responsibility of variables, functions, components and hooks clear.
 
 ### General
 
@@ -113,82 +110,82 @@ const userProfile = {
 
 **Components**
 
-Use PascalCase for React components and keep one component per file.
+Use PascalCase for React components and keep one component per file. Most existing component files are camelCase (`gameBoard.tsx`, `headerMenu.tsx`) and some hold more than one component; rename and split a file when you next change it substantially.
 
 Preferred
 
 ```
-UserCard.tsx
-LoginForm.tsx
+GameBoard.tsx
+HeaderMenu.tsx
 ```
 
 Avoid
 
 ```
-user-card.tsx
+game-board.tsx
 // Do not place multiple unrelated components in one file.
 ```
 
 **Hooks**
 
-Custom hooks must start with `use` and should describe their responsibility clearly.
+Custom hooks must start with `use` and describe their responsibility clearly.
 
 Preferred
 
 ```
-useAuth
-useUserProfile
+useAccount
+usePlayerToken
 ```
 
 Avoid
 
 ```
-authHook
-profileHook
+accountHook
+tokenHook
 ```
 
-### Avoid Large Ternary Chains
+### Avoid large ternary chains
 
-Nested/chained ternaries are hard to read at a glance. Prefer a `switch` statement, `early returns` or standard `if/else` conditions once there are more than two branches.
+Nested or chained ternaries are hard to read at a glance. Prefer a `switch` statement, early returns or plain `if`/`else` once there are more than two branches.
 
 Avoid
 
 ```ts
-const expectedCodes =
-  caseType === CaseType.ACCOCASE
-    ? accoCaseDetailsCodes
-    : caseType === CaseType.CWFFCASE
-      ? cwffCaseDetailsCodes
-      : [];
+const badgeVariant =
+  level === "easy"
+    ? "secondary"
+    : level === "medium"
+      ? "outline"
+      : "destructive";
 ```
 
 Preferred
 
 ```ts
-let expectedCodes: string[];
-switch (caseType) {
-  case CaseType.ACCOCASE:
-    expectedCodes = accoCaseDetailsCodes;
+let badgeVariant: string;
+switch (level) {
+  case "easy":
+    badgeVariant = "secondary";
     break;
-  case CaseType.CWFFCASE:
-    expectedCodes = cwffCaseDetailsCodes;
+  case "medium":
+    badgeVariant = "outline";
     break;
   default:
-    expectedCodes = [];
+    badgeVariant = "destructive";
 }
 ```
 
-### Object Property Ordering: IDs First
+### Object property ordering: IDs first
 
-When defining an object literal that includes an `htmlId`/`id`-style field alongside behaviour props (e.g. button configs), put the id field first. This is the agreed team standard (other devs prefer scanning the identifier before the behaviour).
+When an object literal has an `id`-style field alongside behaviour props (such as button configs), put the id field first. This is the agreed team standard: people scan the identifier before the behaviour.
 
 Avoid
 
 ```ts
 {
-  varient: CustomButtonVarient.SECONDARY,
-  handleClick: () => router.push(applicationRoutes.cases.view.overview(caseId)),
-  htmlId: 'add-cancel-custom-button'
+  variant: "secondary",
+  onClick: () => setLevel("easy"),
+  id: "difficulty-easy-button",
 }
 ```
 
@@ -196,78 +193,48 @@ Preferred
 
 ```ts
 {
-  htmlId: 'add-cancel-custom-button',
-  varient: CustomButtonVarient.SECONDARY,
-  handleClick: () => router.push(applicationRoutes.cases.view.overview(caseId))
+  id: "difficulty-easy-button",
+  variant: "secondary",
+  onClick: () => setLevel("easy"),
 }
 ```
 
-## Filenames and Folders
+## Filenames and folders
 
 ### Functions and hooks
 
-When a file exports a single primary function or hook, the filename should match the export name in camelCase.
+When a file exports a single primary function or hook, the filename matches the export name in camelCase, as in `src/hooks/useCall.ts` and `src/lib/scoresApi.ts`.
 
 Avoid
 
 ```ts
-// filepath: get-users.ts
-export function getUsers() {
+// filepath: use-call.ts
+export function useCall() {
   // ...
-}
-```
-
-```ts
-// filepath: use-back-item.ts
-export function useBackItem() {
-  return {
-    backitem,
-  };
 }
 ```
 
 Preferred
 
 ```ts
-// filepath: getUsers.ts
-export function getUsers() {
+// filepath: useCall.ts
+export function useCall() {
   // ...
-}
-```
-
-```ts
-// filepath: useBackItem.ts
-export function useBackItem() {
-  return {
-    backitem,
-  };
 }
 ```
 
 ### All other files
 
-All other non-component files follow the kebab-case convention.
+All other non-component files use kebab-case, such as `src/types/game-types.ts`.
 
 ```ts
-// filepath: wz-expand.ts
-export enum WzExpand {
-  Test = 'Test',
-}
-
-// filepath: wz-case.ts
-export type WzCase = {
-  ...
-};
+// filepath: game-types.ts
+export const levels = ["easy", "medium", "hard", "executioner"] as const;
 ```
 
 ### Components are the exception
 
-React component filenames use PascalCase.
-
-```
-UserCard.tsx
-LoginForm.tsx
-```
+React component filenames use PascalCase, as in `src/components/HangmanDrawing.tsx`. The shadcn/ui files in `src/components/ui/` keep the kebab-case names the shadcn CLI gives them.
 
 **Benefits**
 
@@ -291,51 +258,44 @@ Preferred
 folder-name/
 ```
 
-Next.js App Router special folders are the exception, they follow Next's own convention rather than kebab-case (e.g. `[pageID]` for dynamic segments).
-
 ### Modern CSS
 
-These conventions apply across this repository. Follow them for any code you help write, review, or refactor along with using the skill `modern-web-guidance`.
+These conventions apply across this repository. Follow them for any code you help write, review or refactor, along with the `modern-web-guidance` skill. Styling is Tailwind v4 utilities in JSX, with shared tokens in `styles/globals.css` and page-level CSS in `src/index.css`.
 
 #### Flexbox and grid
 
-- Use grid for two-dimensional layout: the basket card (line items beside the summary) and each line item row (image, details, stepper, line total, remove).
-- Use flexbox for one-dimensional alignment: the stepper, the discount input and Apply button, summary rows, the applied chip.
+- Use grid for two-dimensional layout, such as the game board (drawing, word and keyboard) and the letter keyboard.
+- Use flexbox for one-dimensional alignment, such as a row of Power buttons, the Player Name field and Play button, or a Leaderboard row.
 - Use `gap` for spacing between children, never margins on each child.
 - Prefer `grid-template-columns` with `minmax()`, `fr` and `auto` over fixed widths. Use named `grid-template-areas` when the order changes between breakpoints.
-- Use `subgrid` when nested rows must line up with the parent's columns, such as line item columns lining up across rows.
+- Use `subgrid` when nested rows must line up with the parent's columns, such as rank, name and score lining up across Leaderboard rows.
 - Never use floats or absolute positioning for layout.
 
 #### Container queries
 
-- Components that can sit in spaces of different widths (line item, summary) adapt to their container, not the viewport. Declare `container-type: inline-size` with a `container-name` on the wrapper, and use `@container <name> (min-width: …)` in the child.
+- Components that can sit in spaces of different widths adapt to their container, not the viewport. Mark the wrapper with `@container/<name>` and use `@md/<name>:` style variants in the child, as `src/components/ui/card.tsx` does.
 - Use container query units (`cqi`) when a size should track the container.
-- Keep `@media` for page-level layout and user preferences (`prefers-reduced-motion`, `prefers-contrast`).
-- Build mobile-first: base styles for the narrow case, then `min-width` container or media queries up to the 1440px design width.
-- Nest `@container` and `@media` inside the rule they change, not in a separate block at the bottom.
+- Keep media queries for page-level layout and user preferences (`motion-safe:`, `contrast-more:`).
+- Build mobile-first: base utilities for the narrow case, then `min-width` container or breakpoint variants for wider screens.
 
 #### CSS functions
 
-- Use `clamp()`, `min()` and `max()` for fluid sizing instead of stacks of breakpoints, for example `inline-size: min(100%, 1440px)`.
-- Use `calc()` for mixed units. Sass variables used inside it need interpolation only when they are part of a CSS custom property value: `--gap: #{$space-4}`.
-- Use `var()` for values that change at runtime or between states (custom properties), and Sass variables for compile-time tokens.
-- Use `color-mix()` or relative colours only where no token exists, and prefer adding a variable to the component over computing colours inline.
-- Do not confuse Sass and CSS functions: `math.min()` and `math.max()` from `sass:math` run at compile time and need compatible units; CSS `min()`, `max()` and `clamp()` run in the browser and can mix units. Use the CSS ones for layout.
+- Use `clamp()`, `min()` and `max()` for fluid sizing instead of stacks of breakpoints, for example `w-[min(100%,40rem)]`.
+- Use `calc()` for mixed units.
+- Use rem, not px, in arbitrary values.
+- Use `var()` for values that change at runtime or between states (custom properties), and Tailwind theme tokens for design tokens.
+- Use `color-mix()` or relative colours only where no token exists, and prefer adding a token over computing colours inline.
 
 #### Feature queries
 
-- Wrap newer features in `@supports` with a working fallback outside it, so the widget still renders in older browsers. Examples: `subgrid`, `color-mix()`, `:has()`, container queries.
+- Wrap newer features in `@supports` (or Tailwind's `supports-[…]:` variant) with a working fallback outside it, so the game still renders in older browsers. Examples: `subgrid`, `color-mix()`, `:has()`, container queries.
 - The fallback comes first, and the `@supports` block enhances it: `@supports (grid-template-columns: subgrid) { … }`.
 - Use `@supports selector(:has(…))` to test for selector support.
 - Do not wrap features with universal support (flexbox, grid, `gap`, custom properties, `clamp()`) in `@supports`.
 
 #### Other
 
-- Use logical properties where they fit (`margin-inline`, `padding-block`, `inset`, `inline-size`).
-- Focus rings use `:focus-visible` with the `$color-focus` token (2px outline, 2px offset), and are never removed without a visible replacement.
-- Wrap animation and transitions, including the skeleton shimmer, in `@media (prefers-reduced-motion: no-preference)`.
-- Use `aspect-ratio` and `object-fit: cover` for product images instead of fixed height hacks.
-
-```
-
-```
+- Use logical properties where they fit (`mx-*` and `px-*` map to `margin-inline` and `padding-inline`; also `inset`, `inline-size`).
+- Focus rings use `focus-visible:` with the theme's `ring` token, and are never removed without a visible replacement.
+- Wrap animations and transitions, in `prefers-reduced-motion: no-preference` (`motion-safe:` in Tailwind).
+- Use `aspect-ratio` and `object-fit: cover` for images instead of fixed-height hacks.

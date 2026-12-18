@@ -33,7 +33,7 @@ A message the Friend never replied to, because the reply failed or took too long
 ## Scores
 
 **Player Name**
-The name a player enters on the home page. Letter case doesn't matter: "Mat" and "mat" are the same player. A Player Name exists once a Player Account claims it, which happens when a signed-in player presses Play. Guests can type any free name, but it is not claimed and nothing is saved.
+The name a player enters on the home page: 3 to 16 letters, digits, _ or -, unique ignoring case, so "Mat" and "mat" are the same player. A Player Name exists once a Player Account claims it, which happens when a signed-in player presses Play. Guests can type any free name, but it is not claimed and nothing is saved.
 _Avoid_: username
 
 **Player Account**
