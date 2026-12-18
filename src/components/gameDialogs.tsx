@@ -650,6 +650,15 @@ type BombResultProps = {
   onContinue: () => void;
 };
 
+const bombResultText = (won: boolean, superShield: boolean) => {
+  if (won)
+    return "The bomb blew the word wide open. 1,000 bonus points are yours.";
+
+  if (superShield) return "Your super shield saved you from the blast.";
+
+  return "The blast caught you. Game over.";
+};
+
 function BombResult({ won, superShield, onContinue }: BombResultProps) {
   return (
     <>
@@ -666,11 +675,7 @@ function BombResult({ won, superShield, onContinue }: BombResultProps) {
           {won ? "Boom! You won" : "Boom! You lost"}
         </DialogTitle>
         <DialogDescription>
-          {won
-            ? "The bomb blew the word wide open. 1,000 bonus points are yours."
-            : superShield
-              ? "Your super shield saved you from the blast."
-              : "The blast caught you. Game over."}
+          {bombResultText(won, superShield)}
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>

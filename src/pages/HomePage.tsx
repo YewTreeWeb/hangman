@@ -11,9 +11,8 @@ import { useState } from "react";
 import { PlayerNameField } from "@/components/playerNameField";
 import { usePlayerToken } from "@/hooks/usePlayerToken";
 import { type ClaimRequest, PLAYERS_PATH } from "@/lib/scoresApi";
-import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
+import { cn, levelOptions, levels, newRound, resetGame } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
-import type { LevelKey } from "@/types/game-types";
 
 // Claims name for the signed-in player: "taken" when another account owns
 // it, "failed" for any other failure, as a score could never be saved
@@ -67,9 +66,6 @@ export function HomePage() {
     resetGame();
     setPage("game");
   };
-
-  // SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
-  const levels = Object.keys(levelOptions) as LevelKey[];
 
   const categories = [
     "Random",

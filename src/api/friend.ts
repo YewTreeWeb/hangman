@@ -282,12 +282,10 @@ export const friendHandler = ({
     word,
     category,
   }: Record<"word" | "category", string>) => {
-    const list =
-      category === "Random"
-        ? Object.values(words).find((list) => list.includes(word))
-        : Object.hasOwn(words, category)
-          ? words[category]
-          : undefined;
+    if (category === "Random")
+      return Object.values(words).find((list) => list.includes(word));
+
+    const list = Object.hasOwn(words, category) ? words[category] : undefined;
 
     return list?.includes(word) ? list : undefined;
   };

@@ -5,13 +5,13 @@ import words from "@/data/words.json";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey, Shields } from "@/types/game-types";
 
-const { setDifficulty, setPage, setUnlockPowers, setRound } =
-  useGameStore.getState();
-
 type WordsObjType = {
   word: string;
   hint: string;
 };
+
+const { setDifficulty, setPage, setUnlockPowers, setRound } =
+  useGameStore.getState();
 
 const { setScore, setLives, setSolved, setStreak, setActivePowers, setEarned } =
   useUserStore.getState();
@@ -60,6 +60,9 @@ export const levelOptions: Record<
   },
 };
 
+// SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
+export const levels = Object.keys(levelOptions) as LevelKey[];
+
 const wordLengths: Record<LevelKey, [number, number]> = {
   easy: [3, 5],
   medium: [6, 7],
@@ -99,7 +102,7 @@ const getWord = (cat: string, lvl: LevelKey) => {
 
 // 10 points per unique letter, multiplied by the level's word score
 export const wordPoints = (word: string, level: LevelKey) =>
-  Math.round(new Set(word).size * 10 * wordScores[level]);
+  new Set(word).size * 10 * wordScores[level];
 
 // A streak above 1 multiplies the word's points
 export const roundPoints = (word: string, level: LevelKey, streak: number) =>
@@ -132,14 +135,12 @@ export const settleWin = (points = 0, streakAddon = 1) => {
 export const settleLoss = (shields: Shields, bomb = false) => {
   const { lives } = useUserStore.getState();
 
-  if (lives === 0) return;
+  if (lives === 0 || shields.superShield) return;
 
-  if (!shields.superShield) setStreak(0);
+  setStreak(0);
 
-  if (lives > 0 && !shields.shield && !shields.superShield && !bomb)
-    setLives(lives - 1);
-
-  if (lives > 0 && bomb && !shields.superShield) setLives(0);
+  if (bomb) setLives(0);
+  else if (!shields.shield) setLives(lives - 1);
 };
 
 // Wins the round with or without points, for powers that reveal the word

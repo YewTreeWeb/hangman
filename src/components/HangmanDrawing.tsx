@@ -1,3 +1,4 @@
+import { gallowsBuilt } from "@/lib/guess";
 import type { LevelKey } from "@/types/game-types";
 
 type DrawingProps = {
@@ -98,17 +99,14 @@ export function HangmanDrawing({ wrongGuesses, difficulty }: DrawingProps) {
   const GALLOW_PARTS = [BASE, POLE, TOP_BEAM, SUPPORT_BEAM, ROPE];
   const PARTS = GALLOW_PARTS.concat(BODY_PARTS);
 
-  const hardMode = difficulty === "hard" || difficulty === "executioner";
+  const hardMode = gallowsBuilt(difficulty);
 
   return (
     <div className="relative h-101 w-64">
       <div className="flex h-full w-full flex-col-reverse items-start">
-        <>
-          {!hardMode
-            ? PARTS.slice(0, wrongGuesses)
-            : BODY_PARTS.slice(0, wrongGuesses)}
-          {hardMode && GALLOW_PARTS}
-        </>
+        {hardMode
+          ? [...BODY_PARTS.slice(0, wrongGuesses), ...GALLOW_PARTS]
+          : PARTS.slice(0, wrongGuesses)}
       </div>
     </div>
   );

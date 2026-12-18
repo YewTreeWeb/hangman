@@ -4,8 +4,12 @@ export const kbdKeys = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 
 export type RoundStatus = "in-progress" | "won" | "lost";
 
+// Hard levels start with the gallows built, so only the body's 6 parts count
+export const gallowsBuilt = (difficulty: LevelKey | null) =>
+  difficulty === "hard" || difficulty === "executioner";
+
 export const maxWrongGuesses = (difficulty: LevelKey) =>
-  difficulty === "hard" || difficulty === "executioner" ? 6 : 11;
+  gallowsBuilt(difficulty) ? 6 : 11;
 
 export const wrongGuesses = (word: string, guessed: string[]) =>
   guessed.filter((letter) => !word.includes(letter)).length;

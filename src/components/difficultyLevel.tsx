@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
@@ -37,7 +38,12 @@ export function DifficultyLevel({
   return (
     <Button
       variant="outline"
-      className={`h-full w-full p-0 shadow-none ${active ? "border-2 border-lime-600 bg-lime-600/30 hover:bg-lime-600/50" : "border-2 bg-transparent"}`}
+      className={cn(
+        "h-full w-full border-2 p-0 shadow-none",
+        active
+          ? "border-lime-600 bg-lime-600/30 hover:bg-lime-600/50"
+          : "bg-transparent",
+      )}
       onClick={() => setDifficulty(level)}
     >
       <ItemGroup className="w-full">

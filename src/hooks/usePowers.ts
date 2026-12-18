@@ -199,7 +199,7 @@ function useWonPowers(difficulty: LevelKey) {
 }
 
 /**
- * Potions, Revival and Bernard's Watch. On hard levels each has a chance to fail, and a red
+ * Potions, Revival and Bernard's Watch. On medium and hard each has a chance to fail, and a red
  * potion can poison the player instead of healing.
  */
 function useRiskyPowers(riskMode: boolean) {

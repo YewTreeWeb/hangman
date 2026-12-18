@@ -97,12 +97,12 @@ export const useGameStore = create<GameState>()(
         revealedSlots: 0,
       },
       record: null,
-      setPage: (page: GamePageProps) => set({ page }),
-      setDifficulty: (level: LevelKey | null) => set({ difficulty: level }),
-      setCategory: (category: string) => set({ category }),
+      setPage: (page) => set({ page }),
+      setDifficulty: (level) => set({ difficulty: level }),
+      setCategory: (category) => set({ category }),
       setMatch: (match) => set((s) => ({ match: { ...s.match, ...match } })),
       setRound: (round) => set((s) => ({ round: { ...s.round, ...round } })),
-      setRecord: (record: RecordTypes) => set({ record }),
+      setRecord: (record) => set({ record }),
       setUnlockPowers: (unlockPowers) => set({ unlockPowers }),
     }),
     {
@@ -129,9 +129,9 @@ export const useUserStore = create<UserState>()(
       activePowers: [],
       streak: 0,
       earned: 0,
-      setActivePowers: (powers: string[]) => set({ activePowers: powers }),
+      setActivePowers: (powers) => set({ activePowers: powers }),
       // Frees one use of a power so its button enables again
-      cancelPower: (power: string) =>
+      cancelPower: (power) =>
         set((s) => {
           const index = s.activePowers.indexOf(power);
 
@@ -140,13 +140,13 @@ export const useUserStore = create<UserState>()(
             : { activePowers: s.activePowers.toSpliced(index, 1) };
         }),
       // Only a name that keeps the naming rule is stored; anything else clears it
-      setName: (name: string) => set({ name: isPlayerName(name) ? name : "" }),
-      setClaimedName: (claimedName: string) => set({ claimedName }),
-      setScore: (score: number) => set({ score }),
-      setLives: (lives: number) => set({ lives }),
-      setSolved: (solved: number) => set({ solved }),
-      setStreak: (streak: number) => set({ streak }),
-      setEarned: (earned: number) => set({ earned }),
+      setName: (name) => set({ name: isPlayerName(name) ? name : "" }),
+      setClaimedName: (claimedName) => set({ claimedName }),
+      setScore: (score) => set({ score }),
+      setLives: (lives) => set({ lives }),
+      setSolved: (solved) => set({ solved }),
+      setStreak: (streak) => set({ streak }),
+      setEarned: (earned) => set({ earned }),
     }),
     {
       // Kept apart from the game's "hangman" key, so its migrations leave it alone.

@@ -32,10 +32,10 @@ export function Powers(props: PowerTypes) {
   const { activePowers, setActivePowers } = useUserStore();
   const [unlock, setUnlock] = useState(false);
 
+  const stillLocked = locked && !unlock;
+
   const used =
-    (activePowers.includes(name) && !multiUse) ||
-    (locked && !unlock) ||
-    !active;
+    (activePowers.includes(name) && !multiUse) || stillLocked || !active;
 
   const ptsNeeded = toUnlock ?? 250;
 
@@ -53,11 +53,7 @@ export function Powers(props: PowerTypes) {
             }}
             disabled={used}
           >
-            <Item
-              className={cn(
-                "flex w-full flex-nowrap items-center justify-center gap-2 p-0",
-              )}
-            >
+            <Item className="flex w-full flex-nowrap items-center justify-center gap-2 p-0">
               <ItemMedia>{Icon()}</ItemMedia>
               <ItemContent className="flex flex-row flex-nowrap gap-1">
                 <ItemTitle className="invisible md:visible">{name}</ItemTitle>
@@ -67,7 +63,7 @@ export function Powers(props: PowerTypes) {
         </TooltipTrigger>
         <TooltipContent>
           <span>{description}</span>
-          {locked && !unlock && (
+          {stillLocked && (
             <span className="text-xs italic">({ptsNeeded} pts to unlock)</span>
           )}
           {multiUse && <span>Uses before inactive: {uses}</span>}
@@ -76,7 +72,7 @@ export function Powers(props: PowerTypes) {
       {multiUse && (
         <Badge className="absolute -top-2 -right-2 h-5.5 w-5.5">{uses}</Badge>
       )}
-      {locked && !unlock && (
+      {stillLocked && (
         <UnlockBadge
           name={name}
           cost={ptsNeeded}
