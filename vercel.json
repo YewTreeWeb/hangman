@@ -11,7 +11,9 @@
     }
   },
   "rewrites": [
-    { "source": "/api/friend/:path*", "destination": "/api/server" }
+    { "source": "/api/friend/:path*", "destination": "/api/server" },
+    { "source": "/api/scores", "destination": "/api/server" },
+    { "source": "/api/players/:path*", "destination": "/api/server" }
   ],
   "git": {
     "deploymentEnabled": {

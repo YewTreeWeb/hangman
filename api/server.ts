@@ -2,9 +2,9 @@ import "../src/useFrozenEnv";
 import "varlock/auto-load";
 import "../src/instrument";
 
-import { friendRoutes } from "../src/friendRoutes";
+import { apiRoutes } from "../src/apiRoutes";
 
 Bun.serve({
-  routes: friendRoutes("x-vercel-forwarded-for"),
+  routes: apiRoutes("x-vercel-forwarded-for"),
   fetch: () => new Response("Not found", { status: 404 }),
 });

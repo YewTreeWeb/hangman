@@ -54,7 +54,7 @@ export type CallStorage = {
   release: (key: string) => Promise<void>;
 };
 
-type ClientAddress = {
+export type ClientAddress = {
   requestIP: (req: Request) => { address: string } | null;
 };
 
@@ -202,7 +202,10 @@ const goodbyeNotes = new Map<HangUpReason, string>([
  * @param keys - The fields every valid body must have.
  * @returns The fields, or null when the body is not JSON or any field is missing or blank.
  */
-const readFields = async <Key extends string>(req: Request, keys: Key[]) => {
+export const readFields = async <Key extends string>(
+  req: Request,
+  keys: Key[],
+) => {
   const body: Partial<Record<Key, string>> | null = await req
     .json()
     .catch(() => null);
@@ -564,7 +567,7 @@ export const thresholdFrom = (value = "") => {
  * @param clientIpHeader - The trusted proxy's client IP header. Leave unset when the server is exposed directly, since any client can forge it.
  * @returns The first address in the proxy's header, else the socket address, else "unknown".
  */
-const clientIp = (
+export const clientIp = (
   req: Request,
   server?: ClientAddress,
   clientIpHeader?: string,
