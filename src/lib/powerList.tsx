@@ -17,6 +17,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
+import { powersCanFail } from "@/lib/guess";
 import type { LevelKey, PowerTypes } from "@/types/game-types";
 
 type PowerActions = {
@@ -43,11 +44,9 @@ export type PowerState = {
   lives: number;
   usedPowers: string[];
   unlockPowers: boolean;
-  // The server says a Call can work; Phone a Friend is hidden otherwise
   friendAvailable: boolean;
 };
 
-// Points to unlock each normal power; 0 means it starts unlocked
 const unlockCost = {
   Clue: { easy: 0, medium: 0, hard: 300, executioner: 300 },
   Reveal: { easy: 300, medium: 300, hard: 600, executioner: 700 },
@@ -56,12 +55,16 @@ const unlockCost = {
   Zap: { easy: 250, medium: 250, hard: 500, executioner: 500 },
 } satisfies Record<string, Record<LevelKey, number>>;
 
-const power = (
-  name: string,
+interface NamedPower<Name extends string> extends PowerTypes {
+  name: Name;
+}
+
+const power = <Name extends string>(
+  name: Name,
   description: string,
   icon: IconDefinition,
   onUse: () => void,
-): PowerTypes => ({
+): NamedPower<Name> => ({
   name,
   description,
   Icon: () => <FontAwesomeIcon icon={icon} size="lg" />,
@@ -70,24 +73,29 @@ const power = (
   onUse,
 });
 
-// Locked by default when the level charges to unlock it
 const lockable = (
-  base: PowerTypes,
+  base: NamedPower<keyof typeof unlockCost>,
   difficulty: LevelKey,
   locked?: boolean,
 ): PowerTypes => {
-  // SAFETY: lockable is only called with the names listed in unlockCost
-  const cost = unlockCost[base.name as keyof typeof unlockCost][difficulty];
+  const cost = unlockCost[base.name][difficulty];
 
   return { ...base, locked: locked ?? cost > 0, toUnlock: cost };
 };
 
+/**
+ * Lists the normal powers on offer, each locked until bought where the level charges for it.
+ *
+ * @param actions - What each power does when used.
+ * @param difficulty - The level, which sets each power's unlock cost.
+ * @param state - The lives, used powers, Magic Star unlock and whether a Call can work.
+ * @returns The normal powers, with Phone a Friend only on easy and medium while a Call can work.
+ */
 export const getPowers = (
   actions: PowerActions,
   difficulty: LevelKey,
   state: PowerState,
 ): PowerTypes[] => {
-  // Reveal and Zap stay locked until a Magic Star unlocks them
   const starLocked = !state.unlockPowers;
 
   return [
@@ -147,17 +155,34 @@ export const getPowers = (
   ];
 };
 
+/**
+ * Lists the special powers Feeling Lucky can win. On hard and executioner the
+ * potions, Revival and Bernard's Watch say their chance of failing.
+ *
+ * @param actions - What each special power does when used.
+ * @param difficulty - The level, which decides whether powers can fail.
+ * @param state - The lives and used powers that decide which powers are active.
+ * @returns The special powers, with Magic Star in place of Bernard's Watch on easy.
+ */
 export const getSpecialPowers = (
   actions: SpecialPowerActions,
   difficulty: LevelKey,
   state: PowerState,
 ): PowerTypes[] => {
-  const hardMode = difficulty === "hard" || difficulty === "executioner";
-
   const chance = (percent: number, effect: string) =>
-    hardMode ? ` (${percent}% chance of ${effect})` : "";
+    powersCanFail(difficulty) ? ` (${percent}% chance of ${effect})` : "";
 
   const canHeal = state.lives < 3;
+
+  const watchPower = {
+    ...power(
+      "Bernard's Watch",
+      `Pause the timer for two rounds.${chance(20, "not working")}`,
+      faClock,
+      actions.bernardsWatch,
+    ),
+    weight: 3,
+  };
 
   return [
     {
@@ -217,14 +242,6 @@ export const getSpecialPowers = (
           toUnlock: 2000,
           weight: 2,
         }
-      : {
-          ...power(
-            "Bernard's Watch",
-            `Pause the timer for two rounds.${chance(20, "not working")}`,
-            faClock,
-            actions.bernardsWatch,
-          ),
-          weight: 3,
-        },
+      : watchPower,
   ];
 };

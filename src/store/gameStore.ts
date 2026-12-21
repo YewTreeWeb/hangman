@@ -19,7 +19,6 @@ type RoundTypes = {
   status: RoundStatus;
   timeLeft: number | null;
   timerSpeed: number | null;
-  // Held while a Phone a Friend Call is open
   timerPaused: boolean;
   revealedSlots: number;
 };
@@ -55,7 +54,6 @@ type UserState = {
   solved: number;
   activePowers: string[];
   streak: number;
-  // Points the last won round added, shown in the win dialog
   earned: number;
   setScore: (score: number) => void;
   setLives: (lives: number) => void;
@@ -91,18 +89,17 @@ export const useGameStore = create<GameState>()(
         revealedSlots: 0,
       },
       record: null,
-      setPage: (page: GamePageProps) => set({ page }),
-      setDifficulty: (level: LevelKey | null) => set({ difficulty: level }),
-      setCategory: (category: string) => set({ category }),
+      setPage: (page) => set({ page }),
+      setDifficulty: (level) => set({ difficulty: level }),
+      setCategory: (category) => set({ category }),
       setMatch: (match) => set((s) => ({ match: { ...s.match, ...match } })),
       setRound: (round) => set((s) => ({ round: { ...s.round, ...round } })),
-      setRecord: (record: RecordTypes) => set({ record }),
+      setRecord: (record) => set({ record }),
       setUnlockPowers: (unlockPowers) => set({ unlockPowers }),
     }),
     {
       name: "hangman",
       version: 2,
-      // v1 stored capitalised levels ("Easy"); drop it rather than migrate
       migrate: () => ({}),
       partialize: (s) => ({
         difficulty: s.difficulty,
@@ -119,9 +116,8 @@ export const useUserStore = create<UserState>((set) => ({
   activePowers: [],
   streak: 0,
   earned: 0,
-  setActivePowers: (powers: string[]) => set({ activePowers: powers }),
-  // Frees one use of a power so its button enables again
-  cancelPower: (power: string) =>
+  setActivePowers: (powers) => set({ activePowers: powers }),
+  cancelPower: (power) =>
     set((s) => {
       const index = s.activePowers.indexOf(power);
 
@@ -129,9 +125,9 @@ export const useUserStore = create<UserState>((set) => ({
         ? s
         : { activePowers: s.activePowers.toSpliced(index, 1) };
     }),
-  setScore: (score: number) => set({ score }),
-  setLives: (lives: number) => set({ lives }),
-  setSolved: (solved: number) => set({ solved }),
-  setStreak: (streak: number) => set({ streak }),
-  setEarned: (earned: number) => set({ earned }),
+  setScore: (score) => set({ score }),
+  setLives: (lives) => set({ lives }),
+  setSolved: (solved) => set({ solved }),
+  setStreak: (streak) => set({ streak }),
+  setEarned: (earned) => set({ earned }),
 }));

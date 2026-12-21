@@ -6,11 +6,10 @@
   }
 
   body {
-    @apply bg-background text-foreground relative m-0 grid min-h-screen min-w-[320px] place-items-center;
+    @apply bg-background text-foreground relative m-0 grid min-h-screen min-w-80 place-items-center;
   }
 }
 
-/* cool Bun background animation 😎 */
 body::before {
   content: "";
   position: fixed;

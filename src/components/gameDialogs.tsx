@@ -41,13 +41,11 @@ type RoundLostDialogProps = {
   open: boolean;
   word: string;
   dead: boolean;
-  // Lost to the bomb power rather than by guessing
   bombed?: boolean;
   shielded: boolean;
   loading: boolean;
 };
 
-// Death by the bomb shows Game Over; a shield that saved the player says so
 const lostText = (dead: boolean, bombed: boolean, shielded: boolean) => {
   if (dead && bombed)
     return {
@@ -76,6 +74,18 @@ const lostText = (dead: boolean, bombed: boolean, shielded: boolean) => {
   return { saved: false, icon: faSkull, title: "Hanged!", message: "" };
 };
 
+/**
+ * Tells the player they lost the round, and whether a Shield saved them or the game is over.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @param props.word - The word the player missed.
+ * @param props.dead - Whether the player has no lives left, which ends the game.
+ * @param props.bombed - Whether the Bomb ended the game.
+ * @param props.shielded - Whether a Shield saved the player's life.
+ * @param props.loading - Whether the next word is loading.
+ * @returns The round lost dialog.
+ */
 export function RoundLostDialog({
   open,
   word,
@@ -124,6 +134,15 @@ export function RoundLostDialog({
 
 type RoundWonDialogProps = { open: boolean; earned: number; loading: boolean };
 
+/**
+ * Tells the player they won the round and how many points they earned.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @param props.earned - The points the round earned.
+ * @param props.loading - Whether the next word is loading.
+ * @returns The round won dialog.
+ */
 export function RoundWonDialog({ open, earned, loading }: RoundWonDialogProps) {
   return (
     <Dialog open={open}>
@@ -147,14 +166,16 @@ export function RoundWonDialog({ open, earned, loading }: RoundWonDialogProps) {
 }
 
 const ordinal = (n: number) => {
-  const suffix = { one: "st", two: "nd", few: "rd", other: "th" } as const;
+  const suffix: Record<Intl.LDMLPluralRule, string> = {
+    zero: "th",
+    one: "st",
+    two: "nd",
+    few: "rd",
+    many: "th",
+    other: "th",
+  };
 
-  // SAFETY: ordinal PluralRules only returns the one, two, few and other categories for "en"
-  const rule = new Intl.PluralRules("en", { type: "ordinal" }).select(
-    n,
-  ) as keyof typeof suffix;
-
-  return `${n}${suffix[rule]}`;
+  return `${n}${suffix[new Intl.PluralRules("en", { type: "ordinal" }).select(n)]}`;
 };
 
 type RevealDialogProps = {
@@ -165,6 +186,17 @@ type RevealDialogProps = {
   onCancel: () => void;
 };
 
+/**
+ * Lets the player pick a hidden position for Reveal to uncover.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @param props.word - The round's word.
+ * @param props.guessedLetters - The letters already guessed, whose positions are not hidden.
+ * @param props.onReveal - Called with the letter at the chosen position.
+ * @param props.onCancel - Called when the player cancels the Power.
+ * @returns The reveal dialog.
+ */
 export function RevealDialog({
   open,
   word,
@@ -214,6 +246,13 @@ export function RevealDialog({
   );
 }
 
+/**
+ * Tells the player their Shield is active.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @returns The shield dialog.
+ */
 export function ShieldDialog({ open }: { open: boolean }) {
   return (
     <Dialog open={open}>
@@ -235,7 +274,14 @@ export function ShieldDialog({ open }: { open: boolean }) {
 
 type NoAnswerDialogProps = { open: boolean; onClose: () => void };
 
-// Shown briefly when a Call can't connect; closes on its own or with Escape
+/**
+ * Tells the player the Friend didn't pick up and Phone a Friend is still theirs.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @param props.onClose - Called when the player dismisses it.
+ * @returns The No Answer dialog.
+ */
 export function NoAnswerDialog({ open, onClose }: NoAnswerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(stillOpen) => stillOpen || onClose()}>
@@ -261,6 +307,15 @@ type RevivalDialogProps = {
   onRestore: (power: string) => void;
 };
 
+/**
+ * Lets the player choose a used Power to restore, then confirm it.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @param props.usedPowers - The Powers the player can restore.
+ * @param props.onRestore - Called with the confirmed Power.
+ * @returns The revival dialog.
+ */
 export function RevivalDialog({
   open,
   usedPowers,
@@ -334,6 +389,15 @@ type FailedPowerDialogProps = {
   onClose: () => void;
 };
 
+/**
+ * Tells the player their Power failed, or that it poisoned them and costs a life.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @param props.poisoned - Whether the Power poisoned the player rather than just failing.
+ * @param props.onClose - Called when the player closes it.
+ * @returns The failed power dialog.
+ */
 export function FailedPowerDialog({
   open,
   poisoned,
@@ -387,27 +451,31 @@ export function FailedPowerDialog({
   );
 }
 
-// Friend left, player right, and the game's own notices centred between them
 const lineStyle: Record<CallLine["from"], string> = {
   friend: "self-start bg-sky-100 dark:bg-sky-900",
   player: "self-end bg-gray-100 dark:bg-gray-800",
   notice: "self-center text-red-600 italic dark:text-red-400",
 };
 
-// Each new line scrolls itself into view once, as it appears
 const scrollIntoView = (line: HTMLLIElement | null) =>
   line?.scrollIntoView({ block: "nearest" });
 
+/**
+ * Shows a Call's transcript and lets the player type or speak to the Friend
+ * until the Message Limit, and hang up. Closing the dialog hangs up.
+ *
+ * @param props - The dialog's props.
+ * @param props.call - The Call to show and drive.
+ * @returns The Call dialog.
+ */
 export function CallDialog({ call }: { call: Call }) {
   const { open, friend, callId, transcript, ended, waiting, messagesLeft } =
     call;
 
   const [draft, setDraft] = useState("");
   const canType = friend !== "" && !ended;
-  // The player can type ahead while the Friend thinks, but not send
   const canSend = canType && !waiting;
 
-  // A lost message goes back in the box, unless the player has typed since
   const send = async (text: string) => {
     if (!(await call.send(text))) setDraft((typed) => typed || text);
   };
@@ -420,7 +488,6 @@ export function CallDialog({ call }: { call: Call }) {
       <DialogContent
         className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 border-2 border-sky-500"
         showCloseButton={false}
-        // Only Escape or Hang up end the Call, not a stray tap outside it
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader className="flex flex-col items-center gap-2 text-sky-700 dark:text-sky-500">
@@ -435,7 +502,6 @@ export function CallDialog({ call }: { call: Call }) {
         <ol
           className="flex max-h-80 min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm"
           aria-live="polite"
-          // Kept out of LogRocket recordings: it holds what the player and Friend say
           data-private
         >
           {transcript.map((line, i) => (
@@ -529,6 +595,13 @@ type BombDialogProps = {
 /**
  * Confirms the 50/50 risk, counts down 3... 2... 1... and explodes at 0.
  * The outcome is applied when the player continues from the result.
+ *
+ * @param props - The dialog's props.
+ * @param props.open - Whether the dialog shows.
+ * @param props.superShield - Whether a Super Shield protects the player from the blast.
+ * @param props.onCancel - Called when the player backs out before the countdown.
+ * @param props.onDetonate - Called with whether the player won once they continue from the result.
+ * @returns The bomb dialog.
  */
 export function BombDialog({
   open,
@@ -650,6 +723,15 @@ type BombResultProps = {
   onContinue: () => void;
 };
 
+const bombResultText = (won: boolean, superShield: boolean) => {
+  if (won)
+    return "The bomb blew the word wide open. 1,000 bonus points are yours.";
+
+  if (superShield) return "Your super shield saved you from the blast.";
+
+  return "The blast caught you. Game over.";
+};
+
 function BombResult({ won, superShield, onContinue }: BombResultProps) {
   return (
     <>
@@ -666,11 +748,7 @@ function BombResult({ won, superShield, onContinue }: BombResultProps) {
           {won ? "Boom! You won" : "Boom! You lost"}
         </DialogTitle>
         <DialogDescription>
-          {won
-            ? "The bomb blew the word wide open. 1,000 bonus points are yours."
-            : superShield
-              ? "Your super shield saved you from the blast."
-              : "The blast caught you. Game over."}
+          {bombResultText(won, superShield)}
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>

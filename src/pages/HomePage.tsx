@@ -7,8 +7,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import { cn, levelOptions, newRound, resetGame } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
-import type { LevelKey } from "@/types/game-types";
+import { levels } from "@/types/game-types";
 
+/**
+ * The home page, where the player picks a difficulty and category, then
+ * presses Play to start a game.
+ *
+ * @returns The home page.
+ */
 export function HomePage() {
   const { setCategory, setPage, difficulty, category, setRound } =
     useGameStore();
@@ -19,9 +25,6 @@ export function HomePage() {
     resetGame();
     setPage("game");
   };
-
-  // SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
-  const levels = Object.keys(levelOptions) as LevelKey[];
 
   const categories = [
     "Random",

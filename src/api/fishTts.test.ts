@@ -6,7 +6,6 @@ afterEach(() => {
   mock.restore();
 });
 
-// Answers every Fish Audio request with the given response
 const fishAudio = (response: () => Response) => {
   const requests: Request[] = [];
 
@@ -16,7 +15,6 @@ const fishAudio = (response: () => Response) => {
     return response();
   };
 
-  // Bun's fetch type also carries preconnect
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(fn, { preconnect: fetch.preconnect }),
   );
@@ -44,7 +42,6 @@ test("a refusal carries Fish Audio's status and message, but not the key", async
     ),
   );
 
-  // Anchored, so nothing else (the key included) rides along in the message
   await expect(
     fishTts("secret-key").synthesise("Hello", "voice-1"),
   ).rejects.toThrow(

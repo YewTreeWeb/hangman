@@ -1,10 +1,9 @@
-// The smoke test's steps, apart from its entry so tests skip varlock's auto-load
 import { RedisClient } from "bun";
 
 import { accessHeaders } from "../src/api/cloudflareAccess";
 import { kevClient } from "../src/api/kevClient";
 import { defaultOllamaModel, ollamaChat } from "../src/api/ollamaChat";
-import { callKey } from "../src/api/redisCallStore";
+import { callKey } from "../src/api/redisCallStorage";
 
 type Env = Partial<Record<string, string>>;
 
@@ -20,7 +19,6 @@ const required = [
 export const missingEnv = (env: Env) =>
   required.filter((name) => !env[name]?.trim());
 
-// missing is missingEnv(env), worked out once by the caller
 const hasRequired = (
   env: Env,
   missing: string[],
@@ -95,7 +93,6 @@ export const main = async (
     [
       "Kev refuses a request without its API key",
       async () => {
-        // Bypasses kevClient on purpose: it always sends the key
         const res = await fetch(`${KEV_URL}/v1/models`, { headers: access });
 
         if (res.status !== 401)

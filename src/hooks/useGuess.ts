@@ -5,14 +5,24 @@ import { settleLoss, settleWin } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
 import type { LevelKey, Shields } from "@/types/game-types";
 
-/** Keys pressed in a text box or editable content are typing, not guesses. */
+/**
+ * Tells typing apart from guesses, so keys pressed in a text box or editable content are not guesses.
+ *
+ * @param target - Where the key was pressed.
+ * @returns True for an input, textarea, select or editable content.
+ */
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || target.matches("input, textarea, select"));
 
 /**
- * Guessing for the current round: on-screen and physical keyboard input,
- * and the score, streak, lives and round count when a round ends.
+ * Handles guessing for the current round: on-screen and physical keyboard
+ * input, and the score, streak, lives and round count when a round ends.
+ *
+ * @param difficulty - The level, which sets how many wrong guesses lose.
+ * @param zapped - Letters a Zap removed, which can't be guessed.
+ * @param shields - The shields up, which decide what a lost round costs.
+ * @returns guessedLetter, which guesses one letter, and timeUp, which loses the round when the timer runs out.
  */
 export function useGuess(
   difficulty: LevelKey,

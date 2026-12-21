@@ -1,5 +1,9 @@
-// Cloudflare Access service-token headers for Kev and Ollama behind the
-// tunnel. Empty unless both are set, so local dev talks to them directly.
+/**
+ * Builds the Cloudflare Access service-token headers for Kev and Ollama behind the tunnel.
+ *
+ * @param env - Where to read CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET from.
+ * @returns Both headers, or none unless both values are set, so local dev talks to the models directly.
+ */
 export const accessHeaders = (
   env: Record<string, string | undefined> = Bun.env,
 ): Record<string, string> => {

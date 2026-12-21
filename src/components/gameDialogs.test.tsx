@@ -387,7 +387,6 @@ describe("call dialog", () => {
   });
 
   test("sends what the player says into the mic", async () => {
-    // A Web Speech stand-in that hears one phrase as soon as it starts
     class FakeRecognition {
       onresult:
         ((event: { results: { transcript: string }[][] }) => void) | null =

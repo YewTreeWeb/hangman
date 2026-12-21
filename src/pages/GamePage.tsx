@@ -21,6 +21,14 @@ import { newRound, wordPoints } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import type { LevelKey } from "@/types/game-types";
 
+/**
+ * One game at a chosen level: the drawing, word, powers and keyboard, the
+ * round's dialogs, and the next round loading after each one ends.
+ *
+ * @param props - The page's props.
+ * @param props.difficulty - The level, which sets the timer, powers and word length.
+ * @returns The game page.
+ */
 export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const { category, round, setRound } = useGameStore();
   const { score, lives, streak, activePowers, earned } = useUserStore();
@@ -52,7 +60,7 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   );
 
   return (
-    <div className="relative z-10 mx-auto flex w-dvh flex-col gap-4 p-4 text-center">
+    <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 text-center">
       <div className="flex flex-col items-center justify-center gap-8">
         <HeaderMenu />
         <Stats
@@ -65,14 +73,14 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
           timeLeft={round.timeLeft}
         />
       </div>
-      <section className="my-3 grid grid-cols-2 items-center justify-center gap-14">
-        <div>
+      <section className="my-3 grid grid-cols-1 items-center justify-center gap-6 md:grid-cols-2 md:gap-14">
+        <div className="flex justify-center">
           <HangmanDrawing
             wrongGuesses={wrongGuesses(word, guessedLetters)}
             difficulty={difficulty}
           />
         </div>
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-col items-center gap-2 md:items-start">
           <div className="flex items-center justify-start">
             <h6 className="text-left text-sm font-bold">{category}</h6>
             {power.showClue && !roundOver && (

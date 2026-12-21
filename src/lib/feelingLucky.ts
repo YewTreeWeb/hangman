@@ -2,13 +2,30 @@ import type { LevelKey, PowerTypes } from "@/types/game-types";
 
 const DEFAULT_WEIGHT = 10;
 
-export const rollCost = (difficulty: LevelKey) =>
-  difficulty === "executioner" ? 1000 : difficulty === "easy" ? 250 : 500;
+const ROLL_COSTS: Record<LevelKey, number> = {
+  easy: 250,
+  medium: 500,
+  hard: 500,
+  executioner: 1000,
+};
 
 /**
- * Weighted pick of a special power. One extra slot of default weight past the
- * end of the list is the "nothing" outcome, except on executioner where a roll
- * always wins.
+ * Gives the points a Feeling Lucky roll takes from the score.
+ *
+ * @param difficulty - The level; medium and hard share a price.
+ * @returns 250 on easy, 500 on medium and hard, 1000 on executioner.
+ */
+export const rollCost = (difficulty: LevelKey) => ROLL_COSTS[difficulty];
+
+/**
+ * Makes a weighted pick of a special power. One extra slot of default weight
+ * past the end of the list is the "nothing" outcome, except on executioner
+ * where a roll always wins.
+ *
+ * @param powers - The special powers a roll can land on, each with an optional weight.
+ * @param difficulty - The level, which decides whether a roll can land on nothing.
+ * @param random - A number from 0 up to 1; Math.random() unless a test fixes it.
+ * @returns The name of the power won, or null for nothing.
  */
 export const rollSpecialPower = (
   powers: PowerTypes[],
