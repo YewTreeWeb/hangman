@@ -3,12 +3,24 @@ import { expect, test } from "bun:test";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 
 import {
+  resetGame,
   revealWord,
   roundPoints,
   settleLoss,
   settleWin,
   wordPoints,
 } from "./utils";
+
+test("resetting the game keeps the stored Player Name", () => {
+  useUserStore.getState().setName("Mat");
+
+  resetGame();
+
+  expect(JSON.parse(localStorage.getItem("hangman-user") ?? "{}")).toEqual({
+    state: { name: "Mat" },
+    version: 0,
+  });
+});
 
 test("word points count unique letters times the level score", () => {
   expect(wordPoints("apple", "easy")).toBe(40);

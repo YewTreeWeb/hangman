@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import type { RoundStatus } from "@/lib/guess";
+import { isPlayerName } from "@/lib/scoresApi";
 import type { GamePageProps, LevelKey } from "@/types/game-types";
 
 type MatchTypes = {
@@ -49,12 +50,18 @@ type GameState = {
 };
 
 type UserState = {
+  name: string;
+  claimedName: string;
+  unsaved: boolean;
   score: number;
   lives: number;
   solved: number;
   activePowers: string[];
   streak: number;
   earned: number;
+  setName: (name: string) => void;
+  setClaimedName: (claimedName: string) => void;
+  setUnsaved: (unsaved: boolean) => void;
   setScore: (score: number) => void;
   setLives: (lives: number) => void;
   setSolved: (solved: number) => void;
@@ -109,25 +116,39 @@ export const useGameStore = create<GameState>()(
   ),
 );
 
-export const useUserStore = create<UserState>((set) => ({
-  score: 0,
-  lives: 3,
-  solved: 0,
-  activePowers: [],
-  streak: 0,
-  earned: 0,
-  setActivePowers: (powers) => set({ activePowers: powers }),
-  cancelPower: (power) =>
-    set((s) => {
-      const index = s.activePowers.indexOf(power);
+export const useUserStore = create<UserState>()(
+  persist(
+    (set) => ({
+      name: "",
+      claimedName: "",
+      unsaved: false,
+      score: 0,
+      lives: 3,
+      solved: 0,
+      activePowers: [],
+      streak: 0,
+      earned: 0,
+      setActivePowers: (powers) => set({ activePowers: powers }),
+      cancelPower: (power) =>
+        set((s) => {
+          const index = s.activePowers.indexOf(power);
 
-      return index === -1
-        ? s
-        : { activePowers: s.activePowers.toSpliced(index, 1) };
+          return index === -1
+            ? s
+            : { activePowers: s.activePowers.toSpliced(index, 1) };
+        }),
+      setName: (name) => set({ name: isPlayerName(name) ? name : "" }),
+      setClaimedName: (claimedName) => set({ claimedName }),
+      setUnsaved: (unsaved) => set({ unsaved }),
+      setScore: (score) => set({ score }),
+      setLives: (lives) => set({ lives }),
+      setSolved: (solved) => set({ solved }),
+      setStreak: (streak) => set({ streak }),
+      setEarned: (earned) => set({ earned }),
     }),
-  setScore: (score) => set({ score }),
-  setLives: (lives) => set({ lives }),
-  setSolved: (solved) => set({ solved }),
-  setStreak: (streak) => set({ streak }),
-  setEarned: (earned) => set({ earned }),
-}));
+    {
+      name: "hangman-user",
+      partialize: (s) => ({ name: s.name }),
+    },
+  ),
+);

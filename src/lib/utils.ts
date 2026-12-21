@@ -28,8 +28,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Starts a fresh game: score, lives, streak, used powers and round, and
- * clears the game's saved state.
+ * Starts a fresh game: score, lives, streak, used powers and round. Only the
+ * game's saved state is cleared, so the Player Name in hangman-user survives.
  */
 export const resetGame = () => {
   setScore(0);
@@ -41,7 +41,7 @@ export const resetGame = () => {
     guessedLetters: [],
     status: "in-progress",
   });
-  localStorage.clear();
+  useGameStore.persist.clearStorage();
 };
 
 export const levelOptions: Record<

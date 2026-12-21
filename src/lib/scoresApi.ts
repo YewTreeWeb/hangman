@@ -22,3 +22,28 @@ export type ClaimRequest = { name: string };
  */
 export const isPlayerName = (name: string) =>
   /^[A-Za-z0-9_-]{3,16}$/.test(name);
+
+/**
+ * Sends a JSON POST to the scores API as the signed-in player.
+ *
+ * @param path - The API path to post to.
+ * @param token - The player's access token.
+ * @param body - The request body, sent as JSON.
+ * @param init - Extra fetch options, such as keepalive or a signal.
+ * @returns The fetch response.
+ */
+export const postAsPlayer = (
+  path: string,
+  token: string,
+  body: ClaimRequest | SaveScoreRequest,
+  init?: RequestInit,
+) =>
+  fetch(path, {
+    ...init,
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
