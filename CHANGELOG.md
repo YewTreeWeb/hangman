@@ -717,6 +717,29 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- give only DOM test files a happy-dom environment ([`694e527`](https://github.com/YewTreeWeb/hangman/commit/694e52793b2414e548e2004ac2703885a24d563f)) by Mathew Teague
+
+  bunfig.toml preloaded happydom.ts, which registered Happy DOM's globals
+  for every test file. The 14 files that test server and logic code then ran
+  on Happy DOM's AbortSignal, fetch, Request and Response instead of Bun's,
+  which is how #49 happened.
+
+  Tests now run on Bun's own globals by default. The 19 files that render
+  React or use document, window or localStorage start with Bun's
+  @vitest-environment happy-dom directive, so only they get a DOM. The
+  preload, now test-setup.ts, only cleans up Testing Library and fake timers.
+  @happy-dom/global-registrator is replaced by happy-dom, which Bun's
+  environment loads itself.
+
+  The native AbortSignal restore from #50 goes: the server tests no longer
+  need it, and inside a DOM environment a constructor captured by the
+  preload is illegal. Happy DOM's AbortSignal.timeout still runs on real
+  timers, so the one DOM test that needs a timeout to fire, the 45 second
+  Friend reply in useCall.test.ts, spies on AbortSignal.timeout with one
+  built on setTimeout.
+
+  Closes #51
+
 - keep Bun's AbortSignal under Happy DOM so fake timers reach it ([`77c1e7c`](https://github.com/YewTreeWeb/hangman/commit/77c1e7c54b38dab21d3a3116d74e00bbedd64977)) by Mathew Teague
 
   Happy DOM replaces the global AbortSignal, and its AbortSignal.timeout
