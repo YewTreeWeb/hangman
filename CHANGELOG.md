@@ -717,6 +717,16 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Tests
 
+- keep Bun's AbortSignal under Happy DOM so fake timers reach it ([`77c1e7c`](https://github.com/YewTreeWeb/hangman/commit/77c1e7c54b38dab21d3a3116d74e00bbedd64977)) by Mathew Teague
+
+  Happy DOM replaces the global AbortSignal, and its AbortSignal.timeout
+  schedules on a setTimeout it bound when the module loaded. Bun 1.5's fake
+  timers only swap the global setTimeout, so those timeouts never fired and
+  six timeout tests (Kev, the chat model, Fish Audio and the 45 second
+  Friend reply) waited out the test timeout. The code under test runs on
+  Bun's or the browser's own AbortSignal, so the preload puts the native
+  AbortController and AbortSignal back after registering Happy DOM.
+
 - leave restoring real timers to the shared preload ([`291d25c`](https://github.com/YewTreeWeb/hangman/commit/291d25c2274c8b98521938c67649d8a25f948faf)) by Mathew Teague
 
   The round timer tests restored real timers themselves, which strands
