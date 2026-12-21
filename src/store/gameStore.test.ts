@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import { expect, test } from "bun:test";
 
 import { resetGame } from "@/lib/utils";

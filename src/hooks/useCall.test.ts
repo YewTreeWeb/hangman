@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import {
   afterEach,
   beforeEach,
@@ -174,14 +176,29 @@ test("the Call is waiting from the player's message until the Friend replies", a
   expect(result.current.waiting).toBe(false);
 });
 
-const messagesNeverAnswered = () =>
-  fakeFriendApi(answered, (init?: RequestInit) => {
+const timeoutOnFakeTimers = (ms: number) => {
+  const controller = new AbortController();
+
+  setTimeout(
+    () =>
+      controller.abort(new DOMException("signal timed out", "TimeoutError")),
+    ms,
+  );
+
+  return controller.signal;
+};
+
+const messagesNeverAnswered = () => {
+  spyOn(AbortSignal, "timeout").mockImplementation(timeoutOnFakeTimers);
+
+  return fakeFriendApi(answered, (init?: RequestInit) => {
     const signal = init?.signal;
 
     return new Promise((_resolve, reject) =>
       signal?.addEventListener("abort", () => reject(signal.reason)),
     );
   });
+};
 
 test("a reply that takes 45 seconds is given up on as Connection lost, not an idle Hang-up", async () => {
   messagesNeverAnswered();

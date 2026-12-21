@@ -42,7 +42,6 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
-    "@happy-dom/global-registrator": "^21.0.4",
     "@oxlint/plugins": "1.94.0",
     "@sentry/cli": "^4.8.0",
     "@testing-library/dom": "^10.4.2",
@@ -53,6 +52,7 @@
     "commitizen": "^4.3.2",
     "cz-conventional-changelog": "^3.3.0",
     "fallow": "3.56.0",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.1",
     "oxlint": "^1.94.0",

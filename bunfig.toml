@@ -18,4 +18,4 @@ sortTailwindcss = true
 sortPackageJson = true
 
 [test]
-preload = ["./happydom.ts"]
+preload = ["./test-setup.ts"]

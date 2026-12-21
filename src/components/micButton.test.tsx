@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import { afterEach, expect, test } from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";

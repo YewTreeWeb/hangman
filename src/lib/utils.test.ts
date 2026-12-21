@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 import { expect, test } from "bun:test";
 
 import { useGameStore, useUserStore } from "@/store/gameStore";
