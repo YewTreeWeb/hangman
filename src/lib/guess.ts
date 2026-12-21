@@ -15,13 +15,13 @@ export const gallowsBuilt = (difficulty: LevelKey | null) =>
 
 /**
  * Tells whether powers on a level carry a chance of failing: the potions,
- * Revival and Bernard's Watch can fail on hard and executioner only.
+ * Revival and Bernard's Watch can fail on medium and hard only.
  *
  * @param difficulty - The level, or null before one is chosen.
- * @returns True on hard and executioner.
+ * @returns True on medium and hard.
  */
 export const powersCanFail = (difficulty: LevelKey | null) =>
-  difficulty === "hard" || difficulty === "executioner";
+  difficulty === "medium" || difficulty === "hard";
 
 /**
  * Gives how many wrong guesses lose a round on a level.

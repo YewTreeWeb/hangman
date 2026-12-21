@@ -233,7 +233,7 @@ type PowerBarProps = {
  * @param props.wonPowers - How many of each special power the player holds, by name.
  * @param props.hideClue - Whether to hide Clue, as when the hint is always shown.
  * @param props.onUseSpecial - Called with the special power the player uses.
- * @returns The power bar.
+ * @returns The power bar, or null when there is no power to show.
  */
 export function PowerBar({
   powers,
@@ -245,6 +245,8 @@ export function PowerBar({
   const ownedSpecialPowers = specialPowers.filter(
     (power) => (wonPowers[power.name] ?? 0) > 0,
   );
+
+  if (powers.length === 0 && ownedSpecialPowers.length === 0) return null;
 
   return (
     <section>

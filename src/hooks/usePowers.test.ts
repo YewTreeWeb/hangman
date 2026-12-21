@@ -134,12 +134,12 @@ test("cancelling a reveal frees the Reveal power", () => {
 test("special powers won are spent on use", () => {
   const { result } = renderHook(() => usePowers("executioner"));
 
-  act(() => result.current.addWonPower("Super Zap", 1));
+  act(() => result.current.addWonPower("Bernard's Watch", 1));
   expect(result.current.rollBlocked).toBe(true);
 
-  act(() => result.current.useSpecialPower(special(result, "Super Zap")));
-  expect(result.current.wonPowers["Super Zap"]).toBe(0);
-  expect(result.current.zapped).toHaveLength(10);
+  act(() => result.current.useSpecialPower(special(result, "Bernard's Watch")));
+  expect(result.current.wonPowers["Bernard's Watch"]).toBe(0);
+  expect(result.current.watchFrozen).toBe(true);
   expect(result.current.rollBlocked).toBe(false);
 });
 

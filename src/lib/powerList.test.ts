@@ -43,12 +43,33 @@ test("easy starts with Clue, Shield and Skip unlocked", () => {
   expect(byName(powers, "Phone a Friend")).toBeDefined();
 });
 
-test("hard levels lock every normal power behind its level cost", () => {
-  const powers = getPowers(actions, "executioner", fresh);
+test("hard locks every normal power behind its level cost", () => {
+  const powers = getPowers(actions, "hard", fresh);
 
   expect(powers.every((p) => p.locked)).toBe(true);
-  expect(byName(powers, "Shield")?.toUnlock).toBe(900);
+  expect(byName(powers, "Shield")?.toUnlock).toBe(300);
   expect(byName(powers, "Phone a Friend")).toBeUndefined();
+});
+
+test("executioner has no normal powers", () => {
+  expect(getPowers(actions, "executioner", fresh)).toEqual([]);
+});
+
+test("executioner's only special power is Bernard's Watch, with no chance of failing", () => {
+  const powers = getSpecialPowers(actions, "executioner", fresh);
+
+  expect(powers.map((p) => p.name)).toEqual(["Bernard's Watch"]);
+  expect(powers[0]?.description).not.toContain("chance");
+});
+
+test("special powers state their chance of failing on medium and hard only", () => {
+  const revivalOn = (difficulty: "easy" | "medium" | "hard") =>
+    byName(getSpecialPowers(actions, difficulty, fresh), "Revival")
+      ?.description;
+
+  expect(revivalOn("easy")).not.toContain("chance");
+  expect(revivalOn("medium")).toContain("chance");
+  expect(revivalOn("hard")).toContain("chance");
 });
 
 test("a Magic Star unlock frees Reveal and Zap on easy", () => {

@@ -47,13 +47,15 @@ export type PowerState = {
   friendAvailable: boolean;
 };
 
+type PowerLevel = Exclude<LevelKey, "executioner">;
+
 const unlockCost = {
-  Clue: { easy: 0, medium: 0, hard: 300, executioner: 300 },
-  Reveal: { easy: 300, medium: 300, hard: 600, executioner: 700 },
-  Shield: { easy: 0, medium: 0, hard: 300, executioner: 900 },
-  Skip: { easy: 0, medium: 0, hard: 500, executioner: 900 },
-  Zap: { easy: 250, medium: 250, hard: 500, executioner: 500 },
-} satisfies Record<string, Record<LevelKey, number>>;
+  Clue: { easy: 0, medium: 0, hard: 300 },
+  Reveal: { easy: 300, medium: 300, hard: 600 },
+  Shield: { easy: 0, medium: 0, hard: 300 },
+  Skip: { easy: 0, medium: 0, hard: 500 },
+  Zap: { easy: 250, medium: 250, hard: 500 },
+} satisfies Record<string, Record<PowerLevel, number>>;
 
 interface NamedPower<Name extends string> extends PowerTypes {
   name: Name;
@@ -75,7 +77,7 @@ const power = <Name extends string>(
 
 const lockable = (
   base: NamedPower<keyof typeof unlockCost>,
-  difficulty: LevelKey,
+  difficulty: PowerLevel,
   locked?: boolean,
 ): PowerTypes => {
   const cost = unlockCost[base.name][difficulty];
@@ -87,7 +89,7 @@ const lockable = (
  * Lists the normal powers on offer, each locked until bought where the level charges for it.
  *
  * @param actions - What each power does when used.
- * @param difficulty - The level, which sets each power's unlock cost.
+ * @param difficulty - The level; executioner has no normal powers.
  * @param state - The lives, used powers, Magic Star unlock and whether a Call can work.
  * @returns The normal powers, with Phone a Friend only on easy and medium while a Call can work.
  */
@@ -96,6 +98,8 @@ export const getPowers = (
   difficulty: LevelKey,
   state: PowerState,
 ): PowerTypes[] => {
+  if (difficulty === "executioner") return [];
+
   const starLocked = !state.unlockPowers;
 
   return [
@@ -156,11 +160,11 @@ export const getPowers = (
 };
 
 /**
- * Lists the special powers Feeling Lucky can win. On hard and executioner the
+ * Lists the special powers Feeling Lucky can win. On medium and hard the
  * potions, Revival and Bernard's Watch say their chance of failing.
  *
  * @param actions - What each special power does when used.
- * @param difficulty - The level, which decides whether powers can fail.
+ * @param difficulty - The level; executioner offers only Bernard's Watch.
  * @param state - The lives and used powers that decide which powers are active.
  * @returns The special powers, with Magic Star in place of Bernard's Watch on easy.
  */
@@ -183,6 +187,8 @@ export const getSpecialPowers = (
     ),
     weight: 3,
   };
+
+  if (difficulty === "executioner") return [watchPower];
 
   return [
     {
