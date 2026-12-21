@@ -3,14 +3,14 @@ import "varlock/auto-load";
 import { serve } from "bun";
 
 import { trustProxyFrom } from "./api/friend";
-import { friendRoutes } from "./friendRoutes";
+import { apiRoutes } from "./apiRoutes";
 import index from "./index.html";
 
 const server = serve({
   routes: {
     "/*": index,
 
-    ...friendRoutes(
+    ...apiRoutes(
       trustProxyFrom(Bun.env.TRUST_PROXY) ? "cf-connecting-ip" : undefined,
     ),
   },

@@ -1,4 +1,4 @@
-import { RedisClient } from "bun";
+import type { RedisClient } from "bun";
 
 import { fishTts } from "./api/fishTts";
 import { friendHandler, memoryCallStorage, thresholdFrom } from "./api/friend";
@@ -8,17 +8,17 @@ import { redisCallStorage } from "./api/redisCallStorage";
 import words from "./data/words.json";
 
 /**
- * Builds the Friend API routes from the environment, keeping Calls in Redis
- * when REDIS_URL is set and in memory otherwise.
+ * Builds the Friend API routes from the environment.
  *
+ * @param redis - The shared Redis client, or undefined to keep Calls in memory for dev.
  * @param clientIpHeader - The header the proxy in front sets to the client's IP.
  * @returns The Friend API route table.
  * @throws {Error} When REDIS_URL is set without CALL_TOKEN_SECRET, or KEV_URL or OLLAMA_URL is unset.
  */
-export function friendRoutes(clientIpHeader?: string) {
-  const redisUrl = Bun.env.REDIS_URL;
-  const redis = redisUrl ? new RedisClient(redisUrl) : undefined;
-
+export function friendRoutes(
+  redis: RedisClient | undefined,
+  clientIpHeader?: string,
+) {
   const callTokenSecret =
     Bun.env.CALL_TOKEN_SECRET ?? (redis ? undefined : crypto.randomUUID());
 
