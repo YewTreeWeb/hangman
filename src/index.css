@@ -48,3 +48,16 @@ body::before {
     animation: none !important;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tick path {
+    stroke-dasharray: 1;
+    animation: draw 0.4s ease-out both;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

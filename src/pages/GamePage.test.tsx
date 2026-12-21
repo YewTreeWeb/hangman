@@ -9,10 +9,14 @@ import {
 } from "bun:test";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { AuthContext, type AuthContextProps } from "react-oidc-context";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AUTO_CLOSE_MS } from "@/hooks/useRoundTimers";
+import { SCORES_PATH } from "@/lib/scoresApi";
 import { useGameStore, useUserStore } from "@/store/gameStore";
+import { fakeAuth, testUser } from "@/test-utils";
+import type { LevelKey } from "@/types/game-types";
 
 import { GamePage } from "./GamePage";
 
@@ -30,14 +34,26 @@ beforeEach(() => {
       timeLeft: null,
     },
   });
-  useUserStore.setState({ score: 0, streak: 0, lives: 3, activePowers: [] });
+  useUserStore.setState({
+    score: 0,
+    streak: 0,
+    lives: 3,
+    activePowers: [],
+    unsaved: false,
+  });
 });
 
-const renderGame = () =>
+type GameAuth = Pick<AuthContextProps, "isAuthenticated" | "user">;
+
+const guest: GameAuth = { isAuthenticated: false, user: null };
+
+const renderGame = (difficulty: LevelKey = "easy", auth = guest) =>
   render(
-    <TooltipProvider>
-      <GamePage difficulty="easy" />
-    </TooltipProvider>,
+    <AuthContext.Provider value={fakeAuth(auth)}>
+      <TooltipProvider>
+        <GamePage difficulty={difficulty} />
+      </TooltipProvider>
+    </AuthContext.Provider>,
   );
 
 const press = (letter: string) =>
@@ -99,7 +115,6 @@ afterEach(() => {
 });
 
 test("Phone a Friend that can't connect shows No Answer without flashing the Call", async () => {
-  // Phone a Friend is offered, then the Call fails to connect
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       async (input: RequestInfo | URL) =>
@@ -111,10 +126,8 @@ test("Phone a Friend that can't connect shows No Answer without flashing the Cal
   );
   jest.useFakeTimers();
   renderGame();
-  // Only offered once the status check says a Call can work
   await act(async () => {});
 
-  // Records whether the Call dialog was ever on screen
   let rang = false;
 
   const watcher = new MutationObserver(() => {
@@ -135,14 +148,124 @@ test("running out of time loses the round and a life", () => {
   jest.useFakeTimers();
   useGameStore.setState((s) => ({ round: { ...s.round, timeLeft: 2 } }));
 
-  render(
-    <TooltipProvider>
-      <GamePage difficulty="medium" />
-    </TooltipProvider>,
-  );
+  renderGame("medium");
 
   act(() => jest.advanceTimersByTime(2000));
 
   expect(useGameStore.getState().round.status).toBe("lost");
   expect(useUserStore.getState().lives).toBe(2);
+});
+
+const watchSaves = () => {
+  const fetches = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(async () => new Response(null, { status: 204 }), {
+      preconnect: fetch.preconnect,
+    }),
+  );
+
+  return () =>
+    fetches.mock.calls.filter(([input]) => String(input) === SCORES_PATH);
+};
+
+const settle = () => act(async () => {});
+
+const loseLastLife = () => {
+  useUserStore.setState({ lives: 1, score: 90 });
+
+  return () => {
+    for (const letter of "bdefghijklm") press(letter);
+  };
+};
+
+test("game over saves a signed-in player's score once", async () => {
+  const saves = watchSaves();
+  const lose = loseLastLife();
+  renderGame("easy", {
+    isAuthenticated: true,
+    user: testUser("player-token"),
+  });
+
+  lose();
+
+  expect(
+    screen.getByText("You have died! Better luck next time."),
+  ).toBeDefined();
+  await settle();
+  expect(saves()).toHaveLength(1);
+  expect(JSON.parse(String(saves()[0]?.[1]?.body))).toEqual({ score: 90 });
+});
+
+test("a renewed sign-in on the Game Over screen doesn't save the score again", async () => {
+  const saves = watchSaves();
+  const lose = loseLastLife();
+
+  const game = (accessToken: string) => (
+    <AuthContext.Provider
+      value={fakeAuth({
+        isAuthenticated: true,
+        user: testUser(accessToken),
+      })}
+    >
+      <TooltipProvider>
+        <GamePage difficulty="easy" />
+      </TooltipProvider>
+    </AuthContext.Provider>
+  );
+
+  const { rerender } = render(game("player-token"));
+
+  lose();
+  await settle();
+  rerender(game("renewed-token"));
+  await settle();
+
+  expect(saves()).toHaveLength(1);
+});
+
+test("a signed-in player whose name claim failed is told this game won't be saved", () => {
+  useUserStore.setState({ unsaved: true });
+  renderGame();
+
+  expect(
+    screen.getByText("This game's score won't be saved.").getAttribute("role"),
+  ).toBe("status");
+});
+
+test("no unsaved notice shows while the score will be saved", () => {
+  renderGame();
+
+  expect(screen.queryByText("This game's score won't be saved.")).toBeNull();
+});
+
+test("game over saves nothing for a guest", async () => {
+  const saves = watchSaves();
+  const lose = loseLastLife();
+  renderGame();
+
+  lose();
+
+  expect(
+    screen.getByText("You have died! Better luck next time."),
+  ).toBeDefined();
+  await settle();
+  expect(saves()).toHaveLength(0);
+});
+
+test("a poison that takes the last life ends the game even when the round is won", async () => {
+  jest.useFakeTimers();
+  const saves = watchSaves();
+  useUserStore.setState({ lives: 1, score: 90 });
+  renderGame("easy", {
+    isAuthenticated: true,
+    user: testUser("player-token"),
+  });
+
+  for (const letter of "cat") press(letter);
+  act(() => useUserStore.setState({ lives: 0 }));
+  act(() => jest.advanceTimersByTime(4000));
+
+  expect(screen.getByRole("button", { name: "Main Menu" })).toBeDefined();
+  expect(useGameStore.getState().round.status).toBe("won");
+  await settle();
+  expect(saves()).toHaveLength(1);
 });

@@ -16,6 +16,7 @@ import { HeaderMenu } from "@/components/headerMenu";
 import { useGuess } from "@/hooks/useGuess";
 import { usePowers } from "@/hooks/usePowers";
 import { useAutoAdvance, useRoundTimer } from "@/hooks/useRoundTimers";
+import { useSaveOnGameOver } from "@/hooks/useSaveScore";
 import { wrongGuesses } from "@/lib/guess";
 import { newRound, wordPoints } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
@@ -23,7 +24,8 @@ import type { LevelKey } from "@/types/game-types";
 
 /**
  * One game at a chosen level: the drawing, word, powers and keyboard, the
- * round's dialogs, and the next round loading after each one ends.
+ * round's dialogs, and the next round loading after each one ends. A
+ * signed-in player's score is saved once when the game is over.
  *
  * @param props - The page's props.
  * @param props.difficulty - The level, which sets the timer, powers and word length.
@@ -31,7 +33,10 @@ import type { LevelKey } from "@/types/game-types";
  */
 export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const { category, round, setRound } = useGameStore();
-  const { score, lives, streak, activePowers, earned } = useUserStore();
+
+  const { score, lives, streak, activePowers, earned, unsaved } =
+    useUserStore();
+
   const { word, hint, guessedLetters, status } = round;
 
   const power = usePowers(difficulty);
@@ -45,6 +50,9 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
   const gameWon = status === "won";
   const gameLost = status === "lost";
   const roundOver = gameWon || gameLost;
+  const gameOver = roundOver && lives === 0;
+
+  useSaveOnGameOver(gameOver);
 
   const loading = useAutoAdvance(roundOver, lives, () => {
     setRound(newRound(category, difficulty));
@@ -72,6 +80,11 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
           poisoned={power.poisoned}
           timeLeft={round.timeLeft}
         />
+        {unsaved && (
+          <p role="status" className="text-muted-foreground text-sm">
+            This game&apos;s score won&apos;t be saved.
+          </p>
+        )}
       </div>
       <section className="my-3 grid grid-cols-1 items-center justify-center gap-6 md:grid-cols-2 md:gap-14">
         <div className="flex justify-center">
@@ -118,14 +131,18 @@ export function GamePage({ difficulty }: { difficulty: LevelKey }) {
         onGuess={guessedLetter}
       />
       <RoundLostDialog
-        open={gameLost}
+        open={gameLost || gameOver}
         word={word}
         dead={lives === 0}
         bombed={power.bombed}
         shielded={power.shieldKind !== "none"}
         loading={loading}
       />
-      <RoundWonDialog open={gameWon} earned={earned} loading={loading} />
+      <RoundWonDialog
+        open={gameWon && !gameOver}
+        earned={earned}
+        loading={loading}
+      />
       <RevealDialog
         open={power.revealing}
         word={word}
