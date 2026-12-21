@@ -10,7 +10,7 @@ Follow Lauren Tan's approach: no comments. Code explains itself through names, s
 - When code needs explaining, rename the variable, extract a well-named function or constant, or tighten the type instead.
 - Reasoning behind a decision goes in the commit message, an ADR in `docs/adr/` or the feature's review report in `context/reviews/`, not in the source.
 - Do not add `ponytail:` marker comments, even though the ponytail skill asks for them. Record the shortcut in the review report instead.
-- Exceptions: JSDoc blocks on functions (below) and tool directives that must be comments (`oxlint-disable-next-line` with a reason, `@ts-expect-error` with a reason). Keep directives rare, and never use one to get past a check (see [`AGENTS.md`](../AGENTS.md#agent-rules)).
+- Exceptions: JSDoc blocks on functions (below) and tool directives that must be comments (`oxlint-disable-next-line` with a reason, `@ts-expect-error` with a reason, `// @vitest-environment happy-dom` on a test file that needs a DOM). Keep directives rare, and never use one to get past a check (see [`AGENTS.md`](../AGENTS.md#agent-rules)).
 
 ## JSDoc
 
@@ -67,7 +67,8 @@ These conventions apply across this repository. Follow them for any code you hel
 - Test behaviour through the rendered output and the callbacks a component calls, not internal state.
 - Find elements by role, label or a `data-testid`, not by CSS class.
 - Stub `fetch` with `spyOn(globalThis, "fetch")` and wait for async state with Testing Library's `findBy*` or `waitFor`. Never depend on the dev server, Redis, Zitadel or Kev.
-- Shared fakes live in `src/test-utils.ts` (`fakeAuth`, `testUser`). The DOM comes from happy-dom, which `bunfig.toml` preloads through `happydom.ts`.
+- Shared fakes live in `src/test-utils.ts` (`fakeAuth`, `testUser`). Tests run without a DOM, on Bun's own globals. A test file that renders React or uses `document`, `window` or `localStorage` starts with `// @vitest-environment happy-dom`, which gives that file a happy-dom DOM. `test-setup.ts`, preloaded by `bunfig.toml`, cleans up Testing Library and fake timers after each test.
+- Happy DOM's `AbortSignal.timeout` runs on real timers, so Bun's fake timers can't fire it. A DOM test that needs a timeout to fire spies on `AbortSignal.timeout` with one built on `setTimeout` (see `useCall.test.ts`).
 
 ## Tests
 
