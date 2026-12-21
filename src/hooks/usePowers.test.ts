@@ -218,7 +218,6 @@ const phoneAFriend = (result: { current: ReturnType<typeof usePowers> }) => {
   return power;
 };
 
-// A Call can work, and the Friend answers every request
 const friendAnswers = () =>
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
@@ -239,7 +238,6 @@ const offered = (result: { current: ReturnType<typeof usePowers> }) =>
 
 test("Phone a Friend opens a Call", async () => {
   friendAnswers();
-  // The power button marks the power used before it runs
   useUserStore.setState({ activePowers: ["Phone a Friend"] });
 
   const { result } = renderHook(() => usePowers("easy"));

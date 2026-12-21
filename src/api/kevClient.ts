@@ -1,7 +1,6 @@
 import { accessHeaders } from "./cloudflareAccess";
 import type { Judgement, KevClient } from "./friend";
 
-// The three typed questions Kev answers about every player message
 const kevQuestions = {
   rude: {
     type: "noul",
@@ -26,26 +25,34 @@ const kevQuestions = {
   },
 };
 
-// What judge() posts to /v1/systemone
 type SystemOneRequest = {
   state: string;
   model: string;
   questions: typeof kevQuestions;
 };
 
+/**
+ * Rejects every Kev request because the server has no key for Kev.
+ *
+ * @throws {Error} Always, so the Call gets No Answer.
+ */
 const noKey = async () => {
   throw new Error("KEV_API_KEY is not set");
 };
 
-// Stands in for Kev when the server has no key for it: Kev refuses keyless
-// requests, so none is sent, and every Call gets No Answer
 export const kevWithoutKey: KevClient = { ping: noKey, judge: noKey };
 
-// Past this Kev counts as down: No Answer at Call start, judged as fine mid-Call
 const KEV_TIMEOUT_MS = 10_000;
 
-// Kev's System One API (https://github.com/jaredpalmer/kev); the key is required
-// because Kev refuses any request without it, even through the tunnel
+/**
+ * Creates a client for Kev's System One API (https://github.com/jaredpalmer/kev).
+ *
+ * @param apiKey - Kev's API key; Kev refuses any request without it, even through the tunnel.
+ * @param url - Kev's base URL.
+ * @param access - Cloudflare Access headers for the tunnel.
+ * @param fetch - The fetch to send requests with; a fake in tests.
+ * @returns A KevClient whose calls reject unless Kev answers OK within its timeout.
+ */
 export const kevClient = (
   apiKey: string,
   url: string,
@@ -57,7 +64,14 @@ export const kevClient = (
 ): KevClient => {
   const headers = { ...access, Authorization: `Bearer ${apiKey}` };
 
-  // A GET, or a JSON POST when there's a body; throws unless Kev says OK
+  /**
+   * Sends a GET, or a JSON POST when there is a body.
+   *
+   * @param path - The API path, such as /v1/models.
+   * @param body - The System One request to post; leave unset for a GET.
+   * @returns Kev's response.
+   * @throws {Error} When Kev replies with anything but OK.
+   */
   const request = async (path: string, body?: SystemOneRequest) => {
     const res = await fetch(`${url}${path}`, {
       ...(body && { method: "POST", body: JSON.stringify(body) }),

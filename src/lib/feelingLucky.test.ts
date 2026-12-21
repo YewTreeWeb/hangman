@@ -23,7 +23,6 @@ test("roll cost depends on difficulty", () => {
 });
 
 test("weights decide which power a roll lands on", () => {
-  // total weight on easy is 10 + 2 + 10 (nothing) = 22
   expect(rollSpecialPower(powers, "easy", 0)).toBe("Potion");
   expect(rollSpecialPower(powers, "easy", 9.9 / 22)).toBe("Potion");
   expect(rollSpecialPower(powers, "easy", 10.5 / 22)).toBe("Star");

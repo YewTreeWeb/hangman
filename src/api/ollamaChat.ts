@@ -1,14 +1,19 @@
 import { accessHeaders } from "./cloudflareAccess";
 import type { ChatClient } from "./friend";
 
-// Writing a reply is the slowest step, and Ollama may first have to load the
-// model, so the chat model gets the longest timeout of the three
 const CHAT_TIMEOUT_MS = 20_000;
 
-// The chat model the Friend runs on unless OLLAMA_MODEL names another
 export const defaultOllamaModel = "llama3.2";
 
-// Ollama's /api/chat, non-streaming
+/**
+ * Creates a client for Ollama's non-streaming /api/chat.
+ *
+ * @param url - Ollama's base URL.
+ * @param model - The chat model the Friend runs on.
+ * @param headers - Cloudflare Access headers for the tunnel.
+ * @param fetch - The fetch to send requests with; a fake in tests.
+ * @returns A ChatClient whose ping rejects unless the model is pulled.
+ */
 export const ollamaChat = (
   url: string,
   model = Bun.env.OLLAMA_MODEL || defaultOllamaModel,
@@ -18,7 +23,14 @@ export const ollamaChat = (
     init?: RequestInit,
   ) => Promise<Response> = globalThis.fetch,
 ): ChatClient => {
-  // Throws unless Ollama says OK
+  /**
+   * Sends a request to Ollama with the tunnel headers and the chat timeout.
+   *
+   * @param path - The API path, such as /api/tags.
+   * @param init - The rest of the request, such as its method and body.
+   * @returns Ollama's response.
+   * @throws {Error} When Ollama replies with anything but OK.
+   */
   const request = async (path: string, init?: RequestInit) => {
     const res = await fetch(`${url}${path}`, {
       ...init,
@@ -32,7 +44,11 @@ export const ollamaChat = (
   };
 
   return {
-    // Ollama is up and has the model pulled (any tag of it)
+    /**
+     * Checks Ollama is up and has the model pulled, under any tag.
+     *
+     * @throws {Error} When the model is not pulled.
+     */
     ping: async () => {
       const res = await request("/api/tags");
 

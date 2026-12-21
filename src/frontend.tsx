@@ -1,4 +1,3 @@
-// React entry point, loaded by src/index.html.
 import "./monitoring";
 
 import * as Sentry from "@sentry/react";
@@ -7,7 +6,9 @@ import { createRoot, type Root } from "react-dom/client";
 
 import { App } from "./App";
 
-const elem = document.getElementById("root")!;
+const elem = document.getElementById("root");
+
+if (!elem) throw new Error("The page has no #root element to render into.");
 
 const app = (
   <StrictMode>
@@ -15,11 +16,11 @@ const app = (
   </StrictMode>
 );
 
-// https://bun.com/docs/bundler/hot-reloading#import-meta-hot-data
 type HotData = { root?: Root };
 
-// SAFETY: hot.data is untyped and only this module writes to it, always storing { root }
-((import.meta.hot.data as HotData).root ??= createRoot(elem, {
+const hotData: HotData = import.meta.hot.data;
+
+(hotData.root ??= createRoot(elem, {
   onUncaughtError: Sentry.reactErrorHandler(),
   onCaughtError: Sentry.reactErrorHandler(),
   onRecoverableError: Sentry.reactErrorHandler(),

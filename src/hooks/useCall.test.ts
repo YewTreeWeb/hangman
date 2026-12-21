@@ -24,7 +24,6 @@ afterEach(() => {
   mock.restore();
 });
 
-// Answers each Friend API request the way the server would
 const fakeFriendApi = (
   start: () => Promise<Response>,
   message = async (_init?: RequestInit) =>
@@ -48,7 +47,6 @@ const fakeFriendApi = (
     return Response.json({ ended: true });
   };
 
-  // Bun's fetch type also carries preconnect
   spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(respond, { preconnect: fetch.preconnect }),
   );
@@ -68,10 +66,8 @@ const startCall = () => {
       timerPaused: false,
     },
   });
-  // The power button marks the power used before it runs
   useUserStore.setState({ activePowers: ["Phone a Friend"] });
 
-  // What the Call dialog would have shown on every render
   const shown: { open: boolean; friend: string }[] = [];
 
   const hook = renderHook(() => {
@@ -178,7 +174,6 @@ test("the Call is waiting from the player's message until the Friend replies", a
   expect(result.current.waiting).toBe(false);
 });
 
-// Answers the start, then never answers a message until its signal aborts
 const messagesNeverAnswered = () =>
   fakeFriendApi(answered, (init?: RequestInit) => {
     const signal = init?.signal;
@@ -200,7 +195,6 @@ test("a reply that takes 45 seconds is given up on as Connection lost, not an id
 
   expect(result.current.transcript.at(-1)).toEqual(connectionLost);
   expect(result.current.open).toBe(true);
-  // The idle wait is paused while the Friend thinks, so this is no Hang-up
   expect(result.current.ended).toBe(false);
 });
 
@@ -297,7 +291,6 @@ test("the Friend's Hang-up line shows, then the Call closes and the timer resume
   expect(useUserStore.getState().activePowers).toEqual(["Phone a Friend"]);
 });
 
-// waitFor polls on timers, so with fake timers flush the answer through act
 const startCallOnFakeTimers = async () => {
   jest.useFakeTimers();
 
@@ -340,7 +333,6 @@ test("a Call that takes a moment to connect shows Ringing", async () => {
 
   const { result } = await startCallOnFakeTimers();
 
-  // The timer is paused from the start, before Ringing shows
   expect(useGameStore.getState().round.timerPaused).toBe(true);
   act(() => jest.advanceTimersByTime(399));
   expect(result.current.open).toBe(false);
@@ -411,7 +403,6 @@ test("the Friend doesn't hang up for idling while the player is speaking", async
   expect(result.current.transcript).toHaveLength(2);
 });
 
-// Records each voice line played and paused
 const spyOnVoice = () => {
   const played: string[] = [];
   const paused: string[] = [];
@@ -523,7 +514,6 @@ test("the mic starting and stopping tells the server the player is active", asyn
   const { result } = startCall();
 
   await waitFor(() => expect(result.current.friend).toBe("Ellie"));
-  // The mic reports it isn't listening when it first appears
   act(() => result.current.setRecording(false));
   act(() => result.current.setRecording(true));
   act(() => result.current.setRecording(false));
@@ -585,7 +575,6 @@ test("each answered message uses one of the Message Limit's 10", async () => {
 
   lose = true;
   await act(() => result.current.send("Does it purr?"));
-  // A lost message doesn't count towards the Message Limit
   expect(result.current.messagesLeft).toBe(9);
 });
 
@@ -602,7 +591,6 @@ test("No Answer can be closed before it closes on its own", async () => {
   expect(result.current.noAnswer).toBe(false);
 });
 
-// Answers only the status check, with the given body or failure
 const friendStatus = (reply: () => Promise<Response>) => {
   const paths: string[] = [];
 
@@ -627,7 +615,6 @@ test("Phone a Friend is available once the server says it can work", async () =>
     useFriendAvailable(useGameStore().round.word),
   );
 
-  // Unknown until the server answers, so not offered yet
   expect(result.current).toBe(false);
   await waitFor(() => expect(result.current).toBe(true));
   expect(paths).toEqual(["/api/friend/status"]);

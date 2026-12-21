@@ -1,6 +1,6 @@
-import { endGame, levelOptions, resetGame } from "@/lib/utils";
+import { endGame, resetGame } from "@/lib/utils";
 import { useGameStore } from "@/store/gameStore";
-import type { LevelKey } from "@/types/game-types";
+import { levels } from "@/types/game-types";
 
 import { Button } from "./ui/button";
 import {
@@ -24,10 +24,13 @@ import {
   MenubarTrigger,
 } from "./ui/menubar";
 
+/**
+ * The game's header: Restart, Home and the Difficulty menu.
+ *
+ * @returns The header menu bar.
+ */
 export function HeaderMenu() {
   const { difficulty, setDifficulty } = useGameStore();
-  // SAFETY: levelOptions is a Record<LevelKey, ...> literal, so its keys are exactly the LevelKey values
-  const levels = Object.keys(levelOptions) as LevelKey[];
   const filteredLevels = levels.filter((level) => level !== difficulty);
 
   return (

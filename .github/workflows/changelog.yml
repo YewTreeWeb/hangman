@@ -1,7 +1,9 @@
 name: Changelog
 
 on:
+  # main only: a changelog commit on every branch of a PR stack conflicts with the branch above it
   push:
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

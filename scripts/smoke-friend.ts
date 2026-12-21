@@ -11,7 +11,6 @@
  * variables it needs are `required` in smoke-friend-main.ts. Each step prints
  * PASS or FAIL; the first FAIL exits 1.
  */
-// First import, as in src/index.ts: redacts secrets from what this prints
 import "varlock/auto-load";
 
 import { main } from "./smoke-friend-main";

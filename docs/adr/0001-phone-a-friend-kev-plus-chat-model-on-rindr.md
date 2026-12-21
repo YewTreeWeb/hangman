@@ -13,7 +13,7 @@ Both models run on Rindr, an always-on M2 Pro Mac mini (MLX for Kev, Metal for O
 
 ## Consequences
 
-- If Rindr or the tunnel is down, or `KEV_API_KEY` is unset, Phone a Friend is hidden: `GET /api/friend/status` pings Kev, the chat model and the Call store (not Fish, since a Call works as text only without it) and reuses the answer for 30 seconds. A Call that fails after that check gets No Answer (the Power is not used up). The rest of the game is unaffected.
+- If Rindr or the tunnel is down, or `KEV_API_KEY` is unset, Phone a Friend is hidden: `GET /api/friend/status` pings Kev, the chat model and the Call storage (not Fish, since a Call works as text only without it) and reuses the answer for 30 seconds. A Call that fails after that check gets No Answer (the Power is not used up). The rest of the game is unaffected.
 - Kev and the chat model are separate network services, so a player message costs two model round trips.
 - A Call answers one message at a time (a second one sent meanwhile gets 409 `busy`), so two answers can't overwrite each other's exchange in Redis. A message arriving, and the mic starting or stopping (`POST /api/friend/activity`), restart the Call's idle clock.
 - Every model call has a timeout, so a stalled service can't leave the player waiting: Kev 10 s, the chat model 20 s (it may first have to load the model) and Fish TTS 8 s. A slow voice falls back to text only. A slow Kev or chat model is No Answer when starting a Call. Mid-Call, a slow chat model is Connection lost, while a slow Kev fails open as any Kev outage does. The browser waits 45 s, longer than the server's slowest path, so the server answers first whenever it can.
