@@ -2,6 +2,35 @@
 
 ### Features
 
+- **powers**: limit executioner to Bernard's Watch from Feeling Lucky ([`9a86d88`](https://github.com/YewTreeWeb/hangman/commit/9a86d881b5307e91b6cf96d6c8d4fab70cddb8b6)) by Mathew Teague
+
+  Executioner has no normal powers and its only special power is Bernard's
+  Watch, won by rolling Feeling Lucky (now 800 points). Risky powers can
+  fail on medium and hard instead of hard and executioner. The power bar
+  hides while it has nothing to show.
+
+- **accounts**: sign in, claim a Player Name and show the Leaderboard ([`debd1e0`](https://github.com/YewTreeWeb/hangman/commit/debd1e04a920f93156f3a7110be2aadfbf128867)) by Mathew Teague
+
+  Players sign in and out with Zitadel (PKCE, refresh tokens) from the home
+  page and the game header. A signed-in player claims their Player Name when
+  they press Play, and their score is saved as their Best Score at game over
+  and whenever they leave a game: Home, Restart, change difficulty or Sign
+  out. Guests still play, unsaved. The home page shows the Leaderboard.
+
+  Includes every fix from the high scores review (context/reviews/01-high-scores.md).
+
+- **scores**: serve the Leaderboard and save Player Names and Best Scores ([`41d30e0`](https://github.com/YewTreeWeb/hangman/commit/41d30e06df3b097c389d93a5b97a0d733bd8fa46)) by Mathew Teague
+
+  GET /api/scores serves the Leaderboard, GET /api/players/:name checks a
+  Player Name, POST /api/players claims one and POST /api/scores saves a
+  Best Score. Writes need a Zitadel access token, verified with jose against
+  the issuer's JWKS and pinned to the game's client ID and RS256 (ADR 0003).
+
+  Scores and names live in Upstash Redis next to Calls. A name claim is one
+  atomic Lua script, claims and saves are rate-limited per account, and a
+  score of 0 is never recorded. CI starts a throwaway Redis so the real
+  scripts run on every push.
+
 - deploy to Vercel with the Bun runtime ([`edbc27d`](https://github.com/YewTreeWeb/hangman/commit/edbc27d12bad8311ac27173dce1fd0054679b403)) by Mathew Teague
 
   Vercel's Bun preset can't serve HTML imports, so the build now writes the
@@ -502,6 +531,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Refactoring
 
+- simplify game, powers and Friend API code ahead of high scores ([`6693560`](https://github.com/YewTreeWeb/hangman/commit/66935601ca8eaa433d135c9bf6d3166ad6e775a1)) by Mathew Teague
+
+  Review fixes from fix/high-scores-review that touch code already on main:
+  source comments become JSDoc, as casts go, the Call store is renamed
+  storage, the unused /api/hello routes go, and the game page and home page
+  reflow on phones. Oxlint now requires complete JSDoc.
+
 - **smoke**: inline expectOk into its one caller, post ([`f6a09cd`](https://github.com/YewTreeWeb/hangman/commit/f6a09cd457962a281f307bfdda74d2958513ec9b)) by Mathew Teague
 - **redis**: name the active: key format once, beside callKey ([`9179ec1`](https://github.com/YewTreeWeb/hangman/commit/9179ec181697693bea809a930eed963a8de46ea1)) by Mathew Teague
 - **ollama**: share fetch, headers, timeout and status check like kevClient ([`d3f118f`](https://github.com/YewTreeWeb/hangman/commit/d3f118f2de7d4946497a447aa0c269943da56c5e)) by Mathew Teague
@@ -766,6 +802,13 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 
 ### CI
+
+- update the changelog on main only ([`9c570de`](https://github.com/YewTreeWeb/hangman/commit/9c570de894416f02f95fdb1787e7fe604a902e38)) by Mathew Teague
+
+  The changelog workflow committed a regenerated CHANGELOG.md to every
+  branch it ran on. In a stack of PRs each branch got its own version, so
+  every branch conflicted with the one below it after each push. main still
+  regenerates the changelog whenever a PR merges.
 
 - pass fallow baselines only to full runs ([`090433f`](https://github.com/YewTreeWeb/hangman/commit/090433f3724cd8a1de06ac87fdce9836904bf39b)) by Mathew Teague
 
