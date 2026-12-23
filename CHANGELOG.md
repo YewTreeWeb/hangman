@@ -866,6 +866,7 @@ feat: imported shadcn components ([`ffc1295`](https://github.com/YewTreeWeb/hang
 
 ### Chores
 
+- added screenshots as inspiration ([`7ad2736`](https://github.com/YewTreeWeb/hangman/commit/7ad273694dd6844530f0122b2984064ba93e8a26)) by Mathew Teague
 - add lint and lint:fix scripts ([`b9c0840`](https://github.com/YewTreeWeb/hangman/commit/b9c0840da974efa525970a3b2d633c9853513eff)) by Mathew Teague
 - added understand-anything ([`47dd84a`](https://github.com/YewTreeWeb/hangman/commit/47dd84a53287505d59b41c8a2dde7cfe3f566cfb)) by Mathew Teague
 - **fallow**: prune health baseline entries the refactor cleared ([`d9d4193`](https://github.com/YewTreeWeb/hangman/commit/d9d4193af364dc57766e33e39ea15d26e4c00ede)) by Mathew Teague
