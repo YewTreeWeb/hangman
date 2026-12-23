@@ -47,6 +47,11 @@ A Player Account's highest score from any single game. It is shown with the acco
 The ten highest Best Scores across all players, shared by everyone.
 _Avoid_: high scores (for the shared list)
 
+## Display
+
+**E-ink display**
+A display mode for e-paper screens, either Black + white or Colour. Black + white turns on by itself on an e-paper screen; the player can switch to Colour or turn it Off. While it is on, it replaces light and dark.
+
 ## Development
 
 **Proper fix**
