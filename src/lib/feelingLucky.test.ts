@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import type { PowerTypes } from "@/types/game-types";
 
-import { rollCost, rollSpecialPower } from "./feelingLucky";
+import { dealCards, rollCost, rollSpecialPower } from "./feelingLucky";
 
 const power = (name: string, weight?: number): PowerTypes => ({
   name,
@@ -31,4 +31,14 @@ test("weights decide which power a roll lands on", () => {
 
 test("executioner rolls never land on nothing", () => {
   expect(rollSpecialPower(powers, "executioner", 0.999)).toBe("Star");
+});
+
+test("each of the three Cards is its own roll", () => {
+  const rolls = [0, 0.5, 0.99];
+
+  expect(dealCards(powers, "easy", () => rolls.shift() ?? 0)).toEqual([
+    "Potion",
+    "Star",
+    null,
+  ]);
 });

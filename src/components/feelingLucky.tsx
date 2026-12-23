@@ -1,5 +1,4 @@
-import { faDice } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { CircleHelp, Frown } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +12,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { rollCost, rollSpecialPower } from "@/lib/feelingLucky";
+import { dealCards, rollCost } from "@/lib/feelingLucky";
+import { cn } from "@/lib/utils";
 import { useUserStore } from "@/store/gameStore";
 import type { LevelKey, PowerTypes } from "@/types/game-types";
 
@@ -24,13 +24,18 @@ type FeelingLuckyProps = {
   onWin: (name: string) => void;
 };
 
+type Deal = { cards: (string | null)[]; picked: number };
+
+const orList = new Intl.ListFormat("en-GB", { type: "disjunction" });
+
 /**
- * Lets the player spend points on a roll for a special Power.
+ * Lets the player spend points to pick one of three face-down Cards for a
+ * chance at a Special Power. Once picked, every Card turns over.
  *
- * @param props - The roll's props.
+ * @param props - The pick's props.
  * @param props.difficulty - The level, which sets the cost and the odds.
- * @param props.specialPowers - The special Powers the roll can win.
- * @param props.rollBlocked - Whether the player must use their special Power before rolling again.
+ * @param props.specialPowers - The special Powers a Card can hold.
+ * @param props.rollBlocked - Whether the player must use their special Power before picking again.
  * @param props.onWin - Called with the name of the Power won.
  * @returns The Feeling Lucky button and its dialog.
  */
@@ -42,119 +47,139 @@ export function FeelingLucky({
 }: FeelingLuckyProps) {
   const { score, setScore } = useUserStore();
   const [open, setOpen] = useState(false);
-  const [rolling, setRolling] = useState(false);
-  const [result, setResult] = useState<string | null>();
+  const [deal, setDeal] = useState<Deal>();
 
   const cost = rollCost(difficulty);
-  const rolled = result !== undefined;
+  const won = deal ? deal.cards[deal.picked] : undefined;
+  const powerNames = orList.format(specialPowers.map((p) => p.name));
 
-  const roll = () => {
+  const pick = (index: number) => {
+    const cards = dealCards(specialPowers, difficulty);
+    const name = cards[index];
+
     setScore(score - cost);
-    setRolling(true);
 
-    setTimeout(() => {
-      const name = rollSpecialPower(specialPowers, difficulty);
+    if (name) onWin(name);
 
-      if (name) onWin(name);
-
-      setResult(name);
-      setRolling(false);
-    }, 1500);
+    setDeal({ cards, picked: index });
   };
 
   const close = () => {
     setOpen(false);
-    setTimeout(() => setResult(undefined), 1000);
+    setTimeout(() => setDeal(undefined), 1000);
   };
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next && !rolling) close();
-      }}
+      onOpenChange={(next) => (next ? setOpen(true) : close())}
     >
       <DialogTrigger
         disabled={score < cost}
-        onClick={() => setOpen(true)}
         className="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-6 text-sm font-medium whitespace-nowrap transition-all outline-none hover:cursor-pointer focus-visible:ring-[3px] disabled:opacity-50 disabled:hover:cursor-not-allowed!"
       >
         Feeling Lucky <Badge>{cost} pts</Badge>
       </DialogTrigger>
-      <DialogContent className="border-2 border-amber-400 px-8">
-        <DialogHeader>
-          <DialogTitle className="uppercase">Feeling Lucky?</DialogTitle>
-          <DialogDescription className="py-2">
-            Roll the dice to see what you get.
-            {difficulty !== "executioner" &&
-              " But you might get nothing at all."}
+      <DialogContent className="bg-card gap-6 rounded-3xl p-8 sm:max-w-xl">
+        <DialogHeader className="gap-3">
+          <p className="text-primary text-xs font-medium tracking-widest uppercase">
+            Feeling Lucky
+          </p>
+          <DialogTitle className="text-2xl font-semibold">
+            {deal
+              ? won
+                ? `You won ${won}`
+                : "No luck this time"
+              : "Pick a card"}
+          </DialogTitle>
+          <DialogDescription className="text-base">
+            {deal
+              ? won
+                ? specialPowers.find((p) => p.name === won)?.description
+                : "Nothing this time."
+              : difficulty === "executioner"
+                ? `Every card holds ${powerNames}.`
+                : `One of these could hold ${powerNames}. Or nothing at all.`}
           </DialogDescription>
-        </DialogHeader>
-        {rolling ? (
-          <div className="flex justify-center py-4 text-amber-700 dark:text-amber-400">
-            <FontAwesomeIcon icon={faDice} size="5x" shake />
-          </div>
-        ) : rolled ? (
-          <RollResult name={result} />
-        ) : (
-          <RollCost cost={cost} score={score} rollBlocked={rollBlocked} />
-        )}
-        <DialogFooter className="mt-2">
-          <Button
-            className="uppercase"
-            variant="outline"
-            onClick={close}
-            disabled={rolling}
-          >
-            {rolled ? "Close" : "Cancel"}
-          </Button>
-          {!rolled && (
-            <Button
-              className="bg-amber-400 text-amber-950 uppercase hover:bg-amber-500"
-              onClick={roll}
-              disabled={rolling || score < cost || rollBlocked}
-            >
-              Roll the dice
-            </Button>
+          {!deal && (
+            <p className="text-muted-foreground text-sm">
+              Costs {cost} pts. You have {score} to spend.
+            </p>
           )}
+          {!deal && rollBlocked && (
+            <p className="text-destructive text-sm">
+              Use your special power before picking again
+            </p>
+          )}
+        </DialogHeader>
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          {[0, 1, 2].map((index) => (
+            <Card
+              key={index}
+              index={index}
+              deal={deal}
+              power={specialPowers.find((p) => p.name === deal?.cards[index])}
+              disabled={rollBlocked}
+              onPick={() => pick(index)}
+            />
+          ))}
+        </div>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            className="border-primary/60 text-primary hover:text-primary"
+            onClick={close}
+          >
+            {deal ? "Back to the game" : "Not now"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-function RollResult({ name }: { name: string | null }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-amber-400 bg-amber-50 px-4 py-2 dark:bg-amber-950">
-      <p className="text-sm font-bold text-amber-800 uppercase dark:text-amber-400">
-        {name ? "You won" : "No luck"}
-      </p>
-      <p className="text-lg font-bold text-amber-800 uppercase dark:text-amber-500">
-        {name ?? "Better luck next time"}
-      </p>
-    </div>
-  );
-}
+type CardProps = {
+  index: number;
+  deal: Deal | undefined;
+  power: PowerTypes | undefined;
+  disabled: boolean;
+  onPick: () => void;
+};
 
-type RollCostProps = { cost: number; score: number; rollBlocked: boolean };
+function Card({ index, deal, power, disabled, onPick }: CardProps) {
+  const picked = deal?.picked === index;
+  const Icon = power?.Icon;
 
-function RollCost({ cost, score, rollBlocked }: RollCostProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-amber-400 bg-amber-50 px-4 py-2 dark:bg-amber-950">
-      <p className="text-sm font-bold text-amber-800 uppercase dark:text-amber-400">
-        Cost to roll
-      </p>
-      <p className="text-lg font-bold text-amber-800 uppercase dark:text-amber-300">
-        {cost} pts
-      </p>
-      <span className="text-xs text-amber-800 uppercase dark:text-amber-400">
-        You have {score} to spend
-      </span>
-      {rollBlocked && (
-        <span className="text-xs text-red-700 dark:text-red-400">
-          Use your special power before rolling again
-        </span>
+    <button
+      type="button"
+      onClick={onPick}
+      disabled={disabled || deal !== undefined}
+      aria-label={deal ? undefined : `Pick card ${index + 1}`}
+      className={cn(
+        "flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-2xl border p-2 text-center text-sm font-semibold transition",
+        "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
+        !deal &&
+          "border-primary/30 from-primary/25 to-card hover:border-primary/60 bg-linear-to-b enabled:hover:cursor-pointer disabled:opacity-50",
+        picked && "border-primary bg-accent shadow-primary/25 shadow-lg",
+        deal &&
+          !picked &&
+          "from-primary/10 to-card text-muted-foreground bg-linear-to-b",
       )}
-    </div>
+    >
+      {deal ? (
+        <>
+          <span className={cn(picked ? "text-primary" : "opacity-60")}>
+            {Icon ? <Icon /> : <Frown aria-hidden="true" className="size-8" />}
+          </span>
+          {power?.name ?? "Empty"}
+        </>
+      ) : (
+        <>
+          <CircleHelp aria-hidden="true" className="text-primary size-8" />
+          Pick me
+        </>
+      )}
+    </button>
   );
 }
