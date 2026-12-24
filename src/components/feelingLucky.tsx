@@ -1,5 +1,5 @@
 import { CircleHelp, Frown } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,7 +78,7 @@ export function FeelingLucky({
     >
       <DialogTrigger
         disabled={score < cost}
-        className="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-6 text-sm font-medium whitespace-nowrap transition-all outline-none hover:cursor-pointer focus-visible:ring-[3px] disabled:opacity-50 disabled:hover:cursor-not-allowed!"
+        className="focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-6 text-sm font-medium whitespace-nowrap transition-all outline-none hover:cursor-pointer focus-visible:ring-3 disabled:opacity-50 disabled:hover:cursor-not-allowed!"
       >
         Feeling Lucky <Badge>{cost} pts</Badge>
       </DialogTrigger>
@@ -165,42 +165,57 @@ type CardProps = {
   onPick: () => void;
 };
 
-function Card({ index, deal, power, disabled, onPick }: CardProps) {
-  const picked = deal?.picked === index;
-  const Icon = power?.Icon;
+const cardStyle = {
+  faceDown:
+    "border-primary/30 from-primary/25 to-card hover:border-primary/60 bg-linear-to-b enabled:hover:cursor-pointer disabled:opacity-50",
+  picked: "border-primary bg-accent shadow-primary/25 shadow-lg",
+  passed: "from-primary/10 to-card text-muted-foreground bg-linear-to-b",
+};
 
+function Card({ index, deal, power, disabled, onPick }: CardProps) {
+  if (!deal) {
+    return (
+      <CardButton
+        className={cardStyle.faceDown}
+        disabled={disabled}
+        aria-label={`Pick me, card ${index + 1}`}
+        onClick={onPick}
+      >
+        <CircleHelp aria-hidden="true" className="text-primary size-8" />
+        Pick me
+      </CardButton>
+    );
+  }
+
+  const picked = deal.picked === index;
+
+  return (
+    <CardButton
+      className={picked ? cardStyle.picked : cardStyle.passed}
+      aria-disabled
+      aria-current={picked || undefined}
+    >
+      <span className={picked ? "text-primary" : "opacity-60"}>
+        {power ? (
+          <power.Icon />
+        ) : (
+          <Frown aria-hidden="true" className="size-8" />
+        )}
+      </span>
+      {power?.name ?? "Empty"}
+    </CardButton>
+  );
+}
+
+function CardButton({ className, ...props }: ComponentProps<"button">) {
   return (
     <button
       type="button"
-      onClick={deal ? undefined : onPick}
-      disabled={disabled && !deal}
-      aria-disabled={deal ? true : undefined}
-      aria-current={picked || undefined}
-      aria-label={deal ? undefined : `Pick me, card ${index + 1}`}
       className={cn(
-        "flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-2xl border p-2 text-center text-sm font-semibold transition",
-        "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
-        !deal &&
-          "border-primary/30 from-primary/25 to-card hover:border-primary/60 bg-linear-to-b enabled:hover:cursor-pointer disabled:opacity-50",
-        picked && "border-primary bg-accent shadow-primary/25 shadow-lg",
-        deal &&
-          !picked &&
-          "from-primary/10 to-card text-muted-foreground bg-linear-to-b",
+        "focus-visible:ring-ring/50 flex aspect-3/4 flex-col items-center justify-center gap-3 rounded-2xl border p-2 text-center text-sm font-semibold transition outline-none focus-visible:ring-3",
+        className,
       )}
-    >
-      {deal ? (
-        <>
-          <span className={cn(picked ? "text-primary" : "opacity-60")}>
-            {Icon ? <Icon /> : <Frown aria-hidden="true" className="size-8" />}
-          </span>
-          {power?.name ?? "Empty"}
-        </>
-      ) : (
-        <>
-          <CircleHelp aria-hidden="true" className="text-primary size-8" />
-          Pick me
-        </>
-      )}
-    </button>
+      {...props}
+    />
   );
 }
