@@ -51,7 +51,7 @@ export function FeelingLucky({
 
   const cost = rollCost(difficulty);
   const won = deal ? deal.cards[deal.picked] : undefined;
-  const powerNames = orList.format(specialPowers.map((p) => p.name));
+  const text = dialogText(deal, won, specialPowers, difficulty);
 
   const pick = (index: number) => {
     const cards = dealCards(specialPowers, difficulty);
@@ -64,15 +64,17 @@ export function FeelingLucky({
     setDeal({ cards, picked: index });
   };
 
-  const close = () => {
-    setOpen(false);
-    setTimeout(() => setDeal(undefined), 1000);
+  const openDialog = () => {
+    setDeal(undefined);
+    setOpen(true);
   };
+
+  const close = () => setOpen(false);
 
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => (next ? setOpen(true) : close())}
+      onOpenChange={(next) => (next ? openDialog() : close())}
     >
       <DialogTrigger
         disabled={score < cost}
@@ -85,21 +87,11 @@ export function FeelingLucky({
           <p className="text-primary text-xs font-medium tracking-widest uppercase">
             Feeling Lucky
           </p>
-          <DialogTitle className="text-2xl font-semibold">
-            {deal
-              ? won
-                ? `You won ${won}`
-                : "No luck this time"
-              : "Pick a card"}
+          <DialogTitle className="text-2xl font-semibold" aria-live="polite">
+            {text.title}
           </DialogTitle>
           <DialogDescription className="text-base">
-            {deal
-              ? won
-                ? specialPowers.find((p) => p.name === won)?.description
-                : "Nothing this time."
-              : difficulty === "executioner"
-                ? `Every card holds ${powerNames}.`
-                : `One of these could hold ${powerNames}. Or nothing at all.`}
+            {text.description}
           </DialogDescription>
           {!deal && (
             <p className="text-muted-foreground text-sm">
@@ -138,6 +130,33 @@ export function FeelingLucky({
   );
 }
 
+function dialogText(
+  deal: Deal | undefined,
+  won: string | null | undefined,
+  specialPowers: PowerTypes[],
+  difficulty: LevelKey,
+) {
+  const powerNames = orList.format(specialPowers.map((p) => p.name));
+
+  if (!deal) {
+    return {
+      title: "Pick a card",
+      description:
+        difficulty === "executioner"
+          ? `Every card holds ${powerNames}.`
+          : `Each card could hold ${powerNames}, or nothing at all.`,
+    };
+  }
+
+  if (!won)
+    return { title: "No luck this time", description: "Nothing this time." };
+
+  return {
+    title: `You won ${won}`,
+    description: specialPowers.find((p) => p.name === won)?.description,
+  };
+}
+
 type CardProps = {
   index: number;
   deal: Deal | undefined;
@@ -153,9 +172,11 @@ function Card({ index, deal, power, disabled, onPick }: CardProps) {
   return (
     <button
       type="button"
-      onClick={onPick}
-      disabled={disabled || deal !== undefined}
-      aria-label={deal ? undefined : `Pick card ${index + 1}`}
+      onClick={deal ? undefined : onPick}
+      disabled={disabled && !deal}
+      aria-disabled={deal ? true : undefined}
+      aria-current={picked || undefined}
+      aria-label={deal ? undefined : `Pick me, card ${index + 1}`}
       className={cn(
         "flex aspect-[3/4] flex-col items-center justify-center gap-3 rounded-2xl border p-2 text-center text-sm font-semibold transition",
         "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",

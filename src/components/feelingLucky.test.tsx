@@ -35,7 +35,7 @@ test("picking on executioner always wins, spends the cost and turns every card o
   fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
   expect(screen.getByText("Every card holds Super Zap.")).toBeDefined();
 
-  fireEvent.click(screen.getByRole("button", { name: "Pick card 2" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pick me, card 2" }));
   expect(useUserStore.getState().score).toBe(200);
   expect(won).toEqual(["Super Zap"]);
   expect(screen.getByText("You won Super Zap")).toBeDefined();
@@ -46,6 +46,31 @@ test("picking on executioner always wins, spends the cost and turns every card o
   fireEvent.click(screen.getByRole("button", { name: "Back to the game" }));
   act(() => jest.advanceTimersByTime(1000));
   expect(screen.queryByText("You won Super Zap")).toBeNull();
+});
+
+test("a picked card keeps keyboard focus, and reopening deals afresh", () => {
+  useUserStore.setState({ score: 2000 });
+  render(
+    <FeelingLucky
+      difficulty="executioner"
+      specialPowers={[zap]}
+      rollBlocked={false}
+      onWin={() => {}}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
+  const card = screen.getByRole("button", { name: "Pick me, card 1" });
+  card.focus();
+  fireEvent.click(card);
+
+  expect(document.activeElement).toBe(card);
+  expect(card.getAttribute("aria-current")).toBe("true");
+
+  fireEvent.click(screen.getByRole("button", { name: "Back to the game" }));
+  fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
+
+  expect(screen.getByText("Pick a card")).toBeDefined();
 });
 
 test("the dialog's X button closes it", () => {
@@ -76,13 +101,13 @@ test("a blocked pick explains why and the cards can't be picked", () => {
 
   fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
 
-  expect(screen.getByText(/Or nothing at all/)).toBeDefined();
+  expect(screen.getByText(/or nothing at all/)).toBeDefined();
   expect(
     screen.getByText("Use your special power before picking again"),
   ).toBeDefined();
   expect(
     screen
-      .getByRole("button", { name: "Pick card 1" })
+      .getByRole("button", { name: "Pick me, card 1" })
       .hasAttribute("disabled"),
   ).toBe(true);
 });
