@@ -122,7 +122,7 @@
 }
 
 :root {
-  @variant eink-bw {
+  @variant eink {
     color-scheme: light;
     --background: oklch(1 0 0);
     --foreground: oklch(0 0 0);
@@ -145,31 +145,13 @@
     --glow: transparent;
     --dot: transparent;
   }
-}
 
-:root {
   @variant eink-colour {
-    color-scheme: light;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0 0 0);
     --primary: oklch(0.42 0.22 285);
-    --primary-foreground: oklch(1 0 0);
-    --secondary: oklch(1 0 0);
-    --secondary-foreground: oklch(0 0 0);
-    --muted: oklch(1 0 0);
     --muted-foreground: oklch(0.3 0 0);
     --accent: oklch(0.42 0.22 285);
-    --accent-foreground: oklch(1 0 0);
     --destructive: oklch(0.5 0.22 27);
-    --border: oklch(0 0 0);
-    --input: oklch(0 0 0);
     --ring: oklch(0.42 0.22 285);
-    --glow: transparent;
-    --dot: transparent;
   }
 }
 
