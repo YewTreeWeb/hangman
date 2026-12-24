@@ -190,7 +190,7 @@ Reviewers: `/code-review` (correctness), `modern-web-guidance`, `caveman:caveman
 
 ## Shortcuts
 
-- The e-ink rule that turns off animations, transitions and shadows reaches every element but not `::before` and `::after`: Bun's CSS minifier folds the selector into `:is(*,:before,:after)`. Revisit if a pseudo-element animates in e-ink.
+- The e-ink rule that turns off animations, transitions and shadows now covers `::before` and `::after` too. An early version compiled to `:is(*,:before,:after)`, which can't match pseudo-elements. The shipped `:root { @variant eink { & *, & ::before, & ::after } }` compiles to descendant `:before` and `:after` selectors. Checked in headless Chrome against the built CSS: with `data-eink="bw"` and `"colour"`, the element and both pseudo-elements report `animation: none`, `0s` transitions and no shadow. With `"off"` they keep their animation. The automatic `(update: slow)` branch uses the same selector shape but can't be emulated headless.
 - The `dark:` variant has two `@media (update: slow)` branches, which roughly doubles the CSS generated for each `dark:` utility (stylesheet 68 KB to 83 KB).
 
 ## Verification
