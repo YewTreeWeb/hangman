@@ -44,3 +44,21 @@ export const rollSpecialPower = (
     powers.find((p) => (roll -= p.weight ?? DEFAULT_WEIGHT) < 0)?.name ?? null
   );
 };
+
+/**
+ * Deals the three Cards of a Feeling Lucky pick, each its own roll, so a Card
+ * can be Empty and two Cards can hold the same Special Power.
+ *
+ * @param powers - The special powers a Card can hold.
+ * @param difficulty - The level, which decides whether a Card can be Empty.
+ * @param random - Gives a number from 0 up to 1 per Card; Math.random unless a test fixes it.
+ * @returns Three Power names, with null for an Empty Card.
+ */
+export const dealCards = (
+  powers: PowerTypes[],
+  difficulty: LevelKey,
+  random = Math.random,
+) =>
+  Array.from({ length: 3 }, () =>
+    rollSpecialPower(powers, difficulty, random()),
+  );

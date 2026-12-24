@@ -1,16 +1,15 @@
 import {
-  faBomb,
-  faCircleXmark,
-  faFaceGrinStars,
-  faPhone,
-  faPhoneSlash,
-  faRepeat,
-  faShield,
-  faShieldHeart,
-  faSkull,
-  faSkullCrossbones,
-} from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+  Bomb,
+  CircleX,
+  HeartCrack,
+  Laugh,
+  Phone,
+  PhoneOff,
+  Repeat,
+  Shield,
+  ShieldPlus,
+  Skull,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { MicButton } from "@/components/micButton";
@@ -50,7 +49,7 @@ const lostText = (dead: boolean, bombed: boolean, shielded: boolean) => {
   if (dead && bombed)
     return {
       saved: false,
-      icon: faSkullCrossbones,
+      icon: Skull,
       title: "Game Over",
       message: "The bomb went off. Better luck next time.",
     };
@@ -58,7 +57,7 @@ const lostText = (dead: boolean, bombed: boolean, shielded: boolean) => {
   if (dead)
     return {
       saved: false,
-      icon: faSkullCrossbones,
+      icon: Skull,
       title: "Hanged!",
       message: "You have died! Better luck next time.",
     };
@@ -66,12 +65,12 @@ const lostText = (dead: boolean, bombed: boolean, shielded: boolean) => {
   if (shielded)
     return {
       saved: true,
-      icon: faShieldHeart,
+      icon: ShieldPlus,
       title: "Shield Activated",
       message: "You were saved!",
     };
 
-  return { saved: false, icon: faSkull, title: "Hanged!", message: "" };
+  return { saved: false, icon: HeartCrack, title: "Hanged!", message: "" };
 };
 
 /**
@@ -110,7 +109,7 @@ export function RoundLostDialog({
               : "text-red-700 dark:text-red-400",
           )}
         >
-          <FontAwesomeIcon icon={text.icon} size="5x" />
+          <text.icon className="size-20" />
           <DialogTitle className="uppercase">{text.title}</DialogTitle>
         </DialogHeader>
         <DialogDescription className="text-foreground">
@@ -151,7 +150,7 @@ export function RoundWonDialog({ open, earned, loading }: RoundWonDialogProps) {
         showCloseButton={false}
       >
         <DialogHeader className="flex flex-col items-center justify-center gap-4 text-lime-700 dark:text-lime-600">
-          <FontAwesomeIcon icon={faFaceGrinStars} size="5x" />
+          <Laugh className="size-20" />
           <DialogTitle className="uppercase">You won!</DialogTitle>
         </DialogHeader>
         <DialogDescription>You earned {earned} points.</DialogDescription>
@@ -261,7 +260,7 @@ export function ShieldDialog({ open }: { open: boolean }) {
         showCloseButton={false}
       >
         <DialogHeader className="flex flex-col items-center justify-center gap-4 text-blue-700 dark:text-blue-400">
-          <FontAwesomeIcon icon={faShield} size="5x" />
+          <Shield className="size-20" />
           <DialogTitle className="uppercase">Shield Activated</DialogTitle>
         </DialogHeader>
         <DialogDescription>
@@ -290,7 +289,7 @@ export function NoAnswerDialog({ open, onClose }: NoAnswerDialogProps) {
         showCloseButton={false}
       >
         <DialogHeader className="flex flex-col items-center justify-center gap-4 text-sky-700 dark:text-sky-500">
-          <FontAwesomeIcon icon={faPhoneSlash} size="5x" />
+          <PhoneOff className="size-20" />
           <DialogTitle className="uppercase">No Answer</DialogTitle>
         </DialogHeader>
         <DialogDescription>
@@ -330,7 +329,7 @@ export function RevivalDialog({
         showCloseButton={false}
       >
         <DialogHeader className="flex flex-col items-center justify-center gap-4 text-indigo-700 dark:text-indigo-400">
-          <FontAwesomeIcon icon={faRepeat} size="5x" />
+          <Repeat className="size-20" />
           <DialogTitle className="uppercase">Restore a used power</DialogTitle>
           <DialogDescription className="text-center text-sm">
             You can only restore normal powers and not special ones you win
@@ -422,10 +421,11 @@ export function FailedPowerDialog({
               : "text-red-700 dark:text-red-400",
           )}
         >
-          <FontAwesomeIcon
-            icon={poisoned ? faSkull : faCircleXmark}
-            size="5x"
-          />
+          {poisoned ? (
+            <Skull className="size-20" />
+          ) : (
+            <CircleX className="size-20" />
+          )}
           <DialogTitle className="uppercase">
             {poisoned
               ? "Oh no! You've been poisoned!"
@@ -491,7 +491,9 @@ export function CallDialog({ call }: { call: Call }) {
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader className="flex flex-col items-center gap-2 text-sky-700 dark:text-sky-500">
-          <FontAwesomeIcon icon={faPhone} size="3x" shake={!friend} />
+          <Phone
+            className={cn("size-12", !friend && "motion-safe:animate-shake")}
+          />
           <DialogTitle className="uppercase">
             {friend || "Ringing…"}
           </DialogTitle>
@@ -572,7 +574,7 @@ export function CallDialog({ call }: { call: Call }) {
             className="max-sm:h-11"
             onClick={call.hangUp}
           >
-            <FontAwesomeIcon icon={faPhoneSlash} />
+            <PhoneOff />
             Hang up
           </Button>
         </DialogFooter>
@@ -668,7 +670,7 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
   return (
     <>
       <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-700 dark:text-orange-500">
-        <FontAwesomeIcon icon={faBomb} size="5x" />
+        <Bomb className="size-20" />
         <DialogTitle className="uppercase">Light the fuse?</DialogTitle>
         <DialogDescription>
           The bomb has a 50/50 chance of winning or losing.
@@ -708,7 +710,7 @@ function BombConfirm({ onCancel, onAccept }: BombConfirmProps) {
 function BombCountdown({ count }: { count: number }) {
   return (
     <DialogHeader className="flex flex-col items-center justify-center gap-4 text-orange-700 dark:text-orange-500">
-      <FontAwesomeIcon icon={faBomb} size="5x" shake />
+      <Bomb className="motion-safe:animate-shake size-20" />
       <DialogTitle className="text-5xl font-bold" aria-live="assertive">
         {count}...
       </DialogTitle>
@@ -743,7 +745,7 @@ function BombResult({ won, superShield, onContinue }: BombResultProps) {
             : "text-red-700 dark:text-red-400",
         )}
       >
-        <FontAwesomeIcon icon={faBomb} size="5x" beatFade />
+        <Bomb className="size-20 motion-safe:animate-pulse" />
         <DialogTitle className="uppercase">
           {won ? "Boom! You won" : "Boom! You lost"}
         </DialogTitle>

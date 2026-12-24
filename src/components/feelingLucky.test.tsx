@@ -19,7 +19,7 @@ const zap: PowerTypes = {
 
 beforeEach(() => useUserStore.setState({ score: 1000 }));
 
-test("rolling on executioner always wins and spends the cost", () => {
+test("picking on executioner always wins, spends the cost and turns every card over", () => {
   jest.useFakeTimers();
   const won: string[] = [];
 
@@ -33,18 +33,44 @@ test("rolling on executioner always wins and spends the cost", () => {
   );
 
   fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
-  expect(screen.queryByText(/might get nothing/)).toBeNull();
+  expect(screen.getByText("Every card holds Super Zap.")).toBeDefined();
 
-  fireEvent.click(screen.getByRole("button", { name: "Roll the dice" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pick me, card 2" }));
   expect(useUserStore.getState().score).toBe(200);
-
-  act(() => jest.advanceTimersByTime(1500));
   expect(won).toEqual(["Super Zap"]);
-  expect(screen.getByText("You won")).toBeDefined();
+  expect(screen.getByText("You won Super Zap")).toBeDefined();
+  expect(screen.getAllByText("Super Zap", { selector: "button" })).toHaveLength(
+    3,
+  );
 
-  fireEvent.click(screen.getByText("Close", { selector: "button" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to the game" }));
   act(() => jest.advanceTimersByTime(1000));
-  expect(screen.queryByText("You won")).toBeNull();
+  expect(screen.queryByText("You won Super Zap")).toBeNull();
+});
+
+test("a picked card keeps keyboard focus, and reopening deals afresh", () => {
+  useUserStore.setState({ score: 2000 });
+  render(
+    <FeelingLucky
+      difficulty="executioner"
+      specialPowers={[zap]}
+      rollBlocked={false}
+      onWin={() => {}}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
+  const card = screen.getByRole("button", { name: "Pick me, card 1" });
+  card.focus();
+  fireEvent.click(card);
+
+  expect(document.activeElement).toBe(card);
+  expect(card.getAttribute("aria-current")).toBe("true");
+
+  fireEvent.click(screen.getByRole("button", { name: "Back to the game" }));
+  fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
+
+  expect(screen.getByText("Pick a card")).toBeDefined();
 });
 
 test("the dialog's X button closes it", () => {
@@ -60,10 +86,10 @@ test("the dialog's X button closes it", () => {
   fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
-  expect(screen.queryByText("Roll the dice")).toBeNull();
+  expect(screen.queryByText("Pick a card")).toBeNull();
 });
 
-test("a blocked roll explains why and can't be rolled", () => {
+test("a blocked pick explains why and the cards can't be picked", () => {
   render(
     <FeelingLucky
       difficulty="medium"
@@ -75,13 +101,13 @@ test("a blocked roll explains why and can't be rolled", () => {
 
   fireEvent.click(screen.getByRole("button", { name: /Feeling Lucky/ }));
 
-  expect(screen.getByText(/might get nothing/)).toBeDefined();
+  expect(screen.getByText(/or nothing at all/)).toBeDefined();
   expect(
-    screen.getByText("Use your special power before rolling again"),
+    screen.getByText("Use your special power before picking again"),
   ).toBeDefined();
   expect(
     screen
-      .getByRole("button", { name: "Roll the dice" })
+      .getByRole("button", { name: "Pick me, card 1" })
       .hasAttribute("disabled"),
   ).toBe(true);
 });

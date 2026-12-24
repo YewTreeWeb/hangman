@@ -1,21 +1,21 @@
 import {
-  faBolt,
-  faBomb,
-  faClock,
-  faCloudBolt,
-  faFlask,
-  faForward,
-  faLightbulb,
-  faMagnifyingGlass,
-  faPhone,
-  faRepeat,
-  faShield,
-  faShieldHeart,
-  faStar,
-  faVial,
-  type IconDefinition,
-} from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+  Bomb,
+  Clock,
+  CloudLightning,
+  FastForward,
+  FlaskConical,
+  Lightbulb,
+  type LucideIcon,
+  Phone,
+  Repeat,
+  Search,
+  Shield,
+  ShieldPlus,
+  Star,
+  TestTube,
+  Zap,
+} from "lucide-react";
+import { createElement } from "react";
 
 import { powersCanFail } from "@/lib/guess";
 import type { LevelKey, PowerTypes } from "@/types/game-types";
@@ -64,12 +64,12 @@ interface NamedPower<Name extends string> extends PowerTypes {
 const power = <Name extends string>(
   name: Name,
   description: string,
-  icon: IconDefinition,
+  icon: LucideIcon,
   onUse: () => void,
 ): NamedPower<Name> => ({
   name,
   description,
-  Icon: () => <FontAwesomeIcon icon={icon} size="lg" />,
+  Icon: () => createElement(icon, { className: "size-5" }),
   multiUse: false,
   active: true,
   onUse,
@@ -107,7 +107,7 @@ export const getPowers = (
       power(
         "Clue",
         "Provides a hint for the current word.",
-        faLightbulb,
+        Lightbulb,
         actions.clue,
       ),
       difficulty,
@@ -116,7 +116,7 @@ export const getPowers = (
       power(
         "Reveal",
         "Reveals a letter in the current word.",
-        faMagnifyingGlass,
+        Search,
         actions.reveal,
       ),
       difficulty,
@@ -126,20 +126,20 @@ export const getPowers = (
       power(
         "Shield",
         "Protects the player from one incorrect guess.",
-        faShield,
+        Shield,
         actions.shield,
       ),
       difficulty,
     ),
     lockable(
-      power("Skip", "Skips the current word.", faForward, actions.skip),
+      power("Skip", "Skips the current word.", FastForward, actions.skip),
       difficulty,
     ),
     lockable(
       power(
         "Zap",
         "Removes five incorrect letters from the current word.",
-        faBolt,
+        Zap,
         actions.zap,
       ),
       difficulty,
@@ -151,7 +151,7 @@ export const getPowers = (
           power(
             "Phone a Friend",
             "Rings a Friend for help with the current word.",
-            faPhone,
+            Phone,
             actions.phoneAFriend,
           ),
         ]
@@ -182,7 +182,7 @@ export const getSpecialPowers = (
     ...power(
       "Bernard's Watch",
       `Pause the timer for two rounds.${chance(20, "not working")}`,
-      faClock,
+      Clock,
       actions.bernardsWatch,
     ),
     weight: 3,
@@ -195,7 +195,7 @@ export const getSpecialPowers = (
       ...power(
         "Blue Potion",
         `Restores one health.${chance(10, "not working")}`,
-        faFlask,
+        FlaskConical,
         actions.potion,
       ),
       active: canHeal,
@@ -204,7 +204,7 @@ export const getSpecialPowers = (
       ...power(
         "Red Potion",
         `Restores one health and gives an extra life.${chance(10, "poisoning")}`,
-        faVial,
+        TestTube,
         actions.redPotion,
       ),
       active: canHeal,
@@ -213,7 +213,7 @@ export const getSpecialPowers = (
       ...power(
         "Revival",
         `Restores one normal power.${chance(20, "not working")}`,
-        faRepeat,
+        Repeat,
         actions.revival,
       ),
       active: state.usedPowers.length > 0,
@@ -221,19 +221,19 @@ export const getSpecialPowers = (
     power(
       "Super Zap",
       "Removes ten incorrect letters from the current word.",
-      faCloudBolt,
+      CloudLightning,
       actions.superZap,
     ),
     power(
       "Super Shield",
       "Protects against losing one health and streak",
-      faShieldHeart,
+      ShieldPlus,
       actions.superShield,
     ),
     power(
       "Bomb",
       "A 50/50 chance of losing the game or winning the round with 1,000 bonus points.",
-      faBomb,
+      Bomb,
       actions.bomb,
     ),
     difficulty === "easy"
@@ -241,7 +241,7 @@ export const getSpecialPowers = (
           ...power(
             "Magic Star",
             "Unlocks all powers, increases streak and reveals a word.",
-            faStar,
+            Star,
             actions.magicStar,
           ),
           locked: state.unlockPowers,

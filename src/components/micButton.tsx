@@ -1,5 +1,4 @@
-import { faMicrophone, faStop } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Mic, Square } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -164,7 +163,11 @@ export function MicButton({
       )}
       onClick={mic.toggle}
     >
-      <FontAwesomeIcon icon={mic.listening ? faStop : faMicrophone} />
+      {mic.listening ? (
+        <Square className="size-4" />
+      ) : (
+        <Mic className="size-4" />
+      )}
     </Button>
   );
 }
