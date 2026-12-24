@@ -5,9 +5,7 @@ import { Leaderboard } from "@/components/leaderboard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import "@/index.css";
-import { faGamepad } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, Gamepad2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { PlayerNameField } from "@/components/playerNameField";
@@ -103,7 +101,7 @@ export function HomePage() {
         <AccountBadge />
       </div>
       <div className="mb-8 flex flex-1 flex-col items-center justify-center gap-4">
-        <FontAwesomeIcon icon={faGamepad} size="5x" />
+        <Gamepad2 className="size-20" />
         <h1 className="text-4xl font-bold">Hangman Game</h1>
       </div>
       <form
