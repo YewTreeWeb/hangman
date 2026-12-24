@@ -1,11 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/*
- * E-ink: black and white turns on by itself on slow-refresh screens unless
- * <html data-eink> says otherwise ("colour", "bw" or "off"). While e-ink is
- * on, `dark:` utilities stand down so they don't tint the e-ink palette.
- */
 @custom-variant eink-bw {
   &:where([data-eink="bw"], [data-eink="bw"] *) {
     @slot;
@@ -71,16 +66,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-glow: var(--glow);
-  --color-dot: var(--dot);
   --radius-sm: calc(var(--radius) - 0.25rem);
   --radius-md: calc(var(--radius) - 0.125rem);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 0.25rem);
-  --radius-2xl: calc(var(--radius) + 0.75rem);
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.75rem;
   --background: oklch(0.985 0.003 285);
   --foreground: oklch(0.2 0.02 285);
@@ -105,6 +98,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.17 0.015 285);
   --foreground: oklch(0.94 0.006 285);
   --card: oklch(0.21 0.017 285);
@@ -127,9 +121,9 @@
   --dot: oklch(1 0 0 / 5%);
 }
 
-/* Sits after `.dark` with the same specificity, so e-ink wins either way. */
 :root {
   @variant eink-bw {
+    color-scheme: light;
     --background: oklch(1 0 0);
     --foreground: oklch(0 0 0);
     --card: oklch(1 0 0);
@@ -155,6 +149,7 @@
 
 :root {
   @variant eink-colour {
+    color-scheme: light;
     --background: oklch(1 0 0);
     --foreground: oklch(0 0 0);
     --card: oklch(1 0 0);
@@ -194,7 +189,6 @@
   }
 }
 
-/* E-paper ghosts on every redraw, so drop motion and soft shadows outright. */
 :root {
   @variant eink {
     & *,
