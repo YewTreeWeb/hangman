@@ -3,7 +3,7 @@
 - Date: 2026-12-24
 - Branches: the stack `feat/tailwind-theme` ← `feat/display-mode-buttons` ← `feat/feeling-lucky-cards`, reviewed as `develop...feat/feeling-lucky-cards`
 - Files reviewed: `styles/globals.css`, `src/index.css`, `src/index.html`, `src/App.tsx`, `src/components/displayControls.tsx`, `src/components/feelingLucky.tsx`, `src/components/feelingLucky.test.tsx`, `src/lib/feelingLucky.ts`, `src/lib/feelingLucky.test.ts`, `GLOSSARY.md`. `src/components/ui/dropdown-menu.tsx` is vendored shadcn and was checked only by fallow.
-- Result: 17 findings, 12 fixed, 5 rejected
+- Result: 18 findings, 13 fixed, 5 rejected
 
 Reviewers: `/code-review` (correctness), `modern-web-guidance`, `caveman:caveman-review`, `ponytail:ponytail-review`, `fallow-review`, `accessibility-engineering`, `code-simplification`, `antislop`, `antislop-code`, `antislop-human`, `antislop-ui`, `antislop-layoutmobile` and `antislop-copywriting`, plus the human taste list.
 
@@ -126,6 +126,15 @@ Reviewers: `/code-review` (correctness), `modern-web-guidance`, `caveman:caveman
 - **Why it was flagged:** Harder to read than it needs to be.
 - **Fix:** Moved into `dialogText`, with early returns.
 - **Tests:** Existing tests cover each text.
+
+#### `won` passed beside the deal it came from
+
+- **Reviewer:** code-simplification (second pass, asked for after the review)
+- **Location:** `src/components/feelingLucky.tsx` `dialogText`
+- **What was found:** The component worked out `won` from `deal` only to pass both into `dialogText`.
+- **Why it was flagged:** Redundant parameter.
+- **Fix:** `dialogText` reads the won Power from the deal itself.
+- **Tests:** none needed: no behaviour change, and the existing tests pass unchanged.
 
 #### Arbitrary Tailwind values
 
