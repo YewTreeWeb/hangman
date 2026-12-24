@@ -1,5 +1,4 @@
-import { faHeart } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Heart } from "lucide-react";
 
 import { Powers } from "@/components/powers";
 import { Button } from "@/components/ui/button";
@@ -99,10 +98,11 @@ export function Stats({
         <div className={cn("flex gap-x-2", livesColour[shield])}>
           {Array.from({ length: lives }, (_, i) => (
             <span key={i}>
-              <FontAwesomeIcon
-                icon={faHeart}
-                size="lg"
-                className={i === 0 ? heartColour(extraLife, poisoned) : ""}
+              <Heart
+                className={cn(
+                  "size-5 fill-current",
+                  i === 0 && heartColour(extraLife, poisoned),
+                )}
               />
             </span>
           ))}

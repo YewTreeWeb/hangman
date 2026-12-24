@@ -1,5 +1,4 @@
-import { faTrophy } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Trophy } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -130,7 +129,7 @@ export function Leaderboard() {
           variant="outline"
           size="lg"
         >
-          <FontAwesomeIcon icon={faTrophy} />
+          <Trophy className="size-4" />
           Leaderboard
         </Button>
       </DialogTrigger>
