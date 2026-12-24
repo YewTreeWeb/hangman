@@ -16,9 +16,6 @@
     "lint:fix": "bun fmt --ignore-unknown && oxlint --fix --no-error-on-unmatched-pattern && fallow fix --yes --no-create-config --quiet"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-svg-core": "^7.3.1",
-    "@fortawesome/free-solid-svg-icons": "^7.3.1",
-    "@fortawesome/react-fontawesome": "^3.5.0",
     "@radix-ui/react-slot": "^1.2.3",
     "@sentry/bun": "^11.27.0",
     "@sentry/react": "^11.27.0",

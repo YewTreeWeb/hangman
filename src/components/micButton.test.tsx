@@ -189,12 +189,12 @@ test("the mic looks different while listening, not only by colour", async () => 
   canRecognise();
   renderMic();
 
-  const icon = () => mic()?.querySelector("svg")?.getAttribute("data-icon");
+  const icon = () => mic()?.querySelector("svg")?.classList;
 
-  expect(icon()).toBe("microphone");
+  expect(icon()?.contains("lucide-mic")).toBe(true);
 
   await click();
 
-  expect(icon()).toBe("stop");
+  expect(icon()?.contains("lucide-square")).toBe(true);
   expect(mic()?.className).toContain("motion-safe:animate-pulse");
 });

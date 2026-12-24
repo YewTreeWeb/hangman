@@ -1,5 +1,4 @@
-import { faLock } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Lock } from "lucide-react";
 import { useState } from "react";
 
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
@@ -121,10 +120,10 @@ function UnlockBadge({ name, cost, onUnlock }: UnlockBadgeProps) {
             setScore(score - cost);
           }}
         >
-          <FontAwesomeIcon icon={faLock} size="sm" />
+          <Lock className="size-3.5" />
         </button>
       ) : (
-        <FontAwesomeIcon icon={faLock} size="sm" />
+        <Lock className="size-3.5" />
       )}
     </Badge>
   );
