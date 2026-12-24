@@ -1,4 +1,3 @@
-import { DisplayControls } from "./components/displayControls";
 import { TooltipProvider } from "./components/ui/tooltip";
 import "./index.css";
 import { GamePage } from "./pages/GamePage";
@@ -15,9 +14,6 @@ export function App() {
 
   return (
     <TooltipProvider>
-      <header className="fixed top-4 right-4">
-        <DisplayControls />
-      </header>
       {page !== "home" && difficulty ? (
         <GamePage difficulty={difficulty} />
       ) : (
