@@ -50,8 +50,7 @@ export function FeelingLucky({
   const [deal, setDeal] = useState<Deal>();
 
   const cost = rollCost(difficulty);
-  const won = deal ? deal.cards[deal.picked] : undefined;
-  const text = dialogText(deal, won, specialPowers, difficulty);
+  const text = dialogText(deal, specialPowers, difficulty);
 
   const pick = (index: number) => {
     const cards = dealCards(specialPowers, difficulty);
@@ -132,7 +131,6 @@ export function FeelingLucky({
 
 function dialogText(
   deal: Deal | undefined,
-  won: string | null | undefined,
   specialPowers: PowerTypes[],
   difficulty: LevelKey,
 ) {
@@ -147,6 +145,8 @@ function dialogText(
           : `Each card could hold ${powerNames}, or nothing at all.`,
     };
   }
+
+  const won = deal.cards[deal.picked];
 
   if (!won)
     return { title: "No luck this time", description: "Nothing this time." };
