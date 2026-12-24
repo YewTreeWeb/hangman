@@ -30,6 +30,16 @@ A Call that could not connect, although Phone a Friend was offered (a service fa
 **Connection lost**
 A message the Friend never replied to, because the reply failed or took too long. The Call stays open, the message does not count towards the Message Limit, and the player can send it again.
 
+**Special Power**
+A Power the player can only win through Feeling Lucky, never buy.
+
+**Feeling Lucky**
+Spending points to pick one of three face-down Cards for a chance at a Special Power. Once a Card is picked, all three turn over. On executioner every Card holds Bernard's Watch.
+_Avoid_: roll, dice
+
+**Card**
+One of the three face-down choices in Feeling Lucky. It holds a Special Power or is Empty.
+
 ## Scores
 
 **Player Name**
@@ -46,6 +56,11 @@ A Player Account's highest score from any single game. It is shown with the acco
 **Leaderboard**
 The ten highest Best Scores across all players, shared by everyone.
 _Avoid_: high scores (for the shared list)
+
+## Display
+
+**E-ink display**
+A display mode for e-paper screens, either Black + white or Colour. Black + white turns on by itself on an e-paper screen; the player can switch to Colour or turn it Off. While it is on, it replaces light and dark.
 
 ## Development
 

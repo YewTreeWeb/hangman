@@ -4,6 +4,7 @@ import { endGame, resetGame } from "@/lib/utils";
 import { useGameStore, useUserStore } from "@/store/gameStore";
 import { levels } from "@/types/game-types";
 
+import { DisplayControls } from "./displayControls";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -68,7 +69,8 @@ function ConfirmLeave({
 }
 
 /**
- * The game's header: Restart, Home, the Difficulty menu and Sign in or out.
+ * The game's header: Restart, Home, the Difficulty menu, Sign in or out and
+ * the display buttons.
  * Every way out of the game saves a signed-in player's score first, and the
  * ones that end the game ask before they do.
  *
@@ -167,6 +169,7 @@ export function HeaderMenu() {
             Signing in ends this game, and its score won't be saved.
           </ConfirmLeave>
         )}
+        <DisplayControls />
       </nav>
     </header>
   );

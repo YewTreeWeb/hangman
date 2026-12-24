@@ -1,5 +1,6 @@
 import { AccountBadge } from "@/components/accountBadge";
 import { DifficultyLevel } from "@/components/difficultyLevel";
+import { DisplayControls } from "@/components/displayControls";
 import { Leaderboard } from "@/components/leaderboard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -97,7 +98,8 @@ export function HomePage() {
 
   return (
     <div className="container mx-auto flex flex-col items-center justify-center gap-8 px-4 py-5 sm:px-8 lg:px-20">
-      <div className="flex w-full justify-end">
+      <div className="flex w-full flex-wrap items-center justify-end gap-2">
+        <DisplayControls />
         <AccountBadge />
       </div>
       <div className="mb-8 flex flex-1 flex-col items-center justify-center gap-4">
